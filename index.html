@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="wq-version" content="v8-multiselect-filter">
+<meta name="wq-version" content="v8.1-relay-balance-fix">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f4f6fb">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -6226,8 +6226,8 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
       '  <div class="wqs-row">' +
       '    <div class="wqs-field">' +
       '      <label class="wqs-label" for="wqs-model">模型名称（Model）</label>' +
-      '      <input class="wqs-input" id="wqs-model" type="text" placeholder="如 deepseek-flash / qwen-vl-plus">' +
-      '      <div class="wqs-hint">拍图解题与批改建议选支持图片识别的模型（如 deepseek-flash、qwen-vl-plus、gpt-4o-mini、glm-4v-flash 等）。更换非 DeepSeek 模型后云端解题与批改自动同步使用。</div>' +
+      '      <input class="wqs-input" id="wqs-model" type="text" placeholder="如 deepseek-flash / qwen-vl-plus / gpt-6.3-astra">' +
+      '      <div class="wqs-hint">拍图解题与批改需选支持图片识别的模型（官方 DeepSeek 选 deepseek-flash；中转站模型名以其后台列表为准，如 qwen-vl-plus、gpt-6.3-astra 等）。更换非 DeepSeek 模型后云端解题与批改自动同步使用。</div>' +
       '    </div>' +
       '  </div>' +
       '  <div class="wqs-row">' +
@@ -6398,7 +6398,7 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
     if (st.ok) {
       box.className = 'wqs-status-box wqs-status-ok';
       box.innerHTML =
-        '<div class="wqs-status-balance">' + esc(st.balance_text || '余额查询成功') + '</div>' +
+        '<div class="wqs-status-balance">' + esc(st.balance_text || '该服务商未开放余额查询接口（接口与模型已连通）') + '</div>' +
         '<div>模型可用：' + (st.model_available ? '是' : '否') + (st.model ? '（' + esc(st.model) + '）' : '') + '</div>' +
         (st.message ? '<div>' + esc(st.message) + '</div>' : '');
     } else {

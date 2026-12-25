@@ -1430,25 +1430,189 @@ body{background:#f5f7fa;color:#1e293b}
 
   // ==================== 富文本（Markdown + LaTeX）安全渲染 ====================
   // 网页渲染兜底清洗 v3：保护代码块、字面 \n 还原、裸公式自动包 $、$$ 独立成段
+  // 网页渲染兜底清洗 v4：保护代码块语言围栏与 LaTeX 环境行分隔符，字面换行还原、裸公式自动包 $、$$ 独立成段
   const WQ_MD_MATH_SPLIT_RE = /(\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\)|\$[^\n$]+?\$)/g;
   const WQ_MD_DOLLAR_SPLIT_RE = /(\$\$[\s\S]+?\$\$|\$[^\n$]+?\$)/g;
   const WQ_CODE_SPAN_RE = /(```[\s\S]*?```|`[^`\n]+`)/g;
   const WQ_SAFE_TAG_RE = /<\/?(?:br|p|div|span|strong|b|em|i|ul|ol|li|blockquote|h[1-6])[^>]*>/gi;
-  const WQ_MATH_SPAN_CHARS = (function () {
-    const s = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789\\{}()[]^_+-=*/<>|!.,:;&'~ ";
-    const set = new Set();
-    for (let i = 0; i < s.length; i++) set.add(s[i]);
-    return set;
-  })();
+  const WQ_MATH_SPAN_CHARS = new Set("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789\\{}()[]^_+-=*/<>|!.,:;&'~ ".split(""));
+
+const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow","leftrightarrow","longrightarrow","overrightarrow","longleftarrow","overleftarrow","operatorname","Rightarrow","boldsymbol","rightarrow","varepsilon","varnothing","Leftarrow","bigotimes","leftarrow","therefore","underline","widetilde","bigoplus","emptyset","gathered","mathfrak","overline","parallel","setminus","subseteq","substack","supseteq","triangle","varsigma","vartheta","Bmatrix","Upsilon","Vmatrix","aligned","because","bigodot","bmatrix","ddagger","diamond","epsilon","mathcal","nexists","partial","phantom","pmatrix","upsilon","vmatrix","widehat","Lambda","approx","arccos","arcsin","arctan","bigcap","bigcup","bullet","dagger","exists","forall","hspace","lambda","langle","lfloor","liminf","limsup","mathbb","mathbf","mathit","mathrm","mathsf","mathtt","matrix","preceq","propto","rangle","rfloor","square","subset","succeq","supset","textbf","textit","textrm","varphi","varrho","vspace","Delta","Gamma","Omega","Sigma","Theta","align","alpha","angle","array","begin","binom","cases","cdots","ddots","delta","dfrac","equiv","gamma","iiint","infty","kappa","lceil","ldots","nabla","notin","omega","prime","qquad","rceil","right","sigma","simeq","tfrac","theta","tilde","times","varpi","vdots","Bigg","beta","bigg","bmod","cdot","circ","cong","cosh","ddot","dots","emph","frac","hbar","iint","iota","land","left","lnot","nmid","oint","perp","pmod","prec","prod","quad","sinh","sqrt","star","succ","tanh","text","zeta","Big","Phi","Psi","ast","bar","big","cap","chi","cos","cot","csc","cup","div","dot","ell","end","eta","geq","hat","iff","inf","int","leq","lim","lor","max","mid","min","neq","phi","psi","rho","sec","sim","sin","sum","sup","tan","tau","vec","Im","Pi","Re","Xi","ge","in","le","mp","mu","ne","ni","nu","pi","pm","to","xi"];
+  const WQ_ENV_RE = /\\begin\{[a-zA-Z*]+\}[\s\S]*?\\end\{[a-zA-Z*]+\}/g;
+
+  function wqIsAsciiAlpha(ch) {
+    return (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z');
+  }
+
+  function wqStartsKnownCmd(s, pos) {
+    for (let i = 0; i < LATEX_KNOWN_CMDS.length; i++) {
+      const w = LATEX_KNOWN_CMDS[i];
+      if (s.startsWith(w, pos)) {
+        const nxt = s[pos + w.length];
+        if (!nxt || !wqIsAsciiAlpha(nxt)) return true;
+      }
+    }
+    return false;
+  }
+
+  function wqScanNonEnv(txt, mode) {
+    if (txt.indexOf('\\') < 0) return txt;
+    const bs = '\\';
+    const buf = [];
+    let i = 0;
+    const n = txt.length;
+    while (i < n) {
+      if (txt[i] !== bs) { buf.push(txt[i]); i++; continue; }
+      let j = i;
+      while (j < n && txt[j] === bs) j++;
+      const k = j - i;
+      const ch1 = j < n ? txt[j] : '';
+      const ch2 = j + 1 < n ? txt[j + 1] : '';
+      if ((ch1 === 'n' || ch1 === 'r' || ch1 === 't') && !wqIsAsciiAlpha(ch2)) {
+        if (mode === 'math') buf.push(' ');
+        else buf.push((ch1 === 'n' || ch1 === 'r') ? '\n' : ' ');
+        i = j + 1;
+        continue;
+      }
+      if (mode === 'math') {
+        if (k >= 2 && wqStartsKnownCmd(txt, j)) buf.push(bs);
+        else { let r = ''; for (let z = 0; z < k; z++) r += bs; buf.push(r); }
+      } else {
+        buf.push(bs);
+      }
+      i = j;
+    }
+    return buf.join('');
+  }
+
+  function wqScanBackslashes(s, mode) {
+    if (s.indexOf('\\') < 0) return s;
+    WQ_ENV_RE.lastIndex = 0;
+    const out = [];
+    let last = 0, m;
+    while ((m = WQ_ENV_RE.exec(s)) !== null) {
+      if (m.index > last) out.push(wqScanNonEnv(s.slice(last, m.index), mode));
+      out.push(m[0]);
+      last = m.index + m[0].length;
+      if (m[0].length === 0) WQ_ENV_RE.lastIndex++;
+    }
+    if (last < s.length) out.push(wqScanNonEnv(s.slice(last), mode));
+    return out.join('');
+  }
 
   function wqRepairControlChars(s) {
     if (!s) return s;
     s = s.split('\x0c').join('\\f').split('\x08').join('\\b').split('\x0b').join('\\v').split('\x07').join('\\a');
-    s = s.replace(/\t(?=(?:an|o|imes|heta|au|ext|extbf|extit|riangle)(?![a-zA-Z]))/g, function () { return '\\t'; });
     s = s.split('\r\n').join('\n');
-    s = s.replace(/\r(?=(?:ight|ho|angle)(?![a-zA-Z]))/g, function () { return '\\r'; });
+    s = s.replace(/\r(?=[a-zA-Z])/g, '\\r');
     s = s.split('\r').join('\n');
+    s = s.replace(/\t(?=[a-zA-Z])/g, '\\t');
     return s;
+  }
+
+  function wqFmtExamMath(inner, insideDollar) {
+    const bs = '\\';
+    inner = wqScanBackslashes(inner, 'math');
+    inner = inner.replace(/\s*\n\s*/g, ' ').trim();
+    if (inner.slice(0, 2) === bs + '[' && inner.slice(-2) === bs + ']') {
+      inner = '$$' + inner.slice(2, -2).trim() + '$$';
+    } else if (inner.slice(0, 2) === bs + '(' && inner.slice(-2) === bs + ')') {
+      inner = '$' + inner.slice(2, -2).trim() + '$';
+    }
+    if (inner[0] === '$' && inner.slice(0, 2) !== '$$' && inner.slice(-1) === '$' && inner.length >= 2) {
+      let body = inner.slice(1, -1);
+      while (body.slice(-1) === bs && body.slice(-2) !== bs + bs) body = body.slice(0, -1).replace(/\s+$/, '');
+      inner = '$' + body + '$';
+    }
+    return inner;
+  }
+
+  function normalizeExamMd(md, maxLen) {
+    const limit = maxLen || 190000;
+    const bs = '\\';
+    if (md == null) return '';
+    let s = wqRepairControlChars(String(md)).trim();
+    if (s.slice(0, 3) === '```' && s.slice(-3) === '```' && s.length > 6 && s.split('```').length - 1 === 2) {
+      const lines = s.split('\n');
+      if (/^```(?:markdown|md|text|txt|json|latex)?$/i.test(lines[0].trim())) {
+        s = lines.slice(1, -1).join('\n').trim();
+      }
+    }
+
+    const tokens = [];
+    const codeChunks = s.split(WQ_CODE_SPAN_RE);
+    for (let ci = 0; ci < codeChunks.length; ci++) {
+      const chunk = codeChunks[ci];
+      if (!chunk) continue;
+      if (ci % 2 === 1) {
+        tokens.push([chunk.slice(0, 3) === '```' ? 'code_block' : 'code_inline', chunk]);
+        continue;
+      }
+      let tHtml = chunk.replace(/<br\s*\/?>/gi, '\n');
+      tHtml = tHtml.replace(WQ_SAFE_TAG_RE, function (m) { return m.slice(0, 2) === '</' ? '\n' : ''; });
+      tHtml = tHtml.replace(/<\/?(?:script|style)[^>]*>[\s\S]*?<\/(?:script|style)>/gi, '');
+      const parts = tHtml.split(WQ_MD_DOLLAR_SPLIT_RE);
+      for (let idx = 0; idx < parts.length; idx++) {
+        const part = parts[idx];
+        if (!part) continue;
+        if (idx % 2 === 1) {
+          const inner = wqFmtExamMath(part, true);
+          tokens.push([inner.slice(0, 2) === '$$' ? 'math_block' : 'math_inline', inner]);
+        } else {
+          const bareEnvs = [];
+          WQ_ENV_RE.lastIndex = 0;
+          const t0 = part.replace(WQ_ENV_RE, function (m) {
+            bareEnvs.push(m);
+            return '\ue100E' + (bareEnvs.length - 1) + '\ue101';
+          });
+          const t = wqScanNonEnv(t0, 'text');
+          const pieces = t.split(/(\ue100E\d+\ue101)/);
+          for (let pidx = 0; pidx < pieces.length; pidx++) {
+            const sp = pieces[pidx];
+            if (!sp) continue;
+            const mPh = sp.match(/^\ue100E(\d+)\ue101$/);
+            if (mPh) {
+              const envRaw = bareEnvs[parseInt(mPh[1], 10)];
+              const inner = wqFmtExamMath(envRaw, false);
+              tokens.push(['math_block', '$$' + inner.replace(/^\$+|\$+$/g, '') + '$$']);
+              continue;
+            }
+            const subparts = sp.split(WQ_MD_MATH_SPLIT_RE);
+            for (let si = 0; si < subparts.length; si++) {
+              const sub = subparts[si];
+              if (!sub) continue;
+              if (si % 2 === 1) {
+                const inner = wqFmtExamMath(sub, false);
+                tokens.push([inner.slice(0, 2) === '$$' ? 'math_block' : 'math_inline', inner]);
+              } else {
+                const lines = sub.split('\n').map(wqWrapBareLatexLine);
+                tokens.push(['text', lines.join('\n')]);
+              }
+            }
+          }
+        }
+      }
+    }
+
+    let res = '', prevBlock = false;
+    for (let i = 0; i < tokens.length; i++) {
+      const kind = tokens[i][0];
+      let txt = tokens[i][1];
+      if (kind === 'math_block' || kind === 'code_block') {
+        res = res.replace(/\s+$/, '') + (res ? '\n\n' : '') + txt + '\n\n';
+        prevBlock = true;
+      } else {
+        if (prevBlock) txt = txt.replace(/^\s+/, '');
+        res += txt;
+        prevBlock = false;
+      }
+    }
+    const fParts = res.split(WQ_CODE_SPAN_RE);
+    for (let i = 0; i < fParts.length; i += 2) {
+      let p = fParts[i].replace(/[ \t]*\n[ \t]*/g, '\n').replace(/\n{3,}/g, '\n\n');
+      fParts[i] = p;
+    }
+    return fParts.join('').trim().slice(0, limit);
   }
 
   function wqWrapBareLatexLine(line) {
@@ -1492,95 +1656,6 @@ body{background:#f5f7fa;color:#1e293b}
     return out;
   }
 
-  function wqFmtExamMath(inner, insideDollar) {
-    const bs = '\\';
-    if (insideDollar) {
-      inner = inner.replace(/\\{2,}(?=[a-zA-Z])/g, function () { return bs; });
-      inner = inner.replace(/\\n(?![a-zA-Z])/g, ' ');
-      inner = inner.replace(/\\r(?![a-zA-Z])/g, ' ');
-    }
-    inner = inner.replace(/\s*\n\s*/g, ' ').trim();
-    if (inner.slice(0, 2) === bs + '[' && inner.slice(-2) === bs + ']') {
-      inner = '$$' + inner.slice(2, -2).trim() + '$$';
-    } else if (inner.slice(0, 2) === bs + '(' && inner.slice(-2) === bs + ')') {
-      inner = '$' + inner.slice(2, -2).trim() + '$';
-    }
-    if (inner[0] === '$' && inner.slice(0, 2) !== '$$' && inner.slice(-1) === '$' && inner.length >= 2) {
-      let body = inner.slice(1, -1);
-      while (body.slice(-1) === bs && body.slice(-2) !== bs + bs) body = body.slice(0, -1).replace(/\s+$/, '');
-      inner = '$' + body + '$';
-    }
-    return inner;
-  }
-
-  function normalizeExamMd(md, maxLen) {
-    const limit = maxLen || 190000;
-    const bs = '\\';
-    if (md == null) return '';
-    let s = wqRepairControlChars(String(md)).trim();
-    if (s.slice(0, 3) === '```' && s.slice(-3) === '```' && s.length > 6 && s.split('```').length - 1 === 2) {
-      const lines = s.split('\n');
-      s = lines.slice(1, -1).join('\n').trim();
-    }
-
-    const tokens = [];
-    const codeChunks = s.split(WQ_CODE_SPAN_RE);
-    for (let ci = 0; ci < codeChunks.length; ci++) {
-      const chunk = codeChunks[ci];
-      if (!chunk) continue;
-      if (ci % 2 === 1) {
-        tokens.push([chunk.slice(0, 3) === '```' ? 'code_block' : 'code_inline', chunk]);
-        continue;
-      }
-      let tHtml = chunk.replace(/<br\s*\/?>/gi, '\n');
-      tHtml = tHtml.replace(WQ_SAFE_TAG_RE, function (m) { return m.slice(0, 2) === '</' ? '\n' : ''; });
-      tHtml = tHtml.replace(/<\/?(?:script|style)[^>]*>[\s\S]*?<\/(?:script|style)>/gi, '');
-      const parts = tHtml.split(WQ_MD_DOLLAR_SPLIT_RE);
-      for (let idx = 0; idx < parts.length; idx++) {
-        const part = parts[idx];
-        if (!part) continue;
-        if (idx % 2 === 1) {
-          const inner = wqFmtExamMath(part, true);
-          tokens.push([inner.slice(0, 2) === '$$' ? 'math_block' : 'math_inline', inner]);
-        } else {
-          let t = part.replace(/\\{2,}(?=[\s&])/g, function () { return bs + bs; });
-          t = t.replace(/\\{2,}/g, function () { return bs; });
-          t = t.replace(/\\n(?![a-zA-Z])/g, '\n').replace(/\\r(?![a-zA-Z])/g, '\n').replace(/\\t(?![a-zA-Z])/g, ' ');
-          const subparts = t.split(WQ_MD_MATH_SPLIT_RE);
-          for (let si = 0; si < subparts.length; si++) {
-            const sp = subparts[si];
-            if (!sp) continue;
-            if (si % 2 === 1) {
-              const inner = wqFmtExamMath(sp, false);
-              tokens.push([inner.slice(0, 2) === '$$' ? 'math_block' : 'math_inline', inner]);
-            } else {
-              const lines = sp.split('\n').map(wqWrapBareLatexLine);
-              tokens.push(['text', lines.join('\n')]);
-            }
-          }
-        }
-      }
-    }
-
-    let res = '', prevBlock = false;
-    for (let i = 0; i < tokens.length; i++) {
-      const kind = tokens[i][0];
-      let txt = tokens[i][1];
-      if (kind === 'math_block' || kind === 'code_block') {
-        res = res.replace(/\s+$/, '') + (res ? '\n\n' : '') + txt + '\n\n';
-        prevBlock = true;
-      } else {
-        if (prevBlock) txt = txt.replace(/^\s+/, '');
-        res += txt;
-        prevBlock = false;
-      }
-    }
-    const fParts = res.split(WQ_CODE_SPAN_RE);
-    for (let i = 0; i < fParts.length; i += 2) {
-      fParts[i] = fParts[i].replace(/[ \t]*\n[ \t]*/g, '\n').replace(/\n{3,}/g, '\n\n');
-    }
-    return fParts.join('').trim().slice(0, limit);
-  }
 
   function moduleOf(it) {
     if (!it) return 'other';
@@ -3205,6 +3280,7 @@ body{background:#f5f7fa;color:#1e293b}
       renderRich(r1, ans);
       r1.querySelectorAll('p').forEach(function (p) { p.style.display = 'inline'; p.style.margin = '0'; });
       preparePreForCanvas(r1);
+      if (r1.querySelector('pre,[data-code-block]')) { l1.style.display = 'block'; r1.style.display = 'block'; r1.querySelectorAll('p').forEach(function (p) { p.style.display = 'block'; p.style.margin = '2px 0'; }); }
       ansBox.appendChild(l1);
       ansBox.appendChild(r1);
       wrap.appendChild(ansBox);

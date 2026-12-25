@@ -155,6 +155,27 @@ details.help summary{cursor:pointer;font-weight:600;color:#334155}
 .danger-zone{border:1px dashed #fecaca;background:#fffafa}
 .hidden{display:none!important}
 
+.exp-canvas-root{position:fixed;left:-12000px;top:0;width:700px;background:#ffffff;z-index:-1;pointer-events:none}
+.exp-item{width:700px;background:#ffffff;padding:6px 6px 8px;color:#111827;font-size:17px;line-height:1.7;box-sizing:border-box}
+.exp-item-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-bottom:1px solid #e5e7eb;padding-bottom:6px;margin-bottom:8px}
+.exp-item-num{font-size:18px;font-weight:700;color:#111827}
+.exp-item-meta{font-size:13px;color:#6b7280;font-weight:400}
+.exp-item .rich{font-size:17px;line-height:1.7;color:#111827;overflow-x:visible}
+.exp-item .rich p{margin:6px 0}
+.exp-item .katex-display{overflow:visible!important;padding:4px 0}
+.exp-item .katex-mathml{display:none!important}
+.exp-opts-1{margin-top:8px}
+.exp-opts-2{display:grid;grid-template-columns:1fr 1fr;column-gap:20px;row-gap:4px;margin-top:8px}
+.exp-opt{font-size:16px;line-height:1.55;padding:3px 0;color:#111827}
+.exp-opt.rich p{margin:2px 0}
+.exp-workspace{width:100%;border-top:1px dotted #d1d5db;margin-top:12px}
+.exp-imgs{margin-top:6px;display:flex;flex-direction:column;align-items:center;gap:8px}
+.exp-imgs img{max-width:100%;max-height:340px;object-fit:contain;display:block}
+.exp-radio-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:8px}
+.exp-radio-3 label{border:1px solid var(--line);background:#fff;border-radius:11px;padding:10px 8px;font-size:12.5px;display:flex;align-items:center;justify-content:center;gap:5px;cursor:pointer;text-align:center}
+.exp-radio-3 label.on,.seg label.on{border-color:var(--primary);background:var(--primary-soft);color:var(--primary)}
+.exp-radio-3 input,.seg input.exp-inp{width:auto;min-height:0;margin:0}
+
 @media(min-width:768px){
   .overlay{align-items:center;padding:20px}
   .sheet{border-radius:20px;padding:24px}
@@ -679,6 +700,44 @@ details.help summary{cursor:pointer;font-weight:600;color:#334155}
       '5. 如果你当前环境可以直接推送 main：先 git pull --rebase origin main 再 git push origin main。如果你通过任务分支和 Pull Request 交付：提交并推送分支、创建 PR 即可，仓库已配置自动格式检查和自动合并，无需等我人工审核。';
   }
 
+  // 构建“纯题目练习卷”数据模型：严格白名单，只拷贝题干与选项，绝不携带答案/解析/易错点/标签
+  function buildPracticeExportModel(sourceItems, opts) {
+    opts = opts || {};
+    const list = Array.isArray(sourceItems) ? sourceItems : [];
+    const spaceMap = { none: 0, medium: 42, large: 68 };
+    const spaceKey = Object.prototype.hasOwnProperty.call(spaceMap, opts.space) ? opts.space : 'medium';
+    const spaceMm = spaceMap[spaceKey];
+    const showMeta = opts.showMeta !== false;
+    const fallbackImage = !!opts.fallbackImage;
+    const items = [];
+    let skippedNoText = 0;
+    list.forEach(function (it) {
+      if (!it || typeof it !== 'object') return;
+      const qmd = typeof it.question_md === 'string' ? it.question_md.trim() : '';
+      if (qmd) {
+        const optsArr = Array.isArray(it.options) ? it.options.slice(0, 20).map(function (o) {
+          return String(o == null ? '' : o);
+        }).filter(function (s) { return !!s.trim(); }) : [];
+        const meta = showMeta ? [it.subject, it.chapter].filter(function (x) {
+          return typeof x === 'string' && !!x.trim();
+        }).join(' · ') : '';
+        items.push({
+          num: items.length + 1, mode: 'text', question_md: qmd, options: optsArr,
+          metaLabel: meta, image_path: '', spaceMm: spaceMm
+        });
+      } else if (fallbackImage && Array.isArray(it.image_paths) && it.image_paths.length) {
+        items.push({
+          num: items.length + 1, mode: 'image', question_md: '', options: [],
+          metaLabel: showMeta ? (it.subject ? String(it.subject) : '错题练习') : '',
+          image_path: String(it.image_paths[0]), spaceMm: spaceMm
+        });
+      } else {
+        skippedNoText++;
+      }
+    });
+    return { items: items, skippedNoText: skippedNoText, space: spaceKey, spaceMm: spaceMm };
+  }
+
   const WQCore = {
     PBKDF2_ITER: PBKDF2_ITER,
     escHtml: escHtml,
@@ -698,7 +757,8 @@ details.help summary{cursor:pointer;font-weight:600;color:#334155}
     verifyTokenAndRepo: verifyTokenAndRepo,
     replaceWqConfigInHtml: replaceWqConfigInHtml,
     buildCodexPrompt: buildCodexPrompt,
-    poolMap: poolMap
+    poolMap: poolMap,
+    buildPracticeExportModel: buildPracticeExportModel
   };
   GLOBAL.WQCore = WQCore;
 
@@ -768,7 +828,9 @@ details.help summary{cursor:pointer;font-weight:600;color:#334155}
     hideAnswers: false, detailShowSolution: true,
     drafts: [], uploadNote: '', uploadMode: 'each', uploading: false, modalOpen: null,
     route: { view: 'list', id: null },
-    libsReady: false
+    libsReady: false,
+    exportOpts: { scope: 'current', space: 'medium', showMeta: true, fallbackImage: false },
+    exportSingleId: null, exporting: false, lastExport: null
   };
 
   let pollTimer = null;
@@ -1407,7 +1469,8 @@ details.help summary{cursor:pointer;font-weight:600;color:#334155}
       camera: '<path d="M4 7h3l1.5-2.5h7L17 7h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/>',
       image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="M21 15l-5-5L5 20"/>',
       spark: '<path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2z"/>',
-      refresh: '<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>'
+      refresh: '<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>',
+      download: '<path d="M7 10l5 5 5-5"/><path d="M12 15V3"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>'
     };
     return '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">' + (paths[kind] || paths.spark) + '</svg>';
   }
@@ -1434,6 +1497,7 @@ details.help summary{cursor:pointer;font-weight:600;color:#334155}
       '</div>' +
       '<div class="search-row"><input type="search" id="search-input" placeholder="搜索题干、答案、标签、章节…" value="' + escHtml(state.search) + '">' +
       '<button class="btn btn-soft" data-act="copy-prompt" style="flex:none" title="复制给 Codex 的做题口令">' + iconSvg('spark') + ' Codex 口令</button></div>' +
+      '<button class="btn btn-primary btn-block" data-act="open-export" style="min-height:46px">' + iconSvg('download') + ' 导出练习 PDF（纯题目 · 无答案）</button>' +
       '</div>' +
       '<div id="cards-wrap">' + renderCardsHtml() + '</div>' +
       '</div>' + bottomBarHtml();
@@ -1594,7 +1658,7 @@ details.help summary{cursor:pointer;font-weight:600;color:#334155}
         '<div class="section-box danger-zone no-print"><div class="sec-title"><span>误传或不需要这道题？</span></div>' +
         '<p class="small muted">删除会同步从私有仓库移除记录和对应照片（若 Codex 正在做这道题，它稍后仍可能提交一次结果）。</p>' +
         '<button class="btn btn-danger btn-sm mt8" data-act="delete-item" data-id="' + escHtml(it.id) + '">删除这道题</button></div>' : '') +
-      '<div class="no-print" style="text-align:right"><button class="btn btn-ghost btn-sm" data-act="print">打印 / 存为 PDF</button></div>' +
+      '<div class="no-print btn-row" style="justify-content:flex-end"><button class="btn btn-primary btn-sm" data-act="export-single" data-id="' + escHtml(it.id) + '">' + iconSvg('download') + ' 导出纯题 PDF</button><button class="btn btn-ghost btn-sm" data-act="print">打印本页（含答案）</button></div>' +
       '</div>';
   }
 
@@ -1612,6 +1676,426 @@ details.help summary{cursor:pointer;font-weight:600;color:#334155}
   function closeModal() {
     document.getElementById('modal-root').innerHTML = '';
     state.modalOpen = null;
+  }
+
+  // ==================== 一键导出纯题练习 PDF（不含答案） ====================
+  function getExportPool(opts) {
+    opts = opts || {};
+    if (state.exportSingleId) {
+      const single = findItem(state.exportSingleId);
+      return single ? [single] : [];
+    }
+    if (opts.scope === 'current') return filteredItems().slice();
+    const poolPending = state.mode === 'demo' ? [] : state.pending;
+    const poolSolved = state.mode === 'demo' ? DEMO_ITEMS.filter(function (x) { return x.status === 'done'; }) : state.solved;
+    const all = poolPending.concat(poolSolved);
+    all.sort(function (a, b) { return String(b.created_at || '').localeCompare(String(a.created_at || '')); });
+    return all;
+  }
+
+  function currentExportModel() {
+    const pool = getExportPool(state.exportOpts);
+    return buildPracticeExportModel(pool, state.exportOpts);
+  }
+
+  function openExportModal(singleId) {
+    if (state.mode !== 'unlocked' && state.mode !== 'demo') return;
+    state.exportSingleId = singleId || null;
+    if (singleId) state.exportOpts.scope = 'all';
+    else state.exportOpts.scope = 'current';
+    state.exporting = false;
+    if (state.lastExport && state.lastExport.url) {
+      try { URL.revokeObjectURL(state.lastExport.url); } catch (e) {}
+    }
+    state.lastExport = null;
+    state.modalOpen = 'export';
+    renderExportModal();
+  }
+
+  function renderExportModal() {
+    if (state.modalOpen !== 'export') return;
+    const prevTop = (document.getElementById('exp-sheet') || {}).scrollTop || 0;
+    const root = document.getElementById('modal-root');
+    const opts = state.exportOpts;
+    const pool = getExportPool(opts);
+    const model = currentExportModel();
+    const noTextTotal = pool.filter(function (it) { return !(it && it.question_md && String(it.question_md).trim()); }).length;
+    const hasScopeSeg = !state.exportSingleId;
+
+    let scopeHtml = '';
+    if (hasScopeSeg) {
+      scopeHtml = '<label class="field" style="margin-top:6px">导出范围</label><div class="seg">' +
+        '<label class="' + (opts.scope === 'current' ? 'on' : '') + '"><input class="exp-inp" type="radio" name="exp-scope" value="current" ' + (opts.scope === 'current' ? 'checked' : '') + ' ' + (state.exporting ? 'disabled' : '') + '>当前列表范围</label>' +
+        '<label class="' + (opts.scope === 'all' ? 'on' : '') + '"><input class="exp-inp" type="radio" name="exp-scope" value="all" ' + (opts.scope === 'all' ? 'checked' : '') + ' ' + (state.exporting ? 'disabled' : '') + '>全部题库题目</label>' +
+        '</div>';
+    }
+
+    const spaces = [
+      { k: 'medium', t: '适中留白 (4cm)' },
+      { k: 'large', t: '充足留白 (7cm)' },
+      { k: 'none', t: '紧凑 (不留白)' }
+    ];
+    const spaceHtml = '<label class="field">每题下方答题留白</label><div class="exp-radio-3">' +
+      spaces.map(function (s) {
+        return '<label class="' + (opts.space === s.k ? 'on' : '') + '"><input class="exp-inp" type="radio" name="exp-space" value="' + s.k + '" ' + (opts.space === s.k ? 'checked' : '') + ' ' + (state.exporting ? 'disabled' : '') + '>' + s.t + '</label>';
+      }).join('') + '</div>';
+
+    let noTextHtml = '';
+    if (noTextTotal > 0) {
+      noTextHtml = '<label class="check-line" style="margin-top:12px"><input type="checkbox" id="exp-fallback-img" ' + (opts.fallbackImage ? 'checked' : '') + ' ' + (state.exporting ? 'disabled' : '') + '><span>给暂无文字题干的题附上原图（共 ' + noTextTotal + ' 道；<strong>原图可能带有手写笔记</strong>，默认不勾）</span></label>';
+    }
+
+    const resultHtml = state.lastExport
+      ? '<div class="notice notice-green mt12"><strong>PDF 已生成（' + state.lastExport.count + ' 题 · 共 ' + state.lastExport.pages + ' 页 · 纯题目无答案）</strong><br>' +
+        (state.lastExport.skipped > 0 ? '<span class="small">另有 ' + state.lastExport.skipped + ' 道暂无文字题干的题未导出。</span><br>' : '') +
+        '<span class="small">已尝试自动下载 PDF；若没有自动保存，或想直接打印，点下面按钮即可。</span></div>' +
+        '<a class="btn btn-primary btn-block mt8" id="exp-btn-preview" href="' + escHtml(state.lastExport.url) + '" target="_blank" rel="noopener">打开 PDF 预览与打印</a>' +
+        '<a class="btn btn-ghost btn-block mt8" id="exp-btn-download" href="' + escHtml(state.lastExport.url) + '" download="' + escHtml(state.lastExport.filename) + '">下载 PDF 文件</a>' +
+        '<p class="small muted mt8">iPhone 打印方法：点上方<strong>“打开 PDF 预览与打印”</strong> → 在打开的 PDF 页面点<strong>分享按钮（方框向上箭头）→ 打印</strong>，即可直接 AirPrint 打印或“存储到文件”。</p>'
+      : '';
+
+    root.innerHTML =
+      '<div class="overlay" data-act="overlay-export"><div class="sheet" id="exp-sheet">' +
+      '<div class="sheet-head"><h2 style="margin:0">' + (state.exportSingleId ? '导出本题练习 PDF' : '一键导出练习 PDF') + '</h2>' +
+      '<button class="btn btn-ghost btn-sm" data-act="close-export" ' + (state.exporting ? 'disabled' : '') + '>关闭</button></div>' +
+      '<div class="notice notice-green" style="margin-top:0"><strong>纯题目版 · 绝不包含答案</strong><br>只排版题干与选项，不放答案、解析、易错点、提示标签，也不放带手写笔记的原图（除非你手动勾选原图兜底）。</div>' +
+      scopeHtml +
+      spaceHtml +
+      '<label class="check-line" style="margin-top:12px"><input type="checkbox" id="exp-show-meta" ' + (opts.showMeta ? 'checked' : '') + ' ' + (state.exporting ? 'disabled' : '') + '><span>题号旁显示“科目 · 章节”小标签（方便归类，不含答案提示）</span></label>' +
+      noTextHtml +
+      (noTextTotal > 0 && !opts.fallbackImage && model.skippedNoText > 0
+        ? '<p class="small muted mt8">将自动跳过 ' + model.skippedNoText + ' 道尚未识别出文字题干的题（等自动解答写好题干后，就能导出干净文字版了）。</p>' : '') +
+      '<div id="exp-progress-wrap" class="' + (state.exporting ? '' : 'hidden') + '">' +
+      '<div class="progress-track"><div class="progress-fill" id="exp-progress-fill"></div></div>' +
+      '<p class="small muted mt8" id="exp-status-text">正在准备…</p></div>' +
+      resultHtml +
+      '<button class="btn btn-primary btn-block mt16" data-act="confirm-export" ' + (!model.items.length || state.exporting ? 'disabled' : '') + '>' +
+      (state.exporting ? '正在生成 PDF，请稍候…' : ('生成纯题 PDF（' + model.items.length + ' 题）')) + '</button>' +
+      (!model.items.length ? '<p class="small muted mt8" style="text-align:center">当前范围没有可导出的题目。' + (state.filter === 'pending' ? '“待解答”题还没有文字题干，可切到“全部”或“已解答”导出，或勾选原图兜底。' : '') + '</p>' : '') +
+      '</div></div>';
+
+    const sheet = document.getElementById('exp-sheet');
+    if (sheet) sheet.scrollTop = prevTop;
+
+    document.querySelectorAll('input[name="exp-scope"]').forEach(function (r) {
+      r.addEventListener('change', function () { state.exportOpts.scope = r.value; state.lastExport = null; renderExportModal(); });
+    });
+    document.querySelectorAll('input[name="exp-space"]').forEach(function (r) {
+      r.addEventListener('change', function () { state.exportOpts.space = r.value; state.lastExport = null; renderExportModal(); });
+    });
+    const cbMeta = document.getElementById('exp-show-meta');
+    if (cbMeta) cbMeta.addEventListener('change', function () { state.exportOpts.showMeta = cbMeta.checked; state.lastExport = null; renderExportModal(); });
+    const cbImg = document.getElementById('exp-fallback-img');
+    if (cbImg) cbImg.addEventListener('change', function () { state.exportOpts.fallbackImage = cbImg.checked; state.lastExport = null; renderExportModal(); });
+  }
+
+  // 用 Canvas 2D 画中文页眉页脚（jsPDF 默认字体不支持中文，位图字条清晰且跨平台）
+  function makeHeaderCanvas(count, dateStr) {
+    const c = document.createElement('canvas');
+    c.width = 1400; c.height = 200;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, c.width, c.height);
+    ctx.fillStyle = '#111827';
+    ctx.font = 'bold 42px -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillText('错题练习卷（纯题目）', 12, 64);
+    ctx.fillStyle = '#4b5563';
+    ctx.font = '25px -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
+    ctx.fillText('日期：______年____月____日      姓名：______________      共 ' + count + ' 题', 12, 128);
+    ctx.fillStyle = '#9ca3af';
+    ctx.font = '22px -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
+    ctx.fillText('说明：本卷仅含题目与选项，不含答案及解析。请独立完成练习。', 12, 172);
+    return c;
+  }
+
+  function makeFooterCanvas(pageNo, totalPages) {
+    const c = document.createElement('canvas');
+    c.width = 1400; c.height = 52;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, c.width, c.height);
+    ctx.fillStyle = '#6b7280';
+    ctx.font = '24px -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('第 ' + pageNo + ' / ' + totalPages + ' 页', c.width / 2, c.height / 2 + 1);
+    return c;
+  }
+
+  function pad2(n) { return String(n).padStart(2, '0'); }
+  function stampName() {
+    const d = new Date();
+    return '错题练习卷_纯题目无答案_' + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) + '_' + pad2(d.getHours()) + pad2(d.getMinutes()) + '.pdf';
+  }
+
+  let katexFontCssPromise = null;
+  async function buildKatexFontCss() {
+    if (katexFontCssPromise) return katexFontCssPromise;
+    katexFontCssPromise = (async function () {
+      const urls = [
+        'https://fastly.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css',
+        'https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css',
+        'https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css'
+      ];
+      let cssText = '', chosenUrl = urls[0];
+      for (const u of urls) {
+        try {
+          const r = await fetch(u, { cache: 'force-cache' });
+          if (r.ok) { cssText = await r.text(); chosenUrl = u; break; }
+        } catch (e) {}
+      }
+      if (!cssText) return '';
+      const blocks = cssText.match(/@font-face\s*\{[^}]+\}/g) || [];
+      const rules = await Promise.all(blocks.map(async function (b) {
+        try {
+          const m = b.match(/url\(([^)]+\.woff2)\)/);
+          if (!m) return '';
+          const fontUrl = new URL(m[1], chosenUrl).href;
+          const fr = await fetch(fontUrl, { cache: 'force-cache' });
+          if (!fr.ok) return '';
+          const bytes = new Uint8Array(await fr.arrayBuffer());
+          const fam = (b.match(/font-family\s*:\s*([^;}]+)/) || [])[1];
+          const wt = (b.match(/font-weight\s*:\s*([^;}]+)/) || [])[1] || 'normal';
+          const st = (b.match(/font-style\s*:\s*([^;}]+)/) || [])[1] || 'normal';
+          if (!fam) return '';
+          return '@font-face{font-family:' + fam + ';font-weight:' + wt + ';font-style:' + st + ';src:url("data:font/woff2;base64,' + bytesToB64(bytes) + '") format("woff2");}';
+        } catch (e) { return ''; }
+      }));
+      return rules.filter(Boolean).join('\n');
+    })().catch(function () { return ''; });
+    return katexFontCssPromise;
+  }
+
+  async function ensurePdfLibs() {
+    await loadFrontendDeps();
+    await Promise.all([
+      loadScriptWithFallback(['https://fastly.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'], 'jspdf'),
+      loadScriptWithFallback(['https://fastly.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'], 'html2canvas'),
+      loadScriptWithFallback(['https://fastly.jsdelivr.net/npm/modern-screenshot@4.6.8/dist/index.js', 'https://cdn.jsdelivr.net/npm/modern-screenshot@4.6.8/dist/index.js'], 'modernScreenshot'),
+      buildKatexFontCss()
+    ]);
+    if (!window.jspdf || !window.jspdf.jsPDF || (!window.modernScreenshot && !window.html2canvas)) {
+      throw new Error('PDF 组件加载失败，请检查网络连接后重试');
+    }
+  }
+
+  // 主用 modern-screenshot（基于浏览器原生排版引擎，KaTeX 矩阵/竖线/根号 100% 还原），失败时回退 html2canvas
+  async function renderBoxToCanvas(box) {
+    if (window.modernScreenshot && typeof window.modernScreenshot.domToCanvas === 'function') {
+      try {
+        const fontCss = await buildKatexFontCss();
+        const opts = {
+          scale: 2, backgroundColor: '#ffffff',
+          style: { position: 'static', left: 'auto', top: 'auto', transform: 'none', width: '700px' },
+          drawImageInterval: 60
+        };
+        if (fontCss) opts.font = { cssText: fontCss };
+        return await window.modernScreenshot.domToCanvas(box, opts);
+      } catch (e) {}
+    }
+    await inlineKatexSvgForCanvas(box);
+    return await window.html2canvas(box, { scale: 2, backgroundColor: '#ffffff', logging: false, useCORS: true, imageTimeout: 15000 });
+  }
+
+  async function inlineKatexSvgForCanvas(container) {
+    const svgs = Array.prototype.slice.call(container.querySelectorAll('svg'));
+    const imgs = [];
+    svgs.forEach(function (svg) {
+      try {
+        const rect = svg.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const cs = window.getComputedStyle(svg);
+        const clone = svg.cloneNode(true);
+        clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+        clone.setAttribute('width', String(rect.width));
+        clone.setAttribute('height', String(rect.height));
+        clone.removeAttribute('style');
+        // 保证路径默认填充为深色（不依赖外部 currentColor）
+        const xml = new XMLSerializer().serializeToString(clone);
+        const dataUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml);
+        const img = document.createElement('img');
+        img.src = dataUrl;
+        img.style.display = cs.display === 'block' ? 'block' : 'inline-block';
+        img.style.width = rect.width + 'px';
+        img.style.height = rect.height + 'px';
+        img.style.verticalAlign = cs.verticalAlign;
+        img.style.marginLeft = cs.marginLeft;
+        img.style.marginRight = cs.marginRight;
+        img.style.marginTop = cs.marginTop;
+        img.style.marginBottom = cs.marginBottom;
+        img.style.position = cs.position === 'absolute' ? 'absolute' : '';
+        if (cs.position === 'absolute') {
+          img.style.left = cs.left; img.style.top = cs.top;
+        }
+        svg.parentNode.replaceChild(img, svg);
+        imgs.push(img);
+      } catch (e) {}
+    });
+    await Promise.all(imgs.map(function (im) {
+      if (im.complete && im.naturalWidth > 0) return Promise.resolve();
+      return new Promise(function (res) { im.onload = function () { res(); }; im.onerror = function () { res(); }; });
+    }));
+  }
+
+  async function generatePracticePdf(model, onProgress) {
+    await ensurePdfLibs();
+    if (!model.items.length) throw new Error('没有可导出的题目');
+    const jsPDF = window.jspdf.jsPDF;
+    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
+    try { doc.setProperties({ title: '错题练习卷（纯题目无答案）', subject: 'Practice questions only', creator: '我的错题库' }); } catch (e) {}
+
+    const L = 13, T = 12, CW = 184, yMax = 283, fullH = yMax - T;
+    let y = T;
+    const root = document.createElement('div');
+    root.className = 'exp-canvas-root';
+    document.body.appendChild(root);
+
+    // 页眉（第 1 页顶部）
+    const headCanvas = makeHeaderCanvas(model.items.length, '');
+    const headHmm = headCanvas.height * (CW / headCanvas.width);
+    doc.addImage(headCanvas.toDataURL('image/png'), 'PNG', L, T, CW, headHmm);
+    y = T + headHmm + 5;
+
+    try {
+      for (let i = 0; i < model.items.length; i++) {
+        const it = model.items[i];
+        const pct = Math.round((i / model.items.length) * 90) + 5;
+        if (onProgress) onProgress(i, model.items.length, '正在排版第 ' + (i + 1) + ' / ' + model.items.length + ' 题…');
+
+        root.innerHTML = '';
+        const box = document.createElement('div');
+        box.className = 'exp-item';
+
+        const head = document.createElement('div');
+        head.className = 'exp-item-head';
+        const numEl = document.createElement('span');
+        numEl.className = 'exp-item-num';
+        numEl.textContent = '第 ' + it.num + ' 题';
+        head.appendChild(numEl);
+        if (it.metaLabel) {
+          const metaEl = document.createElement('span');
+          metaEl.className = 'exp-item-meta';
+          metaEl.textContent = it.metaLabel;
+          head.appendChild(metaEl);
+        }
+        box.appendChild(head);
+
+        if (it.mode === 'text') {
+          const qDiv = document.createElement('div');
+          qDiv.className = 'rich exp-q';
+          renderRich(qDiv, it.question_md);
+          box.appendChild(qDiv);
+          if (it.options && it.options.length) {
+            const shortAll = it.options.every(function (s) { return s.replace(/\$+/g, '').length <= 14; });
+            const wrap = document.createElement('div');
+            wrap.className = shortAll ? 'exp-opts-2' : 'exp-opts-1';
+            const letters = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+            it.options.forEach(function (opt, idx) {
+              const od = document.createElement('div');
+              const hasPrefix = /^\s*[A-Z]\s*[.、．:：)]/i.test(opt);
+              od.className = 'exp-opt rich';
+              renderRich(od, hasPrefix ? opt : (letters[idx] || String(idx + 1)) + '. ' + opt);
+              wrap.appendChild(od);
+            });
+            box.appendChild(wrap);
+          }
+        } else if (it.mode === 'image' && it.image_path && state.client) {
+          const url = await state.client.getImageUrl(it.image_path);
+          const wrap = document.createElement('div');
+          wrap.className = 'exp-imgs';
+          const img = document.createElement('img');
+          img.src = url;
+          wrap.appendChild(img);
+          box.appendChild(wrap);
+          await new Promise(function (resolve) {
+            if (img.complete && img.naturalWidth > 0) return resolve();
+            img.onload = function () { resolve(); };
+            img.onerror = function () { resolve(); };
+          });
+        }
+
+        // 隐藏 KaTeX 无障碍 MathML 层，避免光栅化时重影
+        box.querySelectorAll('.katex-mathml').forEach(function (m) { m.style.display = 'none'; });
+
+        if (it.spaceMm > 0) {
+          const ws = document.createElement('div');
+          ws.className = 'exp-workspace';
+          ws.style.height = Math.round(it.spaceMm * 700 / CW) + 'px';
+          box.appendChild(ws);
+        }
+
+        root.appendChild(box);
+        await new Promise(function (r) { setTimeout(r, 25); });
+        if (document.fonts && document.fonts.ready) { try { await document.fonts.ready; } catch (e) {} }
+
+        const canvas = await renderBoxToCanvas(box);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.96);
+        let wMm = CW;
+        let hMm = canvas.height * (CW / canvas.width);
+
+        if (hMm > fullH) {
+          // 单题过长时整体缩放到一页内，绝不从公式中间切断跨页；第 1 页已有卷头时另起新页
+          if (y > T + 0.5) { doc.addPage(); y = T; }
+          const k = fullH / hMm;
+          const dw = CW * k, dh = fullH;
+          doc.addImage(dataUrl, 'JPEG', L + (CW - dw) / 2, T, dw, dh);
+          y = T + dh;
+        } else {
+          if (y + hMm > yMax) { doc.addPage(); y = T; }
+          doc.addImage(dataUrl, 'JPEG', L, y, wMm, hMm);
+          y += hMm + (it.spaceMm > 0 ? 2 : 4);
+        }
+        root.innerHTML = '';
+      }
+
+      const totalPages = doc.getNumberOfPages();
+      for (let p = 1; p <= totalPages; p++) {
+        doc.setPage(p);
+        const fc = makeFooterCanvas(p, totalPages);
+        const fh = fc.height * (CW / fc.width);
+        doc.addImage(fc.toDataURL('image/png'), 'PNG', L, 286.5, CW, fh);
+      }
+      if (onProgress) onProgress(model.items.length, model.items.length, '正在封装 PDF 文件…');
+      return { blob: doc.output('blob'), pages: totalPages };
+    } finally {
+      if (root.parentNode) root.parentNode.removeChild(root);
+    }
+  }
+
+  async function confirmPracticeExport() {
+    if (state.exporting) return;
+    const model = currentExportModel();
+    if (!model.items.length) { toast('当前范围没有可导出的文字题目', true); return; }
+
+    state.exporting = true;
+    if (state.lastExport && state.lastExport.url) {
+      try { URL.revokeObjectURL(state.lastExport.url); } catch (e) {}
+    }
+    state.lastExport = null;
+    renderExportModal();
+    try {
+      const res = await generatePracticePdf(model, function (done, total, text) {
+        const fill = document.getElementById('exp-progress-fill');
+        const st = document.getElementById('exp-status-text');
+        if (fill) fill.style.width = Math.round(((done + (total ? 0.3 : 0)) / Math.max(1, total)) * 96) + '%';
+        if (st) st.textContent = text || '';
+      });
+
+      const url = URL.createObjectURL(res.blob);
+      const filename = stampName();
+      state.lastExport = { url: url, filename: filename, count: model.items.length, pages: res.pages, skipped: model.skippedNoText };
+      state.exporting = false;
+      renderExportModal();
+
+      // 自动保存一份 .pdf 到浏览器下载项；弹窗同时保留预览与下载按钮兜底
+      const a = document.createElement('a');
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); a.remove();
+      toast('练习 PDF 已生成（' + model.items.length + ' 题 · ' + res.pages + ' 页，无答案）');
+    } catch (err) {
+      state.exporting = false;
+      renderExportModal();
+      toast('生成 PDF 失败：' + (err && err.message ? err.message : String(err)), true);
+    }
   }
 
   // ==================== 图片压缩、旋转与上传 ====================
@@ -1902,6 +2386,11 @@ details.help summary{cursor:pointer;font-weight:600;color:#334155}
       if (act === 'toggle-hide-ans') { state.hideAnswers = !state.hideAnswers; return renderApp(true); }
       if (act === 'delete-item') return deleteItemById(t.dataset.id);
       if (act === 'print') return window.print();
+      if (act === 'open-export') return openExportModal(null);
+      if (act === 'export-single') return openExportModal(t.dataset.id || null);
+      if (act === 'close-export') { if (!state.exporting) closeModal(); return; }
+      if (act === 'overlay-export') { if (e.target === t && !state.exporting) closeModal(); return; }
+      if (act === 'confirm-export') return confirmPracticeExport();
       if (act === 'lightbox') return openLightbox(t.dataset.imgpath);
       if (act === 'close-lightbox') {
         if (e.target.closest('#lb-img')) {
@@ -1944,7 +2433,7 @@ details.help summary{cursor:pointer;font-weight:600;color:#334155}
     // 电脑端直接 Ctrl+V 粘贴截图错题
     window.addEventListener('paste', function (e) {
       if (state.mode !== 'unlocked' && state.mode !== 'demo') return;
-      if (state.modalOpen === 'upload') return;
+      if (state.modalOpen === 'upload' || state.modalOpen === 'export') return;
       const tag = (e.target && e.target.tagName) || '';
       if (tag === 'INPUT' || tag === 'TEXTAREA') return;
       const items = (e.clipboardData && e.clipboardData.items) || [];
@@ -1995,6 +2484,13 @@ details.help summary{cursor:pointer;font-weight:600;color:#334155}
     }
   }
 
+  window.__WQ_TEST__ = {
+    state: state,
+    getModel: currentExportModel,
+    generatePracticePdf: generatePracticePdf,
+    openExportModal: openExportModal,
+    confirmPracticeExport: confirmPracticeExport
+  };
   bootstrap();
 })();
 </script>

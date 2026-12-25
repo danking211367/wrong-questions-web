@@ -2654,30 +2654,7 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
     return html;
   }
 
-  function filteredItems() {
-    const mp = poolAllForModule(state.module);
-    let list = [];
-    if (state.filter === 'pending') list = mp.p.slice();
-    else if (state.filter === 'done') list = mp.s.slice();
-    else if (state.filter === 'review') list = mp.s.filter(function (x) { return x.needs_review; });
-    else list = mp.p.concat(mp.s);
-    list.sort(function (a, b) { return String(b.created_at || '').localeCompare(String(a.created_at || '')); });
-
-    if (state.subjectFilter) {
-      list = list.filter(function (it) { return !it.subject || it.subject === state.subjectFilter; });
-    }
-    if (state.chapterFilter) {
-      list = list.filter(function (it) { return !it.chapter || it.chapter === state.chapterFilter; });
-    }
-    if (state.search.trim()) {
-      const q = state.search.trim().toLowerCase();
-      list = list.filter(function (it) {
-        const hay = [it.question_md, it.answer_md, it.solution_md, it.note, it.chapter, it.subject, (it.tags || []).join(' ')].join(' ').toLowerCase();
-        return hay.indexOf(q) !== -1;
-      });
-    }
-    return list;
-  }
+  
 
   function renderApp(preserveScroll) {
     if (state.mode === 'locked') return;
@@ -2723,158 +2700,13 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
     return '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">' + (paths[kind] || paths.spark) + '</svg>';
   }
 
-  function sidebarHtml(modKey) {
-    const tree = buildSubjectTree(modKey);
-    const allActive = !state.subjectFilter && !state.chapterFilter;
-    let html = '<aside class="sidebar">' +
-      '<div class="mod-switch">' +
-      '<button class="mod-btn' + (modKey === 'math' ? ' active' : '') + '" data-act="switch-module" data-mod="math"><span class="mod-btn-title">数学</span><span class="mod-btn-count">' + moduleTotalCount('math') + ' 道题</span></button>' +
-      '<button class="mod-btn' + (modKey === 'other' ? ' active' : '') + '" data-act="switch-module" data-mod="other"><span class="mod-btn-title">其他科目</span><span class="mod-btn-count">' + moduleTotalCount('other') + ' 道题</span></button>' +
-      '</div>' +
-      '<button class="btn btn-primary side-upload-btn" data-act="album">' + iconSvg('image') + ' 上传错题图片</button>' +
-      '<div class="cat-section-head"><span>科目与题型分类</span><span class="cat-auto-tag">AI 自动识别</span></div>' +
-      '<div class="tree-list">' +
-      '<button class="tree-item' + (allActive ? ' active' : '') + '" data-act="reset-cat-filter"><span class="tree-lbl">全部科目</span><span class="tree-cnt">' + moduleTotalCount(modKey) + '</span></button>';
+  
 
-    tree.forEach(function (sj) {
-      const sjActive = state.subjectFilter === sj.name && !state.chapterFilter;
-      const openChap = state.subjectFilter === sj.name;
-      html += '<button class="tree-item' + (sjActive ? ' active' : '') + '" data-act="filter-subject" data-subj="' + escHtml(sj.name) + '">' +
-        '<span class="tree-lbl"><span class="tree-dot"></span>' + escHtml(sj.name) + '</span><span class="tree-cnt">' + sj.count + '</span></button>';
-      if (openChap && sj.chapters.length) {
-        html += '<div class="tree-sub">';
-        html += '<button class="tree-item' + (!state.chapterFilter ? ' active' : '') + '" data-act="filter-subject" data-subj="' + escHtml(sj.name) + '"><span class="tree-lbl">全部题型</span><span class="tree-cnt">' + sj.count + '</span></button>';
-        sj.chapters.forEach(function (ch) {
-          const cAct = state.chapterFilter === ch.name;
-          html += '<button class="tree-item' + (cAct ? ' active' : '') + '" data-act="filter-chapter" data-subj="' + escHtml(sj.name) + '" data-chap="' + escHtml(ch.name) + '" title="' + escHtml(ch.name) + '">' +
-            '<span class="tree-lbl"><span class="tree-dot"></span>' + escHtml(ch.name) + '</span><span class="tree-cnt">' + ch.count + '</span></button>';
-        });
-        html += '</div>';
-      }
-    });
+  
 
-    html += '</div>' +
-      '<div class="side-paste-hint">支持直接把截图拖进窗口或 Ctrl+V 粘贴上传。科目与题型由 AI 自动识别，无需手动归类。</div>' +
-      '</aside>';
-    return html;
-  }
+  
 
-  function mobileFiltersHtml(modKey) {
-    const tree = buildSubjectTree(modKey);
-    let html = '<div class="mfilter-card mobile-only-filters">' +
-      '<div class="mod-switch mobile-mod-switch">' +
-      '<button class="mod-btn' + (modKey === 'math' ? ' active' : '') + '" data-act="switch-module" data-mod="math"><span class="mod-btn-title">数学</span><span class="mod-btn-count">' + moduleTotalCount('math') + ' 道</span></button>' +
-      '<button class="mod-btn' + (modKey === 'other' ? ' active' : '') + '" data-act="switch-module" data-mod="other"><span class="mod-btn-title">其他科目</span><span class="mod-btn-count">' + moduleTotalCount('other') + ' 道</span></button>' +
-      '</div>' +
-      '<div class="chip-scroll">' +
-      '<button class="mchip' + (!state.subjectFilter ? ' active' : '') + '" data-act="reset-cat-filter">全部科目</button>';
-    tree.forEach(function (sj) {
-      const act = state.subjectFilter === sj.name;
-      html += '<button class="mchip' + (act ? ' active' : '') + '" data-act="filter-subject" data-subj="' + escHtml(sj.name) + '">' + escHtml(sj.name) + ' (' + sj.count + ')</button>';
-    });
-    html += '</div>';
-    if (state.subjectFilter) {
-      const cur = tree.filter(function (s) { return s.name === state.subjectFilter; })[0];
-      if (cur && cur.chapters.length) {
-        html += '<div class="chip-scroll chip-sub-row">' +
-          '<button class="mchip' + (!state.chapterFilter ? ' active' : '') + '" data-act="filter-subject" data-subj="' + escHtml(cur.name) + '">全部题型</button>';
-        cur.chapters.forEach(function (ch) {
-          html += '<button class="mchip' + (state.chapterFilter === ch.name ? ' active' : '') + '" data-act="filter-chapter" data-subj="' + escHtml(cur.name) + '" data-chap="' + escHtml(ch.name) + '">' + escHtml(ch.name) + '</button>';
-        });
-        html += '</div>';
-      }
-    }
-    html += '</div>';
-    return html;
-  }
-
-  function renderList() {
-    const app = document.getElementById('app');
-    const modKey = state.module === 'other' ? 'other' : 'math';
-    const mp = poolAllForModule(modKey);
-    const doneCount = mp.s.length;
-    const pendCount = mp.p.length;
-    const reviewCount = mp.s.filter(function (x) { return x.needs_review; }).length;
-
-    const crumbParts = [modKey === 'math' ? '数学' : '其他科目'];
-    crumbParts.push(state.subjectFilter || '全部科目');
-    if (state.chapterFilter) crumbParts.push(state.chapterFilter);
-    const hasFilter = !!(state.subjectFilter || state.chapterFilter || state.search.trim() || state.filter !== 'all');
-
-    app.innerHTML = topbarHtml('错题库') +
-      '<div class="app-shell">' +
-      sidebarHtml(modKey) +
-      '<div class="main-col">' +
-      mobileFiltersHtml(modKey) +
-      '<div class="toolbar">' +
-      '<div class="toolbar-top">' +
-      '<div class="tabs">' +
-      tabBtn('all', '全部', mp.p.length + mp.s.length) +
-      tabBtn('done', '已解答', doneCount) +
-      tabBtn('pending', '待解答', pendCount) +
-      tabBtn('review', '待核对', reviewCount) +
-      '</div>' +
-      (state.mode === 'unlocked' ? '<button class="btn btn-soft export-top-btn" data-act="open-export">' + iconSvg('download') + ' 导出练习卷 / 答案册</button>' : '') +
-      '</div>' +
-      '<div class="search-row mt8"><input type="search" id="search-input" placeholder="搜索题目、答案、知识点或科目…" value="' + escHtml(state.search) + '"></div>' +
-      '<div class="filter-crumb mt8"><span>当前范围：' + escHtml(crumbParts.join(' · ')) + '</span>' +
-      (hasFilter ? '<button class="crumb-reset" data-act="reset-all-filters">清除筛选条件</button>' : '<span>自动分类 · 拍完即传</span>') +
-      '</div>' +
-      '</div>' +
-      '<div id="cards-wrap">' + renderCardsHtml() + '</div>' +
-      '</div></div>' + bottomBarHtml();
-
-    const s = document.getElementById('search-input');
-    if (s) {
-      s.addEventListener('input', function () {
-        state.search = s.value;
-        refreshCardsOnly();
-      });
-      s.addEventListener('compositionend', function () {
-        state.search = s.value;
-        refreshCardsOnly();
-      });
-    }
-  }
-
-  function renderCardsHtml() {
-    const items = filteredItems();
-    if (!items.length) {
-      const tip = state.search.trim() || state.subjectFilter || state.chapterFilter
-        ? '当前筛选条件下没有找到题目'
-        : (state.module === 'other' ? '「其他科目」模块还没有错题' : '「数学」模块还没有错题');
-      const sub = state.mode === 'demo' ? '解锁后这里会显示你的私有错题' : '拍下题目上传，AI 会自动识别科目、章节题型并完成解答';
-      return '<div class="empty-box" style="background:#fff;border:1px solid #e6eaf0;border-radius:14px;padding:44px 20px;text-align:center">' +
-        '<p style="font-weight:700;font-size:16px;color:#334155;margin:0 0 6px">' + tip + '</p>' +
-        '<p class="small muted" style="margin:0">' + sub + '</p></div>';
-    }
-    let html = '<div class="grid">';
-    items.forEach(function (it) {
-      const isPending = it.status !== 'done';
-      const mod = moduleOf(it);
-      let pillCls = isPending && !it.subject ? 'subj-pending' : (mod === 'math' ? '' : 'subj-other');
-      const pillTxt = it.subject || (isPending ? '识别分类中' : '未分类');
-      const statusHtml = isPending
-        ? '<span class="status-txt status-wait">● 待解答</span>'
-        : (it.needs_review ? '<span class="status-txt status-wait">待核对</span>' : '<span class="status-txt status-ok">已解答</span>');
-      const imgs = it.image_paths || [];
-      const thumb = imgs.length
-        ? '<img data-imgpath="' + escHtml(imgs[0]) + '" alt="题图">'
-        : '<div class="q-thumb-ph">' + (isPending ? '照片' : '题目') + '</div>';
-      const chapTxt = it.chapter || (it.tags && it.tags.length ? it.tags.join(' · ') : (isPending ? '云端自动识别科目与题型…' : ''));
-      html += '<div class="q-card" data-act="open-item" data-id="' + escHtml(it.id) + '">' +
-        '<div class="q-card-top"><span class="subj-pill ' + pillCls + '">' + escHtml(pillTxt) + '</span>' + statusHtml + '</div>' +
-        '<div class="q-mid">' +
-        '<div class="q-preview-box"><div class="rich q-preview" id="qp-' + escHtml(it.id) + '"></div><div class="q-preview-fade"></div></div>' +
-        '<div class="q-thumb-side">' + thumb + '</div>' +
-        '</div>' +
-        '<div class="q-foot"><span class="q-foot-chap">' + (chapTxt ? '题型 · ' + escHtml(chapTxt) : escHtml(it.tags ? it.tags.slice(0, 3).join(' · ') : '')) + '</span>' +
-        '<span class="q-foot-date">' + escHtml(fmtTime(it.created_at).split(' ')[0]) + '</span></div>' +
-        '</div>';
-      renderQueue.push({ domId: 'qp-' + it.id, md: it.question_md || (isPending ? '照片已存入，正在云端识别与解答…' : '') });
-    });
-    return html + '</div>';
-  }
+  
 
   function hydratePendingQueue() {
     const q = renderQueue.slice();
@@ -2903,7 +2735,7 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
     hydratePendingQueue();
   }
 
-  function tabBtn() { return ""; }
+  
 
   function renderDetail() {
     const app = document.getElementById('app');

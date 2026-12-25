@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="wq-version" content="v8.3-real-balance">
+<meta name="wq-version" content="v8.4-model-switcher">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f4f6fb">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -6119,7 +6119,11 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
     oldStatus: null,
     busy: false,
     baseDirty: false,
-    modelDirty: false
+    modelDirty: false,
+    activeKeySlot: 'LLM_API_KEY',
+    mpProfiles: [],
+    mpSha: null,
+    secretNames: []
   };
 
   function bridge() { return global.WQBridge; }
@@ -6217,6 +6221,13 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
       '</div>' +
 
       '<div class="wqs-card">' +
+      '  <div class="wqs-card-title">切换负责解题的模型</div>' +
+      '  <div class="wqs-hint">切换后云端自动解题（auto-solve）立即改用该模型。各模型 Key 分开保存在 GitHub Secrets 中，切换不会覆盖 Key。</div>' +
+      '  <div id="wqs-model-list"><div class="wqs-hint">正在读取模型列表…</div></div>' +
+      '  <div id="wqs-model-switch-status" style="margin-top:10px"></div>' +
+      '</div>' +
+
+      '<div class="wqs-card">' +
       '  <div class="wqs-card-title">导入 / 更换模型 API Key（支持多厂商与中转站）</div>' +
       '  <div class="wqs-row">' +
       '    <div class="wqs-field">' +
@@ -6255,10 +6266,12 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
       '      <input class="wqs-input" id="wqs-gemini" type="password" autocomplete="off" placeholder="可选，粘贴新的 Gemini Key">' +
       '    </div>' +
       '  </details>' +
-      '  <div class="wqs-btn-row">' +
+      '  <div class="wqs-btn-row" style="flex-wrap:wrap">' +
       '    <button type="button" class="wqs-btn wqs-btn-secondary" id="wqs-btn-save">保存配置</button>' +
       '    <button type="button" class="wqs-btn wqs-btn-primary" id="wqs-btn-save-test">保存并测试新配置</button>' +
+      '    <button type="button" class="wqs-btn wqs-btn-secondary" id="wqs-btn-save-switch">存为新模型并切换</button>' +
       '  </div>' +
+      '  <div class="wqs-hint">提示：新增不同厂商的模型时建议点「存为新模型并切换」，它会把 Key 存入独立槽位，不会覆盖 DeepSeek 原有 Key。</div>' +
       '</div>' +
 
       '<div class="wqs-card">' +
@@ -6296,6 +6309,10 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
     });
     $('wqs-btn-save').addEventListener('click', function () { saveConfig(false, this); });
     $('wqs-btn-save-test').addEventListener('click', function () { saveConfig(true, this); });
+    var btnMpNew = $('wqs-btn-save-switch');
+    if (btnMpNew) btnMpNew.addEventListener('click', function () { saveAsNewProfileAndSwitch(this); });
+    var mpListEl = $('wqs-model-list');
+    if (mpListEl) mpListEl.addEventListener('click', onModelListClick);
     $('wqs-btn-refresh-page').addEventListener('click', function () {
       location.href = location.pathname + '?v=' + Date.now();
     });
@@ -6367,7 +6384,9 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
       apiGet(p + '/actions/variables/LLM_MODEL'),
       apiGet(p + '/actions/secrets?per_page=100'),
       apiGet(p + '/contents/data/usage.json?ref=main'),
-      apiGet(p + '/contents/data/ai_status.json?ref=main')
+      apiGet(p + '/contents/data/ai_status.json?ref=main'),
+      apiGet(p + '/actions/variables/ACTIVE_LLM_KEY_SLOT').catch(function () { return null; }),
+      apiGet(p + '/contents/model_profiles.json?ref=main').catch(function () { return null; })
     ];
     return Promise.all(jobs.map(function (r) { return r.catch(function () { return null; }); }))
       .then(function (rs) {
@@ -6392,6 +6411,7 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
           if (secRes && secRes.ok) {
             return secRes.json().then(function (j) {
               var secrets = (j && j.secrets) || [];
+              state.secretNames = secrets.map(function (x) { return x && x.name; });
               state.hasKey = secrets.some(function (s) {
                 return s.name === 'LLM_API_KEY' || s.name === 'DEEPSEEK_API_KEY';
               });
@@ -6416,6 +6436,24 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
             });
           }
           return null;
+        }).then(function () {
+          var slotRes = rs[5], mpRes = rs[6];
+          var sp = (slotRes && slotRes.ok) ? slotRes.json().then(function (v) { state.activeKeySlot = (v && v.value) || 'LLM_API_KEY'; }) : Promise.resolve();
+          return sp.then(function () {
+            if (mpRes && mpRes.ok) {
+              return mpRes.json().then(function (meta) {
+                state.mpSha = meta && meta.sha;
+                return decodeContents(mpRes).then(function (obj) {
+                  state.mpProfiles = (obj && Array.isArray(obj.profiles) && obj.profiles.length) ? obj.profiles : defaultProfiles();
+                });
+              });
+            }
+            state.mpSha = null;
+            state.mpProfiles = defaultProfiles();
+            return null;
+          }).then(function () {
+            renderModelProfiles();
+          });
         });
       });
   }
@@ -7130,6 +7168,353 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
     maskEl = null;
     state.busy = false;
   }
+
+
+  /* ================= 切换负责解题的模型 ================= */
+  function mpNormBase(u) {
+    return String(u || '').trim().replace(/\/+$/, '').replace(/\/chat\/completions$/, '');
+  }
+  function mpToB64(str) {
+    return btoa(unescape(encodeURIComponent(str)));
+  }
+  function defaultProfiles() {
+    var dsBase = (state.baseUrl && state.baseUrl.indexOf('deepseek.com') >= 0) ? state.baseUrl : 'https://api.deepseek.com/v1';
+    var dsModel = (state.baseUrl && state.baseUrl.indexOf('deepseek.com') >= 0 && state.model) ? state.model : 'deepseek-flash';
+    var list = [
+      { id: 'deepseek-official', label: 'DeepSeek 官方', base_url: dsBase, model: dsModel, key_slot: 'LLM_API_KEY', builtin: true },
+      { id: 'relay-yundu', label: '中转站模型（云渡）', base_url: 'https://gd.yundu.lol/v1', model: 'gpt-6.3-astra', key_slot: 'FALLBACK_LLM_API_KEY', builtin: true }
+    ];
+    var curB = mpNormBase(state.baseUrl);
+    var known = list.some(function (x) { return mpNormBase(x.base_url) === curB; });
+    if (curB && !known) {
+      list.push({ id: 'current-cloud', label: '当前云端模型配置', base_url: state.baseUrl, model: state.model || 'deepseek-flash', key_slot: state.activeKeySlot || 'LLM_API_KEY', builtin: false });
+    }
+    return list;
+  }
+  function isProfileActive(p) {
+    var slot = state.activeKeySlot || 'LLM_API_KEY';
+    if (p.key_slot !== slot) return false;
+    // 如果当前 Variables 已切换到别的 base_url，以 Variables 为准；槽位匹配且 base 匹配优先
+    return mpNormBase(p.base_url) === mpNormBase(state.baseUrl) || (slot !== 'LLM_API_KEY');
+  }
+  function mpFind(id) {
+    for (var i = 0; i < state.mpProfiles.length; i++) if (state.mpProfiles[i].id === id) return state.mpProfiles[i];
+    return null;
+  }
+  function mpHasKey(p) {
+    return state.secretNames.indexOf(p.key_slot) >= 0 || (p.key_slot === 'LLM_API_KEY' && state.hasKey);
+  }
+  function renderModelProfiles() {
+    var box = $('wqs-model-list');
+    if (!box) return;
+    if (!state.mpProfiles || !state.mpProfiles.length) {
+      box.innerHTML = '<div class="wqs-hint">暂无模型档案</div>';
+      return;
+    }
+    var html = '';
+    state.mpProfiles.forEach(function (p) {
+      var active = isProfileActive(p);
+      var hasKey = mpHasKey(p);
+      var border = active ? '2px solid #16a34a' : '1px solid #e5e7eb';
+      var bg = active ? '#f0fdf4' : '#ffffff';
+      html += '<div style="border:' + border + ';background:' + bg + ';border-radius:10px;padding:11px 12px;margin-bottom:10px" data-mp-card="' + esc(p.id) + '">' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">' +
+          '<div style="font-weight:600;font-size:14px;color:#111827">' + esc(p.label) + '</div>' +
+          (active ? '<span style="background:#dcfce7;color:#166534;font-size:12px;padding:2px 8px;border-radius:99px;font-weight:600">✓ 当前负责解题</span>' : '') +
+        '</div>' +
+        '<div class="wqs-mono" style="font-size:12px;color:#6b7280;margin-top:5px;word-break:break-all">地址：' + esc(p.base_url) + '</div>' +
+        '<div class="wqs-mono" style="font-size:12px;color:#6b7280;margin-top:2px;word-break:break-all">模型：' + esc(p.model) + '</div>' +
+        '<div style="margin-top:6px;font-size:12px;color:' + (hasKey ? '#16a34a' : '#d97706') + '">' +
+          (hasKey ? '● Key 已就绪（加密槽位 ' + esc(p.key_slot) + '）' : '● 槽位 ' + esc(p.key_slot) + ' 尚未配置 Key') +
+        '</div>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">' +
+          (active
+            ? '<button type="button" class="wqs-btn wqs-btn-primary" data-mp-act="switch" data-mp-id="' + esc(p.id) + '" style="opacity:.85" disabled>正在负责解题</button>'
+            : '<button type="button" class="wqs-btn wqs-btn-primary" data-mp-act="switch" data-mp-id="' + esc(p.id) + '" ' + (hasKey ? '' : 'disabled') + '>设为解题模型</button>') +
+          '<button type="button" class="wqs-btn wqs-btn-secondary" data-mp-act="test" data-mp-id="' + esc(p.id) + '">测余额 / 连通</button>' +
+          '<button type="button" class="wqs-btn wqs-btn-secondary" data-mp-act="edit" data-mp-id="' + esc(p.id) + '">编辑</button>' +
+          (p.builtin ? '' : '<button type="button" class="wqs-btn wqs-btn-secondary" data-mp-act="del" data-mp-id="' + esc(p.id) + '">删除</button>') +
+        '</div>' +
+        '<div id="wqs-mp-edit-' + esc(p.id) + '" style="display:none;margin-top:10px;padding-top:10px;border-top:1px dashed #e5e7eb">' +
+          '<div class="wqs-field" style="margin-bottom:6px"><label class="wqs-label">显示名称</label><input class="wqs-input" id="wqs-mpe-label-' + esc(p.id) + '" type="text" value="' + esc(p.label) + '"></div>' +
+          '<div class="wqs-field" style="margin-bottom:6px"><label class="wqs-label">Base URL</label><input class="wqs-input" id="wqs-mpe-base-' + esc(p.id) + '" type="text" value="' + esc(p.base_url) + '"></div>' +
+          '<div class="wqs-field" style="margin-bottom:8px"><label class="wqs-label">模型名</label><input class="wqs-input" id="wqs-mpe-model-' + esc(p.id) + '" type="text" value="' + esc(p.model) + '"></div>' +
+          '<button type="button" class="wqs-btn wqs-btn-primary" data-mp-act="save_edit" data-mp-id="' + esc(p.id) + '">保存修改</button>' +
+        '</div>' +
+        '<div id="wqs-mp-test-' + esc(p.id) + '" style="margin-top:8px"></div>' +
+      '</div>';
+    });
+    html += '<div style="text-align:right"><button type="button" class="wqs-btn wqs-btn-secondary" data-mp-act="reload" style="font-size:12px;padding:5px 10px">刷新模型列表</button></div>';
+    box.innerHTML = html;
+  }
+
+  function mpSaveList(nextList, msg) {
+    var p = repoPath();
+    return apiGet(p + '/contents/model_profiles.json?ref=main&t=' + Date.now()).then(function (r) {
+      var shaP = r && r.ok ? r.json().then(function (m) { return m.sha; }) : Promise.resolve(state.mpSha);
+      return shaP;
+    }).then(function (sha) {
+      var payload = { message: 'chore: update model profiles', content: mpToB64(JSON.stringify({ version: 1, profiles: nextList }, null, 2)) };
+      if (sha) payload.sha = sha;
+      return client().request(p + '/contents/model_profiles.json', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+    }).then(function (r) {
+      return r.json().then(function (j) {
+        if (!r.ok && r.status !== 201) throw new Error('模型列表保存失败：' + (j.message || r.status));
+        state.mpSha = (j.content && j.content.sha) || null;
+        state.mpProfiles = nextList;
+        renderModelProfiles();
+      });
+    });
+  }
+
+  function mpSetActive(p, btn) {
+    if (!mpHasKey(p)) { toast('该模型 Key 槽位尚未配置 Key，请先在下方表单填入 Key 保存', true); return; }
+    if (btn) setBtnLoading(btn, '切换中…');
+    var stBox = $('wqs-model-switch-status');
+    if (stBox) stBox.innerHTML = '<div class="wqs-hint">正在切换云端解题配置到「' + esc(p.label) + '」…</div>';
+    upsertVariable('LLM_BASE_URL', p.base_url)
+      .then(function () { return upsertVariable('LLM_MODEL', p.model); })
+      .then(function () { return upsertVariable('ACTIVE_LLM_KEY_SLOT', p.key_slot); })
+      .then(function () {
+        state.baseUrl = p.base_url;
+        state.model = p.model;
+        state.activeKeySlot = p.key_slot;
+        state.baseDirty = false;
+        state.modelDirty = false;
+        $('wqs-cfg-base').textContent = p.base_url;
+        $('wqs-cfg-model').textContent = p.model;
+        $('wqs-base').value = p.base_url;
+        $('wqs-model').value = p.model;
+        var rb = $('wqs-btn-recharge');
+        if (rb) rb.href = platformUrl(p.base_url);
+        if (btn) restoreBtn(btn);
+        renderModelProfiles();
+        toast('已切换解题模型为：' + p.label);
+        probeProfile(p, null, true);
+      })
+      .catch(function (err) {
+        if (btn) restoreBtn(btn);
+        if (stBox) stBox.innerHTML = '<div class="wqs-status-box wqs-status-err"><div>切换失败：' + esc(err && err.message || err) + '</div></div>';
+        toast('切换失败：' + (err && err.message || err), true);
+      });
+  }
+
+  // 单卡查询余额/可用性：不影响顶部当前主用卡片（isMain=true 时才同步刷新顶部面板）
+  function probeProfile(p, btn, isMain) {
+    if (btn) setBtnLoading(btn, '云端查询中…');
+    var pth = repoPath();
+    var boxId = isMain ? 'wqs-model-switch-status' : ('wqs-mp-test-' + p.id);
+    function showBox(cls, html) {
+      if (isMain) renderStatusHTMLRaw(cls, html);
+      var b = $(boxId);
+      if (b) b.innerHTML = '<div class="wqs-status-box ' + (cls || '') + '" style="margin-top:4px">' + html + '</div>';
+    }
+    var prevChecked = '';
+    showBox('wqs-status-loading', '<div>正在通过云端安全通道查询「' + esc(p.label) + '」（Key 从加密槽位 ' + esc(p.key_slot) + ' 读取，不落地明文）…</div>');
+
+    apiGet(pth + '/contents/data/ai_status.json?ref=main&t=' + Date.now()).then(function (r) {
+      return r && r.ok ? decodeContents(r) : null;
+    }).then(function (st0) {
+      prevChecked = (st0 && st0.checked_at) || '';
+      return client().request(pth + '/actions/workflows/ai-settings-check.yml/dispatches', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ref: 'main', inputs: { base_url: p.base_url, model: p.model, key_slot: p.key_slot } })
+      });
+    }).then(function (r) {
+      if (!r.ok && r.status !== 204) {
+        return r.text().then(function (t) { throw new Error('触发云端查询失败 (' + r.status + ') ' + t.slice(0, 120)); });
+      }
+      var start = Date.now();
+      function poll() {
+        return sleep(5000).then(function () {
+          return apiGet(pth + '/contents/data/ai_status.json?ref=main&t=' + Date.now()).then(function (r2) {
+            return r2 && r2.ok ? decodeContents(r2) : null;
+          });
+        }).then(function (st) {
+          if (st && st.checked_at && st.checked_at !== prevChecked) {
+            var stBase = mpNormBase(st.base_url || '');
+            var wantBase = mpNormBase(p.base_url);
+            if (!stBase || stBase === wantBase) {
+              if (btn) restoreBtn(btn);
+              var ok = st.is_available === true || st.ok === true;
+              var avail = st.is_available === false ? '额度不足 / 不可用' : (st.model_available === false ? '模型不可用' : (ok ? '接口可用' : (st.message || '已返回状态')));
+              var bal = st.balance_text ? ('可用余额 ' + st.balance_text) : avail;
+              var cls = (st.is_available === false || st.balance_text === '¥0.00') ? 'wqs-status-err' : (ok || st.is_available !== false ? 'wqs-status-ok' : '');
+              var html = '<div class="wqs-status-target">查询目标：' + esc(st.base_url || p.base_url) + ' · ' + esc(st.model || p.model) + '</div>' +
+                '<div style="font-size:17px;font-weight:700;margin:5px 0">' + esc(bal) + '</div>' +
+                (st.message ? '<div style="font-size:12px;color:#4b5563">' + esc(st.message) + '</div>' : '') +
+                '<div style="font-size:12px;color:#6b7280;margin-top:4px">查询时间：' + esc(st.checked_at) + ' · 云端实时查询（模型卡：' + esc(p.label) + '）' + (isMain ? '' : ' · 仅测试此卡，未改变主用模型') + '</div>';
+              showBox(cls, html);
+              if (isMain) {
+                state.oldStatus = st;
+                // 若测的就是当前主用目标，也同步刷新上方大状态框
+                if (mpNormBase(st.base_url || p.base_url) === mpNormBase($('wqs-base').value)) {
+                  renderStatus(st, '刚切换模型后的实时云端查询结果');
+                }
+              }
+              return;
+            }
+          }
+          if (Date.now() - start > 105000) {
+            if (btn) restoreBtn(btn);
+            showBox('wqs-status-neutral', '<div>云端查询已在后台运行，GitHub Actions 正在处理（排队约需 30~60 秒），请稍后点上方「立即查询余额」查看结果。</div>');
+            return;
+          }
+          return poll();
+        });
+      }
+      return poll();
+    }).catch(function (err) {
+      if (btn) restoreBtn(btn);
+      showBox('wqs-status-err', '<div>查询失败：' + esc(err && err.message || err) + '</div>');
+    });
+  }
+
+  function mpPutKeyToSlot(slotName, apiKey) {
+    var p = repoPath();
+    return ensureSodium()
+      .then(function () { return client().request(p + '/actions/secrets/public-key', { method: 'GET' }); })
+      .then(function (pkRes) { return pkRes.json(); })
+      .then(function (pkJson) { return putSecret(slotName, sealSecret(apiKey, pkJson), pkJson.key_id); })
+      .then(function (r) {
+        if (!r.ok && r.status !== 201 && r.status !== 204) throw new Error('Key 写入加密槽位失败 (' + r.status + ')');
+        if (state.secretNames.indexOf(slotName) < 0) state.secretNames.push(slotName);
+      });
+  }
+
+  function mpGenSlotName() {
+    var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    var s = '';
+    for (var i = 0; i < 7; i++) s += chars.charAt(Math.floor(Math.random() * chars.length));
+    var slot = 'MODEL_KEY_' + s;
+    return state.secretNames.indexOf(slot) < 0 ? slot : 'MODEL_KEY_' + Date.now().toString(36).toUpperCase();
+  }
+
+  function saveAsNewProfileAndSwitch(btn) {
+    var base = $('wqs-base').value.trim().replace(/\/+$/, '');
+    var model = $('wqs-model').value.trim();
+    var key = $('wqs-key').value.trim();
+    if (!/^https?:\/\//.test(base)) { toast('请先填写合法的接口地址（http:// 或 https:// 开头）', true); return; }
+    if (!model) { toast('请填写模型名称', true); return; }
+
+    setBtnLoading(btn, '保存并切换中…');
+    var normB = mpNormBase(base);
+    // 匹配已有槽位：若是 DeepSeek 或云渡且填了新 Key，默认存到该模型独立槽位不覆盖原有（若已匹配且未填 Key 直接切）
+    var matched = null;
+    state.mpProfiles.forEach(function (p) { if (mpNormBase(p.base_url) === normB) matched = p; });
+
+    if (matched && !key) {
+      // 已有模型且没填新 Key：更新它的 model 参数后直接切换
+      matched.model = model;
+      mpSaveList(state.mpProfiles).then(function () {
+        restoreBtn(btn);
+        mpSetActive(matched, null);
+      }).catch(function (e) { restoreBtn(btn); toast(e.message || String(e), true); });
+      return;
+    }
+    if (!key) { restoreBtn(btn); toast('新模型首次添加请填写 API Key（Key 将独立加密保存）', true); return; }
+
+    // 填了新 Key：DeepSeek 官方更新 LLM_API_KEY；云渡更新 FALLBACK_LLM_API_KEY；其他新模型用独立槽位不覆盖 DeepSeek Key
+    var slot;
+    var targetProfile;
+    if (matched && matched.builtin) {
+      slot = matched.key_slot;
+      targetProfile = matched;
+    } else if (!matched && hostOf(base).indexOf('deepseek.com') >= 0) {
+      slot = 'LLM_API_KEY';
+      targetProfile = null;
+    } else {
+      slot = mpGenSlotName();
+      targetProfile = null;
+    }
+
+    mpPutKeyToSlot(slot, key).then(function () {
+      $('wqs-key').value = '';
+      var next = state.mpProfiles.slice();
+      if (targetProfile) {
+        targetProfile.base_url = base;
+        targetProfile.model = model;
+      } else if (matched) {
+        matched.base_url = base;
+        matched.model = model;
+        targetProfile = matched;
+      } else {
+        var id = 'mp-' + Date.now().toString(36);
+        var label = (model.length > 24 ? model.slice(0, 24) : model) + '（自定义）';
+        targetProfile = { id: id, label: label, base_url: base, model: model, key_slot: slot, builtin: false };
+        next.push(targetProfile);
+      }
+      return mpSaveList(next).then(function () { return targetProfile; });
+    }).then(function (tp) {
+      restoreBtn(btn);
+      mpSetActive(tp, null);
+    }).catch(function (err) {
+      restoreBtn(btn);
+      toast('保存失败：' + (err && err.message || err), true);
+    });
+  }
+
+  function onModelListClick(e) {
+    var t = e.target;
+    while (t && t !== $('wqs-model-list') && !(t.getAttribute && t.getAttribute('data-mp-act'))) t = t.parentNode;
+    if (!t || t === $('wqs-model-list')) return;
+    var act = t.getAttribute('data-mp-act');
+    var id = t.getAttribute('data-mp-id');
+    if (act === 'reload') {
+      setBtnLoading(t, '刷新中…');
+      var box = $('wqs-model-list');
+      box.innerHTML = '<div class="wqs-hint">正在重新读取模型列表…</div>';
+      loadConfig().catch(function () {});
+      setTimeout(function () { if (rootEl) renderModelProfiles(); }, 1500);
+      return;
+    }
+    var p = mpFind(id);
+    if (!p) return;
+    if (act === 'switch') {
+      mpSetActive(p, t);
+    } else if (act === 'test') {
+      probeProfile(p, t, false);
+    } else if (act === 'edit') {
+      var box = $('wqs-mp-edit-' + p.id);
+      if (box) box.style.display = box.style.display === 'none' ? 'block' : 'none';
+    } else if (act === 'save_edit') {
+      var label = ($('wqs-mpe-label-' + p.id).value || '').trim() || p.label;
+      var base = ($('wqs-mpe-base-' + p.id).value || '').trim().replace(/\/+$/, '');
+      var model = ($('wqs-mpe-model-' + p.id).value || '').trim();
+      if (!/^https?:\/\//.test(base) || !model) { toast('请填写合法的 Base URL 和模型名', true); return; }
+      setBtnLoading(t, '保存中…');
+      var wasActive = isProfileActive(p);
+      p.label = label; p.base_url = base; p.model = model;
+      var afterSave = function () {
+        restoreBtn(t);
+        if (wasActive) {
+          upsertVariable('LLM_BASE_URL', base).then(function () { return upsertVariable('LLM_MODEL', model); }).then(function () {
+            state.baseUrl = base; state.model = model;
+            $('wqs-cfg-base').textContent = base; $('wqs-cfg-model').textContent = model;
+            $('wqs-base').value = base; $('wqs-model').value = model;
+            renderModelProfiles();
+            toast('模型信息已更新并同步云端');
+          });
+        } else {
+          toast('模型信息已更新');
+        }
+      };
+      mpSaveList(state.mpProfiles).then(afterSave).catch(function (err) { restoreBtn(t); toast(err.message || String(err), true); });
+    } else if (act === 'del') {
+      if (p.builtin) { toast('内置模型档案不可删除（可编辑名称或地址）', true); return; }
+      if (isProfileActive(p)) { toast('该模型正在负责解题，请先切换到其他模型再删除', true); return; }
+      if (!global.confirm('确定从切换列表中移除「' + p.label + '」吗？（不会删除 GitHub 里的 Key）')) return;
+      var next = state.mpProfiles.filter(function (x) { return x.id !== p.id; });
+      setBtnLoading(t, '删除中…');
+      mpSaveList(next).then(function () { toast('已从列表移除'); }).catch(function (err) { restoreBtn(t); toast(err.message || String(err), true); });
+    }
+  }
+
 
   global.WQSettings = { open: open, close: close };
 

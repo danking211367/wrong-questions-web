@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="wq-version" content="v8.4.2-single-deepseek">
+<meta name="wq-version" content="v8.4.3-filter-delete-ux">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f4f6fb">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -121,7 +121,7 @@ textarea{resize:vertical;min-height:76px}
 .options-list{list-style:none;padding:0;margin:10px 0 0}
 .options-list li{padding:7px 10px;background:#f8fafc;border-radius:8px;margin-top:6px;font-size:14.5px}
 
-.overlay{position:fixed;inset:0;z-index:50;background:rgba(15,23,42,.45);display:flex;align-items:flex-end;justify-content:center}
+.overlay{position:fixed;inset:0;z-index:500;background:rgba(15,23,42,.45);display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:#f8fafc;width:100%;max-width:680px;max-height:92vh;max-height:92dvh;border-radius:20px 20px 0 0;overflow-y:auto;padding:18px 16px calc(22px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(0,0,0,.18)}
 .sheet-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
 .draft-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px}
@@ -522,6 +522,32 @@ body{background:#f5f7fa;color:#1e293b}
 .wsb-btns { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
 .wsb-del-btn { background: #dc2626 !important; color: #fff !important; border: none !important; border-radius: 10px; padding: 8px 16px; font-weight: 600; font-size: 14px; cursor: pointer; }
 .wsb-del-btn:disabled { background: #fca5a5 !important; cursor: not-allowed; }
+.wsb-top-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; width: 100%; }
+.wsb-mini-btns { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.wsb-mini-btn { border: 1px solid #dbe3ee; background: #f8fafc; color: #334155; border-radius: 8px; padding: 5px 10px; font-size: 12.5px; cursor: pointer; line-height: 1.3; }
+.wsb-mini-btn.cancel { color: #64748b; }
+.wsb-del-btn.full { width: 100% !important; margin-top: 8px; padding: 11px 16px !important; font-size: 15.5px !important; font-weight: 700 !important; border-radius: 10px; }
+.wsb-del-btn.full:disabled { background: #f1f5f9 !important; color: #94a3b8 !important; border: 1px solid #e2e8f0 !important; }
+@media (max-width: 767px) {
+  body.wq-selecting-body { padding-bottom: 138px !important; }
+  .flt-v9-chips { max-height: 96px; overflow-y: auto; }
+}
+.flt-v9-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.flt-v9-title { font-size: 12.5px; font-weight: 600; color: #334155; }
+.flt-v9-link { border: none; background: transparent; color: #2563eb; font-size: 12.5px; cursor: pointer; padding: 2px 4px; white-space: nowrap; flex-shrink: 0; }
+.flt-v9-group { margin-bottom: 10px; }
+.flt-v9-label { font-size: 12px; color: #64748b; font-weight: 600; margin-bottom: 6px; }
+.flt-v9-chips { display: flex; flex-wrap: wrap; gap: 7px; }
+.fltv9-chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid #e2e8f0; background: #ffffff; color: #334155; border-radius: 9px; padding: 6px 10px; font-size: 13px; line-height: 1.25; cursor: pointer; transition: background .12s, border-color .12s; }
+.fltv9-chip .cnt { font-size: 11px; color: #94a3b8; }
+.fltv9-chip.active { border-color: #2563eb; background: #eff6ff; color: #1d4ed8; font-weight: 600; }
+.fltv9-chip.active .cnt { color: #2563eb; }
+.fltv9-box { display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 15px; border: 1.5px solid #cbd5e1; border-radius: 4px; background: #fff; color: #fff; font-size: 11px; font-weight: 700; flex-shrink: 0; }
+.fltv9-box.on { background: #2563eb; border-color: #2563eb; }
+.flt-v9-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 12px; padding-top: 10px; border-top: 1px dashed #e2e8f0; }
+.flt-v9-count { font-size: 13px; color: #334155; }
+.flt-v9-count b { color: #2563eb; font-size: 15px; }
+.flt-v9-foot-btns { display: flex; gap: 8px; align-items: center; }
 body.wq-selecting-body { padding-bottom: 140px !important; }
 .bd-sheet { max-width: 560px; }
 .bd-warn-box { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; border-radius: 10px; padding: 11px 13px; margin-top: 12px; font-size: 13px; line-height: 1.6; }
@@ -3493,48 +3519,95 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
     return html;
   }
 
+  function fltv9ChipHtml(kind, val, label, count, active) {
+    return '<button type="button" class="fltv9-chip' + (active ? ' active' : '') + '" data-act="flt-chip" data-flt-kind="' + escHtml(kind) + '" data-flt-val="' + escHtml(val) + '">' +
+      '<span class="fltv9-box' + (active ? ' on' : '') + '">' + (active ? '✓' : '') + '</span><span>' + escHtml(label) + '</span>' +
+      (count != null ? '<span class="cnt">' + count + '</span>' : '') + '</button>';
+  }
+
   function filterPanelHtml() {
     let inner = '';
     if (state.filterPanelOpen) {
       const matched = filteredItems().length;
-      const total = allCatItems().length;
-      const diffOpts = [{ name: '基础', count: 0 }, { name: '中等', count: 0 }, { name: '较难', count: 0 }];
-      const diffLabels = ['基础', '中等', '较难'].map(function (d) { return d; });
-      inner = '<div class="flt-panel" id="flt-panel-inner">' +
-        '<div class="flt-grid">' +
-        '<div class="flt-field"><label>科目</label><select class="flt-select" id="flt-sel-subject" data-flt="subject">' + selectOptsHtml(TOP_SUBJECTS, state.subjectFilter, '全部科目') + '</select></div>' +
-        '<div class="flt-field"><label>章节（知识模块）</label><select class="flt-select" id="flt-sel-section" data-flt="section">' + selectOptsHtml(filterSelectOptions('section'), state.sectionFilter, '全部章节') + '</select></div>' +
-        '<div class="flt-field"><label>题型（考点）</label><select class="flt-select" id="flt-sel-qtype" data-flt="qtype">' + selectOptsHtml(filterSelectOptions('qtype'), state.qtypeFilter, '全部题型') + '</select></div>' +
-        '<div class="flt-field"><label>难度</label><select class="flt-select" id="flt-sel-difficulty" data-flt="difficulty">' + selectOptsHtml(diffLabels, state.filterDifficulty, '全部难度') + '</select></div>' +
-        '</div>' +
-        '<div class="flt-foot">' +
-        '<div class="flt-sum">当前筛选结果 <b id="flt-sum-n">' + matched + '</b> 道 <span class="muted small">/ 题库共 ' + total + ' 道</span></div>' +
-        '<div class="flt-foot-btns">' +
-        '<button type="button" class="btn btn-ghost btn-sm" data-act="reset-all-filters">重置筛选</button>' +
-        '<button type="button" class="btn btn-soft btn-sm" data-act="export-filtered-pdf">导出筛选结果</button>' +
-        '<button type="button" class="btn btn-ghost btn-sm" data-act="select-filtered-enter">一键勾选这些题</button>' +
-        (state.mode === 'unlocked' ? '<button type="button" class="btn btn-danger-outline btn-sm" data-act="clear-filtered-ask" ' + (matched === 0 || state.batchDeleting ? 'disabled' : '') + '>清除筛选结果（' + matched + ' 道）</button>' : '') +
-        '</div></div></div>';
+      const tree = buildCatTree();
+      const htmlParts = [];
+      htmlParts.push('<div class="flt-panel" id="flt-panel-inner">');
+      htmlParts.push('<div class="flt-v9-head"><span class="flt-v9-title">勾选筛选项（再点取消），选完点完成筛选</span><button type="button" class="flt-v9-link" data-act="apply-close-filter">收起</button></div>');
+
+      // 科目组（带计数，仅显示题库中有的科目 + 其余平级科目）
+      let subjHtml = fltv9ChipHtml('subject', '', '全部科目', null, !state.subjectFilter);
+      tree.forEach(function (sj) {
+        subjHtml += fltv9ChipHtml('subject', sj.name, sj.name, sj.count, state.subjectFilter === sj.name);
+      });
+      htmlParts.push('<div class="fltv9-group"><div class="fltv9-label">科目</div><div class="fltv9-chips">' + subjHtml + '</div></div>');
+
+      // 章节组
+      const secPool = [];
+      tree.forEach(function (sj) {
+        if (state.subjectFilter && sj.name !== state.subjectFilter) return;
+        sj.sections.forEach(function (s) {
+          secPool.push({ name: s.name, count: s.count, subj: sj.name });
+        });
+      });
+      let secHtml = fltv9ChipHtml('section', '', '全部章节', null, !state.sectionFilter);
+      secPool.slice(0, 24).forEach(function (s) {
+        const lbl = state.subjectFilter ? s.name : (s.subj + '·' + s.name);
+        secHtml += fltv9ChipHtml('section', s.name, lbl, s.count, state.sectionFilter === s.name);
+      });
+      htmlParts.push('<div class="fltv9-group"><div class="fltv9-label">章节（知识模块）' + (state.subjectFilter ? (' · ' + escHtml(state.subjectFilter)) : '') + '</div><div class="fltv9-chips">' + secHtml + '</div></div>');
+
+      // 题型组（仅在已选章节或有章节数据时展示当前可选项）
+      if (state.sectionFilter) {
+        let qtypeHtml = fltv9ChipHtml('qtype', '', '全部题型', null, !state.qtypeFilter);
+        const qMap = {};
+        allCatItems().forEach(function (it) {
+          if (state.subjectFilter && catSubjectOf(it) !== state.subjectFilter) return;
+          if (chapParts(it).sec !== state.sectionFilter) return;
+          const t = chapParts(it).typ;
+          if (!t) return;
+          qMap[t] = (qMap[t] || 0) + 1;
+        });
+        Object.keys(qMap).sort(function (a, b) { return a.localeCompare(b, 'zh'); }).forEach(function (t) {
+          qtypeHtml += fltv9ChipHtml('qtype', t, t, qMap[t], state.qtypeFilter === t);
+        });
+        htmlParts.push('<div class="fltv9-group"><div class="fltv9-label">题型（考点）</div><div class="fltv9-chips">' + qtypeHtml + '</div></div>');
+      }
+
+      // 难度组
+      let diffHtml = fltv9ChipHtml('difficulty', '', '全部难度', null, !state.filterDifficulty);
+      ['基础', '中等', '较难'].forEach(function (d) {
+        diffHtml += fltv9ChipHtml('difficulty', d, d, null, state.filterDifficulty === d);
+      });
+      htmlParts.push('<div class="fltv9-group" style="margin-bottom:0"><div class="fltv9-label">难度</div><div class="fltv9-chips">' + diffHtml + '</div></div>');
+
+      htmlParts.push('<div class="fltv9-foot">' +
+        '<div class="fltv9-count">符合筛选共 <b id="flt-sum-n">' + matched + '</b> 道题</div>' +
+        '<div class="fltv9-foot-btns">' +
+        '<button type="button" class="btn btn-ghost btn-sm" data-act="reset-all-filters">重置</button>' +
+        '<button type="button" class="btn btn-primary btn-sm" data-act="apply-close-filter">完成筛选</button>' +
+        '</div></div></div>');
+      inner = htmlParts.join('');
     }
     return '<div id="wq-filter-panel-slot">' + inner + '</div>';
   }
 
   function selectBarHtml() {
-    if (!state.selectMode || state.route.view !== 'list') return '<div id="wq-select-bar-slot"></div>';
+    if (!state.selectMode || state.route.view !== 'list' || state.modalOpen) return '<div id="wq-select-bar-slot"></div>';
     const selCnt = Object.keys(state.selectedIds).length;
     const fltCnt = filteredItems().length;
     const delDisabled = (selCnt === 0 || state.batchDeleting || state.mode !== 'unlocked') ? 'disabled' : '';
-    const delLabel = state.batchDeleting ? '正在删除…' : ('删除所选（' + selCnt + '）');
+    const delLabel = state.batchDeleting ? '正在删除…' : (selCnt > 0 ? ('删除所选（' + selCnt + ' 道题）') : '请先勾选要删除的题目');
     return '<div id="wq-select-bar-slot"><div class="wq-select-bar" id="wq-select-bar">' +
-      '<div class="wq-select-bar-inner">' +
-      '<div class="wsb-left"><b>已选 <span style="color:#dc2626;font-size:16px" class="sel-n">' + selCnt + '</span> 道</b><span class="small muted">当前筛选 ' + fltCnt + ' 道 · 切科目勾选也保留</span></div>' +
-      '<div class="wsb-btns">' +
-      '<button type="button" class="btn btn-ghost btn-sm" data-act="select-all-filtered">全选当前筛选</button>' +
-      '<button type="button" class="btn btn-ghost btn-sm" data-act="invert-select-filtered">反选</button>' +
-      '<button type="button" class="btn btn-ghost btn-sm" data-act="clear-selected">清空勾选</button>' +
-      '<button type="button" class="btn btn-ghost btn-sm" data-act="exit-select-mode">完成</button>' +
-      '<button type="button" class="btn wsb-del-btn" id="sel-batch-del-btn" data-act="delete-selected-ask" ' + delDisabled + '>' + delLabel + '</button>' +
-      '</div></div></div></div>';
+      '<div class="wq-select-bar-inner" style="flex-direction:column;align-items:stretch;gap:0">' +
+      '<div class="wsb-top-row">' +
+        '<div class="wsb-left"><b>已选 <span style="color:#dc2626;font-size:17px" class="sel-n">' + selCnt + '</span> 道</b><span class="small muted">当前筛选 ' + fltCnt + ' 道</span></div>' +
+        '<div class="wsb-mini-btns">' +
+        '<button type="button" class="wsb-mini-btn" data-act="select-all-filtered">全选当前筛选</button>' +
+        '<button type="button" class="wsb-mini-btn" data-act="clear-selected">清空勾选</button>' +
+        '<button type="button" class="wsb-mini-btn cancel" data-act="exit-select-mode">取消多选</button>' +
+        '</div></div>' +
+      '<button type="button" class="btn wsb-del-btn full" id="sel-batch-del-btn" data-act="delete-selected-ask" ' + delDisabled + '>' + delLabel + '</button>' +
+      '</div></div></div>';
   }
 
   function syncSelectUi() {
@@ -3584,7 +3657,7 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
     });
     const bm = document.getElementById('btn-select-mode');
     if (bm) {
-      bm.textContent = state.selectMode ? '退出多选' : '多选管理';
+      bm.textContent = state.selectMode ? '退出多选' : '多选删除';
       bm.className = 'btn btn-sm ' + (state.selectMode ? 'btn-soft' : 'btn-ghost');
     }
     const bp = document.getElementById('btn-filter-panel');
@@ -3666,11 +3739,13 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
     if (!clean.length) { toast('没有选中要删除的题目', true); return; }
     state.pendingBatchDeleteIds = clean;
     state.modalOpen = 'batch-delete';
+    try { document.querySelectorAll('.toast-wrap').forEach(function (w) { w.innerHTML = ''; }); } catch (e0) {}
     renderBatchDeleteModal(sourceLabel || '手动多选勾选');
   }
 
   function renderBatchDeleteModal(sourceLabel) {
     if (state.modalOpen !== 'batch-delete') return;
+    if (typeof syncSelectUi === 'function') { try { syncSelectUi(); } catch (e) {} }
     const ids = state.pendingBatchDeleteIds || [];
     const all = allCatItems();
     const idSet = new Set(ids);
@@ -3687,35 +3762,19 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
       return '<div class="bd-prev-row"><span class="bd-prev-idx">' + (idx + 1) + '.</span><span>' + escHtml(plainPreviewMd(it.question_md || it.note || it.id, 52)) + '</span></div>';
     }).join('') + (targetItems.length > 8 ? '<div class="small muted" style="margin-top:6px">…以及其余 ' + (targetItems.length - 8) + ' 道题</div>' : '');
 
-    const isAllBank = !hasFilterAnySearch() && ids.length >= all.length && all.length > 0;
-    const needType = ids.length >= 20 || isAllBank;
     const dis = state.batchDeleting ? 'disabled' : '';
 
     document.getElementById('modal-root').innerHTML =
-      '<div class="overlay" data-act="overlay-bd"><div class="sheet bd-sheet">' +
+      '<div class="overlay" data-act="overlay-bd" style="z-index:500"><div class="sheet bd-sheet">' +
       '<div class="sheet-head"><h2 style="margin:0;font-size:18px">确认删除 ' + ids.length + ' 道错题</h2>' +
-      '<button type="button" class="btn btn-ghost btn-sm" data-act="close-bd-modal" ' + dis + '>关闭</button></div>' +
+      '<button type="button" class="btn btn-ghost btn-sm" data-act="close-bd-modal" ' + dis + '>取消</button></div>' +
       '<div class="bd-warn-box">将从私有仓库彻底删除这些题目的题干、解析和对应照片（合并为 <b>1 次原子提交</b>，云端约 5~10 秒同步）。<b>删除后不可恢复</b>，请核对下方题目预览。</div>' +
-      '<div class="small muted" style="margin-top:10px">来源：' + escHtml(state._bdSourceLabel || sourceLabel || '手动多选') + '</div>' +
       '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:10px 0">' + pills + '</div>' +
-      '<div class="bd-prev-list">' + (prev || '<div class="small muted">（所选题目来自当前列表快照，删除时会与仓库最新内容核对）</div>') + '</div>' +
-      (needType
-        ? '<label class="field" style="margin-top:12px;display:block;font-weight:600;color:#991b1b">本次删除数量较多（' + (isAllBank ? '清空全部题库' : ids.length + ' 道') + '），请输入「删除」两个字确认：</label>' +
-          '<input type="text" id="bd-type-input" class="flt-select" style="height:40px;margin-top:6px" placeholder="请输入：删除" value="' + escHtml(state._bdTypeVal || '') + '" ' + dis + '>'
-        : '') +
+      '<div class="bd-prev-list" style="max-height:32vh;overflow-y:auto">' + (prev || '<div class="small muted">（所选题目来自当前列表快照，删除时会与仓库最新内容核对）</div>') + '</div>' +
       '<div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px">' +
       '<button type="button" class="btn btn-ghost" data-act="close-bd-modal" id="bd-cancel-btn" ' + dis + '>取消</button>' +
-      '<button type="button" class="btn btn-danger" id="bd-ok-btn" data-act="confirm-batch-delete" ' + (dis || (needType && (state._bdTypeVal || '') !== '删除' ? 'disabled' : '')) + '>' + (state.batchDeleting ? '正在删除…' : ('确认删除 ' + ids.length + ' 道题')) + '</button>' +
+      '<button type="button" class="btn btn-danger" id="bd-ok-btn" data-act="confirm-batch-delete" ' + dis + '>' + (state.batchDeleting ? '正在删除…' : ('确认删除 ' + ids.length + ' 道题')) + '</button>' +
       '</div></div></div>';
-    const bdInp = document.getElementById('bd-type-input');
-    if (bdInp) {
-      bdInp.addEventListener('input', function () {
-        state._bdTypeVal = bdInp.value;
-        const okBtn = document.getElementById('bd-ok-btn');
-        if (okBtn && !state.batchDeleting) okBtn.disabled = bdInp.value.trim() !== '删除';
-      });
-      if (!state.batchDeleting) bdInp.focus();
-    }
   }
 
   function closeBatchDeleteModal(force) {
@@ -3786,6 +3845,8 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
       state.solved = state.solved.filter(function (x) { return !rmSet.has(x.id); });
       state.pending = state.pending.filter(function (x) { return !rmSet.has(x.id); });
       clean.forEach(function (id) { delete state.selectedIds[id]; });
+      state.selectedIds = {};
+      state.selectMode = false;
       state.batchDeleting = false;
       state._bdTypeVal = '';
       closeBatchDeleteModal(true);
@@ -3831,7 +3892,7 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
       '<div class="v5-title-wrap"><h2 class="v5-page-title">' + escHtml(pageTitle) + '</h2><span class="v5-count-badge">' + totalShown + ' 道</span></div>' +
       '<div class="v5-tool-btns">' +
       '<button type="button" class="btn btn-sm ' + ((state.filterPanelOpen || exCnt > 0) ? 'btn-soft' : 'btn-ghost') + '" id="btn-filter-panel" data-act="toggle-filter-panel">' + (exCnt > 0 ? '题目筛选 · ' + exCnt : '题目筛选') + '</button>' +
-      '<button type="button" class="btn btn-sm ' + (state.selectMode ? 'btn-soft' : 'btn-ghost') + '" id="btn-select-mode" data-act="toggle-select-mode">' + (state.selectMode ? '退出多选' : '多选管理') + '</button>' +
+      '<button type="button" class="btn btn-sm ' + (state.selectMode ? 'btn-soft' : 'btn-ghost') + '" id="btn-select-mode" data-act="toggle-select-mode">' + (state.selectMode ? '退出多选' : '多选删除') + '</button>' +
       '<button type="button" class="btn btn-grading-top" data-act="open-grading">批改作业</button>' +
       (state.mode === 'unlocked' ? '<button type="button" class="btn btn-primary btn-sm" data-act="album">' + iconSvg('image') + ' 上传错题</button>' : '') +
       (state.mode === 'unlocked' ? '<button type="button" class="btn btn-soft export-top-btn" data-act="open-export">' + iconSvg('download') + ' 导出练习卷</button>' : '') +
@@ -4141,6 +4202,9 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
   function closeModal() {
     document.getElementById('modal-root').innerHTML = '';
     state.modalOpen = null;
+    if (typeof syncSelectUi === 'function') {
+      try { syncSelectUi(); } catch (e) {}
+    }
   }
 
   // ==================== 一键导出纯题练习 PDF（不含答案） ====================
@@ -5854,10 +5918,41 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
       }
       if (act === 'toggle-filter-panel') {
         state.filterPanelOpen = !state.filterPanelOpen;
+        if (state.filterPanelOpen) {
+          state.selectMode = false;
+          state.selectedIds = {};
+        }
         renderApp(true); return;
+      }
+      if (act === 'apply-close-filter') {
+        state.filterPanelOpen = false;
+        renderApp(true); return;
+      }
+      if (act === 'flt-chip') {
+        const kind = t.dataset.fltKind || '';
+        let val = t.dataset.fltVal || '';
+        if (kind === 'subject') {
+          if (state.subjectFilter === val) val = '';
+          onFilterSelectChange('subject', val);
+        } else if (kind === 'section') {
+          if (state.sectionFilter === val) val = '';
+          if (val && !state.subjectFilter) {
+            const owner = allCatItems().filter(function (it) { return chapParts(it).sec === val; }).map(function (it) { return catSubjectOf(it); }).filter(Boolean)[0];
+            if (owner) state.subjectFilter = owner;
+          }
+          onFilterSelectChange('section', val);
+        } else if (kind === 'qtype') {
+          if (state.qtypeFilter === val) val = '';
+          onFilterSelectChange('qtype', val);
+        } else if (kind === 'difficulty') {
+          if (state.filterDifficulty === val) val = '';
+          onFilterSelectChange('difficulty', val);
+        }
+        return;
       }
       if (act === 'toggle-select-mode') {
         state.selectMode = !state.selectMode;
+        if (state.selectMode) { state.filterPanelOpen = false; }
         if (!state.selectMode) state.selectedIds = {};
         renderApp(true); return;
       }
@@ -5900,13 +5995,9 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
         return;
       }
       if (act === 'confirm-batch-delete') {
+        if (state.batchDeleting) return;
         const ids = (state.pendingBatchDeleteIds || []).slice();
-        const all = allCatItems();
-        const isAllBank = !hasFilterAnySearch() && ids.length >= all.length && all.length > 0;
-        if (ids.length >= 20 || isAllBank) {
-          const v = ((document.getElementById('bd-type-input') || {}).value || '').trim();
-          if (v !== '删除') { toast('请输入「删除」两个字确认本次大批量删除', true); return; }
-        }
+        if (!ids.length) { toast('没有选中要删除的题目', true); return; }
         return performBatchDelete(ids);
       }
       if (act === 'close-bd-modal') return closeBatchDeleteModal();

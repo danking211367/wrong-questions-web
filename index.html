@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="wq-version" content="v8.4-model-switcher">
+<meta name="wq-version" content="v8.4.1-model-switcher">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f4f6fb">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -6442,19 +6442,25 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
           return sp.then(function () {
             if (mpRes && mpRes.ok) {
               return mpRes.json().then(function (meta) {
-                state.mpSha = meta && meta.sha;
-                return decodeContents(mpRes).then(function (obj) {
-                  state.mpProfiles = (obj && Array.isArray(obj.profiles) && obj.profiles.length) ? obj.profiles : defaultProfiles();
-                });
+                state.mpSha = (meta && meta.sha) || null;
+                var obj = null;
+                try {
+                  if (meta && meta.content) obj = JSON.parse(mpFromB64(meta.content));
+                } catch (e) { obj = null; }
+                state.mpProfiles = (obj && Array.isArray(obj.profiles) && obj.profiles.length) ? obj.profiles : defaultProfiles();
               });
             }
             state.mpSha = null;
             state.mpProfiles = defaultProfiles();
             return null;
-          }).then(function () {
-            renderModelProfiles();
           });
         });
+      }).catch(function () {
+        if (!state.mpProfiles || !state.mpProfiles.length) {
+          state.mpProfiles = defaultProfiles();
+        }
+      }).then(function () {
+        renderModelProfiles();
       });
   }
 
@@ -7176,6 +7182,11 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
   }
   function mpToB64(str) {
     return btoa(unescape(encodeURIComponent(str)));
+  }
+  function mpFromB64(b64str) {
+    var bin = atob(String(b64str || '').replace(/\s+/g, ''));
+    var bytes = Uint8Array.from(bin, function (ch) { return ch.charCodeAt(0); });
+    return new TextDecoder('utf-8').decode(bytes);
   }
   function defaultProfiles() {
     var dsBase = (state.baseUrl && state.baseUrl.indexOf('deepseek.com') >= 0) ? state.baseUrl : 'https://api.deepseek.com/v1';

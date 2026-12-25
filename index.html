@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="wq-version" content="v8.1-relay-balance-fix">
+<meta name="wq-version" content="v8.2-smart-balance">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f4f6fb">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -751,6 +751,11 @@ body.wq-selecting-body { padding-bottom: 140px !important; }
 .wqs-status-ok { background: #ecfdf5; border: 1px solid #bbf7d0; color: #166534; }
 .wqs-status-err { background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; }
 .wqs-status-balance { font-size: 17px; font-weight: 700; }
+.wqs-status-loading { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; }
+.wqs-status-neutral { background: #f8fafc; border: 1px solid #e2e8f0; color: #475569; }
+.wqs-status-meta { font-size: 12px; color: inherit; opacity: 0.88; line-height: 1.65; }
+.wqs-status-target { font-size: 12px; font-weight: 600; margin-bottom: 4px; word-break: break-all; }
+.wqs-status-inline-btn { margin-top: 8px; }
 
 .wqs-btn-row {
   display: flex;
@@ -6112,7 +6117,9 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
     model: '',
     hasKey: false,
     oldStatus: null,
-    busy: false
+    busy: false,
+    baseDirty: false,
+    modelDirty: false
   };
 
   function bridge() { return global.WQBridge; }
@@ -6201,7 +6208,7 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
       '    <div class="wqs-usage-cell"><div class="wqs-usage-num" id="wqs-u-total">—</div><div class="wqs-usage-label">累计总 Token</div></div>' +
       '  </div>' +
       '  <div class="wqs-split" id="wqs-split"></div>' +
-      '  <div id="wqs-status-box"></div>' +
+      '  <div id="wqs-status-box" class="wqs-status-box wqs-status-neutral"><div>正在读取当前接口配置与额度快照…</div></div>' +
       '  <div class="wqs-btn-row">' +
       '    <button type="button" class="wqs-btn wqs-btn-secondary" id="wqs-btn-check">立即查询余额 / 测试连接</button>' +
       '    <a class="wqs-btn wqs-btn-secondary" id="wqs-btn-recharge" target="_blank" rel="noopener noreferrer">去充值 / 打开平台</a>' +
@@ -6269,7 +6276,12 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
     rootEl.querySelector('[data-act="close"]').addEventListener('click', close);
     maskEl.addEventListener('click', function (e) { if (e.target === maskEl) close(); });
 
-    $('wqs-preset').addEventListener('change', onPresetChange);
+    $('wqs-preset').addEventListener('change', function () {
+      onPresetChange();
+      onTargetInputChange();
+    });
+    $('wqs-base').addEventListener('input', function () { state.baseDirty = true; onTargetInputChange(); });
+    $('wqs-model').addEventListener('input', function () { state.modelDirty = true; onTargetInputChange(); });
     $('wqs-key-toggle').addEventListener('click', function () {
       var input = $('wqs-key');
       var show = input.type === 'password';
@@ -6278,7 +6290,8 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
     });
     $('wqs-btn-check').addEventListener('click', function () { checkBalance(this); });
     $('wqs-btn-recharge').addEventListener('click', function () {
-      this.href = platformUrl(state.baseUrl);
+      var b = $('wqs-base') ? $('wqs-base').value.trim() : state.baseUrl;
+      this.href = platformUrl(b || state.baseUrl || 'https://api.deepseek.com');
     });
     $('wqs-btn-save').addEventListener('click', function () { saveConfig(false, this); });
     $('wqs-btn-save-test').addEventListener('click', function () { saveConfig(true, this); });
@@ -6296,10 +6309,43 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
   }
 
   function onPresetChange() {
+    state.baseDirty = true;
+    state.modelDirty = true;
     var p = PRESETS[$('wqs-preset').value];
     if (!p) return;
     if (p.base) $('wqs-base').value = p.base;
     if (p.model) $('wqs-model').value = p.model;
+  }
+
+  function normalizeBaseUrl(u) {
+    u = String(u || '').trim().replace(/\/+$/, '');
+    u = u.replace(/\/chat\/completions$/, '');
+    if (!u) return u;
+    try {
+      var url = new URL(u);
+      if (!/\/v\d+/.test(url.pathname)) u = u + '/v1';
+    } catch (e) {}
+    return u;
+  }
+
+  function hostOf(u) {
+    try { return new URL(u).hostname.toLowerCase(); } catch (e) { return ''; }
+  }
+
+  function onTargetInputChange() {
+    if (!rootEl) return;
+    var b = $('wqs-base').value.trim();
+    var m = $('wqs-model').value.trim();
+    if (b) $('wqs-cfg-base').textContent = b + (b.replace(/\/+$/, '') !== String(state.baseUrl || '').replace(/\/+$/, '') ? '（未保存）' : '');
+    if (m) $('wqs-cfg-model').textContent = m + (m !== state.model ? '（未保存）' : '');
+    if (!state.busy) {
+      var box = $('wqs-status-box');
+      if (box) {
+        box.className = 'wqs-status-box wqs-status-neutral';
+        box.innerHTML = '<div class="wqs-status-target">当前待查询目标：' + esc(b || '—') + ' · ' + esc(m || '—') + '</div>' +
+          '<div>配置有变动，上方结果可能还是旧平台的。点下方「立即查询余额 / 测试连接」获取该目标的实时数据。</div>';
+      }
+    }
   }
 
   /* ---------- 数据加载 ---------- */
@@ -6313,58 +6359,56 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
       apiGet(p + '/contents/data/usage.json?ref=main'),
       apiGet(p + '/contents/data/ai_status.json?ref=main')
     ];
-    Promise.all(jobs.map(function (r) { return r.catch(function () { return null; }); }))
+    return Promise.all(jobs.map(function (r) { return r.catch(function () { return null; }); }))
       .then(function (rs) {
         var baseRes = rs[0], modelRes = rs[1], secRes = rs[2], usageRes = rs[3], statusRes = rs[4];
 
-        if (baseRes && baseRes.ok) baseRes.json().then(function (j) {
-          state.baseUrl = j.value || '';
-          $('wqs-cfg-base').textContent = state.baseUrl || '—';
-          if (state.baseUrl) $('wqs-base').value = state.baseUrl;
-        });
-        else {
-          state.baseUrl = 'https://api.deepseek.com/v1';
-          $('wqs-cfg-base').textContent = state.baseUrl;
-          $('wqs-base').value = state.baseUrl;
-        }
+        var baseP = (baseRes && baseRes.ok) ? baseRes.json() : Promise.resolve(null);
+        var modelP = (modelRes && modelRes.ok) ? modelRes.json() : Promise.resolve(null);
 
-        if (modelRes && modelRes.ok) modelRes.json().then(function (j) {
-          state.model = j.value || '';
-          $('wqs-cfg-model').textContent = state.model || '—';
-          if (state.model) $('wqs-model').value = state.model;
-        });
-        else {
-          state.model = 'deepseek-flash';
-          $('wqs-cfg-model').textContent = state.model;
-          $('wqs-model').value = state.model;
-        }
+        return Promise.all([baseP, modelP]).then(function (vals) {
+          state.baseUrl = (vals[0] && vals[0].value) || 'https://api.deepseek.com/v1';
+          state.model = (vals[1] && vals[1].value) || 'deepseek-flash';
+          if (!state.baseDirty) {
+            $('wqs-cfg-base').textContent = state.baseUrl;
+            $('wqs-base').value = state.baseUrl;
+          }
+          if (!state.modelDirty) {
+            $('wqs-cfg-model').textContent = state.model;
+            $('wqs-model').value = state.model;
+          }
+          if (state.baseDirty || state.modelDirty) onTargetInputChange();
 
-        if (secRes && secRes.ok) secRes.json().then(function (j) {
-          var secrets = (j && j.secrets) || [];
-          state.hasKey = secrets.some(function (s) {
-            return s.name === 'LLM_API_KEY' || s.name === 'DEEPSEEK_API_KEY';
-          });
-          var badge = $('wqs-key-badge');
-          badge.innerHTML = state.hasKey
-            ? '<span class="wqs-badge wqs-badge-ok">● Key 已配置（加密保管）</span>'
-            : '<span class="wqs-badge wqs-badge-warn">● 未配置 Key</span>';
-        });
-
-        if (usageRes && usageRes.ok) {
-          decodeContents(usageRes).then(renderUsage);
-        } else {
+          if (secRes && secRes.ok) {
+            return secRes.json().then(function (j) {
+              var secrets = (j && j.secrets) || [];
+              state.hasKey = secrets.some(function (s) {
+                return s.name === 'LLM_API_KEY' || s.name === 'DEEPSEEK_API_KEY';
+              });
+              var badge = $('wqs-key-badge');
+              badge.innerHTML = state.hasKey
+                ? '<span class="wqs-badge wqs-badge-ok">● Key 已配置（加密保管）</span>'
+                : '<span class="wqs-badge wqs-badge-warn">● 未配置 Key</span>';
+            });
+          }
+          return null;
+        }).then(function () {
+          if (usageRes && usageRes.ok) {
+            return decodeContents(usageRes).then(function (u) { renderUsage(u); });
+          }
           $('wqs-split').innerHTML = '暂无解题用量记录（首次自动解题或批改后自动累计）';
-        }
-
-        if (statusRes && statusRes.ok) {
-          decodeContents(statusRes).then(function (st) {
-            state.oldStatus = st;
-            renderStatus(st);
-          });
-        }
+        }).then(function () {
+          if (statusRes && statusRes.ok && !state.busy) {
+            return decodeContents(statusRes).then(function (st) {
+              state.oldStatus = st;
+              if (state.baseDirty || state.modelDirty) onTargetInputChange();
+              else renderStatus(st, '打开设置时的最近快照（点查询按钮获取此刻最新数据）');
+            });
+          }
+          return null;
+        });
       });
   }
-
 
   function fmtTimeLocal(iso) {
     if (!iso) return '—';
@@ -6392,22 +6436,88 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
       '<div>最近更新：' + esc(fmtTimeLocal(u.updated_at)) + '</div>';
   }
 
-  function renderStatus(st) {
-    var box = $('wqs-status-box');
-    if (!st) return;
-    if (st.ok) {
-      box.className = 'wqs-status-box wqs-status-ok';
-      box.innerHTML =
-        '<div class="wqs-status-balance">' + esc(st.balance_text || '该服务商未开放余额查询接口（接口与模型已连通）') + '</div>' +
-        '<div>模型可用：' + (st.model_available ? '是' : '否') + (st.model ? '（' + esc(st.model) + '）' : '') + '</div>' +
-        (st.message ? '<div>' + esc(st.message) + '</div>' : '');
-    } else {
-      box.className = 'wqs-status-box wqs-status-err';
-      box.innerHTML = '<div>' + esc(st.message || '余额查询失败') + '</div>';
-    }
+  function fmtTimeWithSec(iso) {
+    if (!iso) return '—';
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return String(iso);
+    function p(n) { return (n < 10 ? '0' : '') + n; }
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' +
+      p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
   }
 
-  /* ---------- 余额查询轮询 ---------- */
+  function ledgerRecord(st) {
+    // 按服务商主机名分别累计本设置页触发过的实测探针消耗 Token（防同一 checked_at 重复计入）
+    try {
+      if (!st || !st.probe_tokens || st.probe_tokens.total == null) return null;
+      var h = hostOf(st.base_url) || 'default';
+      var key = 'wq_probe_ledger_v1';
+      var raw = localStorage.getItem(key);
+      var obj = raw ? JSON.parse(raw) : {};
+      var ent = obj[h] || { tokens: 0, calls: 0, seen: [] };
+      var sig = String(st.checked_at || '') + '|' + String(st.probe_tokens.total);
+      if (ent.seen.indexOf(sig) < 0) {
+        ent.seen.push(sig);
+        if (ent.seen.length > 50) ent.seen = ent.seen.slice(-50);
+        ent.tokens += Number(st.probe_tokens.total) || 0;
+        ent.calls += 1;
+        obj[h] = ent;
+        localStorage.setItem(key, JSON.stringify(obj));
+      }
+      return ent;
+    } catch (e) { return null; }
+  }
+
+  function renderStatus(st, sourceLabel) {
+    var box = $('wqs-status-box');
+    if (!box || !st) return;
+    var target = (st.base_url || '') + ' · ' + (st.model || '');
+    var isQuota = !st.ok && (
+      (st.balance_text && st.balance_text.indexOf('额度已用完') >= 0) ||
+      (st.message && (st.message.indexOf('额度已用完') >= 0 || st.message.indexOf('欠费') >= 0 || st.message.indexOf('余额不足') >= 0))
+    );
+    var big = '';
+    var cls = st.ok ? 'wqs-status-ok' : 'wqs-status-err';
+    if (isQuota) {
+      big = '⚠ Key 额度已用完 / 账户欠费';
+    } else if (st.ok) {
+      big = st.balance_text || '接口实时连通正常 · 模型可用';
+    } else {
+      big = st.balance_text || '查询未通过（详见下方原因）';
+    }
+    var lines = [];
+    lines.push('<div class="wqs-status-target">查询目标：' + esc(target || '—') + '</div>');
+    lines.push('<div class="wqs-status-balance">' + esc(big) + '</div>');
+    lines.push('<div>模型可用：' + (st.model_available === true ? '是' : (st.model_available === false ? '否' : '未校验')) +
+      (st.is_available === true ? ' · 接口可达：是' : (st.is_available === false ? ' · 接口可达：否' : '')) + '</div>');
+    if (st.latency_ms != null) {
+      lines.push('<div>实测响应延迟：' + (Number(st.latency_ms) / 1000).toFixed(2) + ' 秒</div>');
+    }
+    if (st.probe_tokens && st.probe_tokens.total != null) {
+      var pt = st.probe_tokens;
+      lines.push('<div>本次实测消耗 Token：<b>' + fmtNum(pt.total) + '</b>' +
+        (pt.prompt != null && pt.completion != null ? '（输入 ' + fmtNum(pt.prompt) + ' + 输出 ' + fmtNum(pt.completion) + '）' : '') + '</div>');
+      var led = ledgerRecord(st);
+      if (led) {
+        lines.push('<div>本机累计实测探针消耗（当前平台）：' + fmtNum(led.tokens) + ' Token / ' + led.calls + ' 次</div>');
+      }
+    }
+    if (st.message) {
+      lines.push('<div>' + esc(st.message) + '</div>');
+    }
+    lines.push('<div class="wqs-status-meta">查询时间：' + esc(fmtTimeWithSec(st.checked_at)) +
+      (sourceLabel ? ' · ' + esc(sourceLabel) : '') + '</div>');
+    box.className = 'wqs-status-box ' + cls;
+    box.innerHTML = lines.join('');
+  }
+
+  function renderStatusHTMLRaw(cls, innerHTML) {
+    var box = $('wqs-status-box');
+    if (!box) return;
+    box.className = 'wqs-status-box ' + cls;
+    box.innerHTML = innerHTML;
+  }
+
+  function recordDirectProbeLedger(st) { ledgerRecord(st); }
 
   function setBtnLoading(btn, text) {
     if (!btn) return;
@@ -6421,55 +6531,285 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
     if (btn.dataset.orig) btn.textContent = btn.dataset.orig;
   }
 
-  function checkBalance(btn) {
-    if (state.busy) return;
-    state.busy = true;
-    setBtnLoading(btn, '云端安全查询中…');
-    var oldChecked = (state.oldStatus && state.oldStatus.checked_at) || '';
-    var p = repoPath();
-
-    client().request(p + '/actions/workflows/ai-settings-check.yml/dispatches', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ref: 'main' })
-    }).then(function (res) {
-      if (res.status === 404) {
-        toast('云端自检脚本尚未就绪', true);
-        restoreBtn(btn);
-        state.busy = false;
-        return null;
-      }
-      var deadline = Date.now() + 100000;
-      function poll() {
-        if (Date.now() > deadline) {
-          toast('查询超时，请稍后再试', true);
-          restoreBtn(btn);
-          state.busy = false;
-          return;
-        }
-        apiGet(p + '/contents/data/ai_status.json?ref=main').then(function (r) {
-          if (!r.ok) { sleep(pollMs()).then(poll); return; }
-          decodeContents(r).then(function (st) {
-            if (st && st.checked_at && st.checked_at !== oldChecked) {
-              state.oldStatus = st;
-              renderStatus(st);
-              restoreBtn(btn);
-              state.busy = false;
-            } else {
-              sleep(pollMs()).then(poll);
-            }
-          });
-        }).catch(function () { sleep(pollMs()).then(poll); });
-      }
-      poll();
-    }).catch(function (err) {
-      toast('查询失败：' + (err && err.message || err), true);
-      restoreBtn(btn);
-      state.busy = false;
+  function fetchWithTimeout(url, opts, timeoutMs) {
+    var ctrl = new AbortController();
+    var timer = setTimeout(function () { ctrl.abort(); }, timeoutMs || 15000);
+    var o = Object.assign({}, opts || {}, { signal: ctrl.signal });
+    return fetch(url, o).then(function (r) {
+      clearTimeout(timer);
+      return r;
+    }).catch(function (e) {
+      clearTimeout(timer);
+      throw e;
     });
   }
 
-  /* ---------- 保存配置 ---------- */
+  function browserDirectCheck(apiKey, baseIn, modelIn) {
+    var base = normalizeBaseUrl(baseIn);
+    var rootBase = base.replace(/\/v\d+$/, '');
+    var isDs = hostOf(base).indexOf('deepseek.com') >= 0;
+    var hdrs = { 'Authorization': 'Bearer ' + apiKey, 'Accept': 'application/json' };
+    var t0 = Date.now();
+    var st = {
+      checked_at: new Date().toISOString(),
+      ok: false, provider: isDs ? 'deepseek' : 'openai-compatible',
+      base_url: base, model: modelIn,
+      balance_text: '', is_available: null, model_available: null, message: ''
+    };
+
+    function getJson(u) {
+      return fetchWithTimeout(u, { method: 'GET', headers: hdrs }, 15000).then(function (r) {
+        return r.text().then(function (txt) {
+          var j = null;
+          try { j = JSON.parse(txt); } catch (e) { j = null; }
+          if (r.status >= 400) {
+            var err = new Error('HTTP ' + r.status);
+            err.status = r.status;
+            err.body = j || txt;
+            throw err;
+          }
+          return j;
+        });
+      });
+    }
+
+    var balPromise;
+    if (isDs) {
+      balPromise = getJson('https://api.deepseek.com/user/balance').then(function (j) {
+        st.is_available = j.is_available !== false;
+        var arr = j.balance_infos || [];
+        var pick = arr.find(function (x) { return x && x.currency === 'CNY'; }) || arr[0];
+        if (pick && pick.total_balance != null) {
+          var sym = pick.currency === 'USD' ? '$' : '¥';
+          st.balance_text = '可用余额 ' + sym + pick.total_balance + '（赠送 ' + (pick.granted_balance || 0) + ' + 充值 ' + (pick.topped_up_balance || 0) + '）';
+        }
+      }).catch(function (e) {
+        if (e && e.status === 401) throw new Error('DeepSeek Key 认证失败（401）：Key 无效或已过期');
+        throw e;
+      });
+    } else {
+      var candUrls = [base + '/user/balance', rootBase + '/user/balance', rootBase + '/dashboard/billing/subscription'];
+      balPromise = (function tryNext(i) {
+        if (i >= candUrls.length) return Promise.resolve();
+        return getJson(candUrls[i]).then(function (j) {
+          if (!j || typeof j !== 'object') return tryNext(i + 1);
+          var b = j.balance != null ? j.balance : (j.total_balance != null ? j.total_balance : (j.data && j.data.balance));
+          if (b != null) {
+            var cur = String(j.currency || '').toUpperCase();
+            st.balance_text = '可用余额 ' + (cur === 'USD' ? '$' : '¥') + b;
+            return;
+          }
+          if (j.hard_limit_usd != null) {
+            st.balance_text = '额度上限 $' + Number(j.hard_limit_usd).toFixed(2) + '（以后台账单为准）';
+            return;
+          }
+          return tryNext(i + 1);
+        }).catch(function (e) {
+          if (e && (e.status === 401 || e.status === 403)) throw e;
+          return tryNext(i + 1);
+        });
+      })(0);
+    }
+
+    return balPromise.then(function () {
+      return getJson(base + '/models').then(function (j) {
+        var ids = (j && j.data || []).map(function (m) { return m && m.id; });
+        if (modelIn && ids.length) st.model_available = ids.indexOf(modelIn) >= 0;
+      }).catch(function (e) {
+        if (e && e.status === 401) {
+          var aerr = new Error('API Key 认证失败（401）：Key 无效、已过期，或不属于当前填写的接口平台');
+          aerr.authFail = true;
+          throw aerr;
+        }
+      });
+    }).then(function () {
+      if (st.model_available === false) {
+        st.ok = false;
+        st.message = '未找到模型「' + modelIn + '」，请检查模型名';
+        return st;
+      }
+      // real tiny chat probe for live tokens & latency
+      var probeT0 = Date.now();
+      return fetchWithTimeout(base + '/chat/completions', {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + apiKey, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ model: modelIn || 'deepseek-chat', messages: [{ role: 'user', content: 'hi' }], max_tokens: 4, stream: false })
+      }, 30000).then(function (r) {
+        return r.text().then(function (txt) {
+          var j = null;
+          try { j = JSON.parse(txt); } catch (e) {}
+          st.latency_ms = Date.now() - probeT0;
+          if (r.status >= 400) {
+            st.ok = false;
+            st.is_available = (r.status === 429 && j && /QUOTA_EXHAUSTED|insufficient_quota/i.test(JSON.stringify(j))) ? false : false;
+            var code = j && (j.code || (j.error && (j.error.code || j.error.type))) || '';
+            if (r.status === 402 || (r.status === 429 && (String(code).indexOf('QUOTA') >= 0 || /额度|欠费|balance|quota/i.test(txt) && !/rate/i.test(txt)))) {
+              st.balance_text = '额度已用完（欠费）';
+              st.message = 'API Key 额度已用完（HTTP ' + r.status + '），请到对应平台充值或更换 Key';
+            } else if (r.status === 429) {
+              st.ok = true;
+              st.is_available = true;
+              st.message = 'Key 有效，但触发瞬时限流（HTTP 429），稍等片刻再试';
+            } else {
+              st.message = '模型实测调用失败（HTTP ' + r.status + '）：' + (j && j.message || (j && j.error && j.error.message) || txt.slice(0, 120));
+            }
+            return st;
+          }
+          st.ok = true;
+          st.is_available = true;
+          if (st.model_available == null) st.model_available = true;
+          if (j && j.usage && j.usage.total_tokens != null) {
+            st.probe_tokens = { prompt: j.usage.prompt_tokens, completion: j.usage.completion_tokens, total: j.usage.total_tokens };
+          }
+          st.message = '接口实时连通正常，模型实测可正常推理';
+          if (!st.balance_text) {
+            st.message += '；该平台未开放 API 查余额接口，请点击下方「去充值 / 打开平台」在网页后台看剩余额度';
+          }
+          return st;
+        });
+      }).catch(function (e) {
+        st.ok = false;
+        st.message = '模型实测请求失败：' + (e && e.message || e);
+        return st;
+      });
+    });
+  }
+
+  function checkBalance(btn) {
+    if (state.busy) return;
+    var baseIn = ($('wqs-base').value || '').trim();
+    var modelIn = ($('wqs-model').value || '').trim();
+    var keyIn = ($('wqs-key').value || '').trim();
+    if (!/^https?:\/\//i.test(baseIn)) {
+      toast('请先填写合法的接口地址（http:// 或 https:// 开头）', true);
+      return;
+    }
+    state.busy = true;
+    var p = repoPath();
+
+    function finish() {
+      state.busy = false;
+      restoreBtn(btn);
+    }
+
+    // Channel A: user supplied a plaintext key in input and platform allows browser CORS -> instant direct check
+    if (keyIn) {
+      setBtnLoading(btn, '正在直连实时查询…');
+      renderStatusHTMLRaw('wqs-status-loading',
+        '<div class="wqs-status-target">正在直连查询：' + esc(baseIn) + ' · ' + esc(modelIn) + '</div>' +
+        '<div>浏览器直接连接服务商接口（不经过任何缓存，也不落盘保存你的 Key）…</div>');
+      browserDirectCheck(keyIn, baseIn, modelIn).then(function (st) {
+        finish();
+        if (st) {
+          renderStatus(st, '浏览器实时直连 · 刚刚完成');
+          if (st.ok) toast('实时查询完成');
+          return;
+        }
+      }).catch(function (e) {
+        // CORS blocked (TypeError Failed to fetch) on third-party relay -> guide to encrypted cloud save & check
+        finish();
+        var msg = String(e && e.message || e);
+        var isCors = !e || !e.status;  // network/CORS errors have no HTTP status
+        if (isCors) {
+          renderStatusHTMLRaw('wqs-status-neutral',
+            '<div class="wqs-status-target">该中转站不支持网页跨域直连（CORS 限制）</div>' +
+            '<div>' + esc(baseIn) + ' 限制了浏览器直接请求，网页不能拿你刚输入但未保存的新 Key 直接连它。</div>' +
+            '<div>可以一键把 Key 用公钥加密存进云端保险库后立即由云端实测（不写入网页明文）：</div>' +
+            '<button type="button" class="wqs-btn wqs-btn-primary wqs-status-inline-btn" id="wqs-btn-quick-save-test">加密保存该新 Key 并立即测试</button>');
+          var qb = $('wqs-btn-quick-save-test');
+          if (qb) qb.addEventListener('click', function () { saveConfig(true, qb); });
+          toast('该平台不支持网页直连，已给出加密保存并测试入口');
+        } else {
+          renderStatusHTMLRaw('wqs-status-err',
+            '<div class="wqs-status-target">实时直连结果</div>' +
+            '<div class="wqs-status-balance">连接测试失败</div><div>' + esc(msg) + '</div>');
+          toast('连接测试未通过：' + msg, true);
+        }
+      });
+      return;
+    }
+
+    // Channel B: use cloud Secrets key -> dispatch workflow with target base_url & model inputs, track THIS run strictly
+    setBtnLoading(btn, '云端实时查询中 0s');
+    renderStatusHTMLRaw('wqs-status-loading',
+      '<div class="wqs-status-target">云端实时查询中：' + esc(baseIn) + ' · ' + esc(modelIn) + '</div>' +
+      '<div>正在触发云端安全自检（使用云端保险库已保存的 Key），完成后自动显示最新结果…</div>');
+
+    var dispatchStart = Date.now();
+    client().request(p + '/actions/workflows/ai-settings-check.yml/dispatches', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ref: 'main', inputs: { base_url: baseIn, model: modelIn } })
+    }).then(function (res) {
+      if (!res.ok) {
+        if (res.status === 404 || res.status === 422) {
+          throw new Error('云端自检工作流未就绪（HTTP ' + res.status + '），请刷新页面后再试');
+        }
+        throw new Error('触发云端查询失败（HTTP ' + res.status + '）');
+      }
+      var deadline = Date.now() + 180000;
+      var foundRunId = null;
+      var tick = 0;
+      function poll() {
+        if (Date.now() > deadline) {
+          finish();
+          renderStatusHTMLRaw('wqs-status-err',
+            '<div class="wqs-status-target">查询超时</div><div>云端任务排队超过 180 秒未完成（GitHub 队列繁忙），请 1 分钟后重试。上方未展示旧结果以免误导。</div>');
+          toast('云端查询超时，请稍后再试', true);
+          return;
+        }
+        tick++;
+        var elapsed = Math.floor((Date.now() - dispatchStart) / 1000);
+        btn.textContent = '云端实时查询中 ' + elapsed + 's';
+        var runsP = apiGet(p + '/actions/workflows/ai-settings-check.yml/runs?event=workflow_dispatch&per_page=5');
+        runsP.then(function (r) { return r.json(); }).then(function (j) {
+          var runs = (j && j.workflow_runs) || [];
+          var run = null;
+          if (foundRunId) {
+            for (var k = 0; k < runs.length; k++) {
+              if (runs[k] && runs[k].id === foundRunId) { run = runs[k]; break; }
+            }
+          } else {
+            for (var i = 0; i < runs.length; i++) {
+              if (Date.parse(runs[i].created_at) >= dispatchStart - 20000) { run = runs[i]; break; }
+            }
+          }
+          if (run && !foundRunId) foundRunId = run.id;
+          if (run && run.status === 'completed') {
+            if (run.conclusion !== 'success' && run.conclusion !== 'neutral') {
+              finish();
+              renderStatusHTMLRaw('wqs-status-err', '<div>云端自检任务运行失败（' + esc(run.conclusion || '') + '），请稍后再试。</div>');
+              return;
+            }
+            // fetch fresh ai_status.json and require checked_at >= dispatchStart - 5s (avoid previous run's result)
+            apiGet(p + '/contents/data/ai_status.json?ref=main&_t=' + Date.now()).then(function (sr) {
+              if (!sr.ok) { setTimeout(poll, 3000); return; }
+              decodeContents(sr).then(function (st) {
+                if (st && st.checked_at && Date.parse(st.checked_at) >= dispatchStart - 5000) {
+                  state.oldStatus = st;
+                  finish();
+                  renderStatus(st, '云端实时查询 · 本次新结果');
+                  // also refresh usage.json after run (if updated)
+                  apiGet(p + '/contents/data/usage.json?ref=main&_t=' + Date.now()).then(function (ur) {
+                    if (ur.ok) decodeContents(ur).then(function (u) { if (u) renderUsage(u); });
+                  });
+                } else {
+                  setTimeout(poll, 2500);
+                }
+              });
+            }).catch(function () { setTimeout(poll, 3000); });
+            return;
+          }
+          setTimeout(poll, Math.min(pollMs(), 4000));
+        }).catch(function () { setTimeout(poll, 4000); });
+      }
+      setTimeout(poll, 3500);
+    }).catch(function (err) {
+      finish();
+      toast('查询失败：' + (err && err.message || err), true);
+      renderStatusHTMLRaw('wqs-status-err', '<div>查询未发起成功：' + esc(err && err.message || err) + '</div>');
+    });
+  }
 
   function loadSodiumScript(src) {
     return new Promise(function (resolve, reject) {
@@ -6597,20 +6937,24 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
       .then(function () {
         $('wqs-key').value = '';
         $('wqs-gemini').value = '';
+        state.baseUrl = base;
+        state.model = model;
+        $('wqs-cfg-base').textContent = base;
+        $('wqs-cfg-model').textContent = model;
         toast('AI 配置已安全保存！');
-        return loadConfig();
-      })
-      .then(function () {
         restoreBtn(btn);
-        if (withTest) checkBalance($('wqs-btn-check'));
+        if (withTest) {
+          // run cloud check directly against saved vars/inputs
+          checkBalance($('wqs-btn-check'));
+        } else {
+          loadConfig();
+        }
       })
       .catch(function (err) {
         restoreBtn(btn);
         toast('保存失败：' + (err && err.message || err), true);
       });
   }
-
-  /* ---------- 开关 ---------- */
 
   function open() {
     close();

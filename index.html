@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="wq-version" content="v8.4.1-model-switcher">
+<meta name="wq-version" content="v8.4.2-single-deepseek">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f4f6fb">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -7193,7 +7193,6 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
     var dsModel = (state.baseUrl && state.baseUrl.indexOf('deepseek.com') >= 0 && state.model) ? state.model : 'deepseek-flash';
     var list = [
       { id: 'deepseek-official', label: 'DeepSeek 官方', base_url: dsBase, model: dsModel, key_slot: 'LLM_API_KEY', builtin: true },
-      { id: 'relay-yundu', label: '中转站模型（云渡）', base_url: 'https://gd.yundu.lol/v1', model: 'gpt-6.3-astra', key_slot: 'FALLBACK_LLM_API_KEY', builtin: true }
     ];
     var curB = mpNormBase(state.baseUrl);
     var known = list.some(function (x) { return mpNormBase(x.base_url) === curB; });

@@ -1193,9 +1193,142 @@ details.help summary{cursor:pointer;font-weight:600;color:#334155}
   }
 
   // ==================== 富文本（Markdown + LaTeX）安全渲染 ====================
+  // 网页渲染兜底清洗：任何来源（DeepSeek/Codex/手工）写入的字面 \n、裸 LaTeX、HTML 标签都在显示前规范化
+  const WQ_MD_MATH_SPLIT_RE = /(\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\)|\$[^\n$]+?\$)/g;
+  const WQ_MD_DOLLAR_SPLIT_RE = /(\$\$[\s\S]+?\$\$|\$[^\n$]+?\$)/g;
+  const WQ_MATH_SPAN_CHARS = (function () {
+    const s = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789\\{}()[]^_+-=*/<>|!.,:;&'~ ";
+    const set = new Set();
+    for (let i = 0; i < s.length; i++) set.add(s[i]);
+    return set;
+  })();
+
+  function wqRepairControlChars(s) {
+    if (!s) return s;
+    s = s.split('\x0c').join('\\f').split('\x08').join('\\b').split('\x0b').join('\\v').split('\x07').join('\\a');
+    s = s.replace(/\t(?=(?:an|o|imes|heta|au|ext|extbf|extit|riangle)(?![a-zA-Z]))/g, function () { return '\\t'; });
+    s = s.split('\r\n').join('\n');
+    s = s.replace(/\r(?=(?:ight|ho|angle)(?![a-zA-Z]))/g, function () { return '\\r'; });
+    s = s.split('\r').join('\n');
+    return s;
+  }
+
+  function wqWrapBareLatexLine(line) {
+    if (line.indexOf('\\') < 0 || !/\\[a-zA-Z]+/.test(line)) return line;
+    const matches = Array.from(line.matchAll(/\\[a-zA-Z]+/g));
+    const n = line.length;
+    const spans = [];
+    for (let k = 0; k < matches.length; k++) {
+      const m = matches[k];
+      let l = m.index;
+      let r = m.index + m[0].length;
+      while (l > 0 && WQ_MATH_SPAN_CHARS.has(line[l - 1])) l--;
+      while (r < n && WQ_MATH_SPAN_CHARS.has(line[r])) r++;
+      while (l < r && line[l] === ' ') l++;
+      while (r > l && line[r - 1] === ' ') r--;
+      while (r > l && ',;:'.indexOf(line[r - 1]) >= 0) {
+        r--;
+        while (r > l && line[r - 1] === ' ') r--;
+      }
+      const seg = line.slice(l, r);
+      if (l < r && /\\[a-zA-Z]+/.test(seg)) spans.push([l, r]);
+    }
+    if (!spans.length) return line;
+    spans.sort(function (a, b) { return a[0] - b[0]; });
+    const merged = [];
+    for (let i = 0; i < spans.length; i++) {
+      const sp = spans[i];
+      if (merged.length && sp[0] <= merged[merged.length - 1][1]) {
+        if (sp[1] > merged[merged.length - 1][1]) merged[merged.length - 1][1] = sp[1];
+      } else {
+        merged.push([sp[0], sp[1]]);
+      }
+    }
+    let out = '', cur = 0;
+    for (let i = 0; i < merged.length; i++) {
+      const l = merged[i][0], r = merged[i][1];
+      out += line.slice(cur, l) + '$' + line.slice(l, r) + '$';
+      cur = r;
+    }
+    out += line.slice(cur);
+    return out;
+  }
+
+  function wqFmtExamMath(inner, insideDollar) {
+    const bs = '\\';
+    if (insideDollar) {
+      inner = inner.replace(/\\{2,}(?=[a-zA-Z])/g, function () { return bs; });
+      inner = inner.replace(/\\n(?![a-zA-Z])/g, ' ');
+      inner = inner.replace(/\\r(?![a-zA-Z])/g, ' ');
+    }
+    inner = inner.replace(/\s*\n\s*/g, ' ').trim();
+    if (inner.slice(0, 2) === bs + '[' && inner.slice(-2) === bs + ']') {
+      inner = '$$' + inner.slice(2, -2).trim() + '$$';
+    } else if (inner.slice(0, 2) === bs + '(' && inner.slice(-2) === bs + ')') {
+      inner = '$' + inner.slice(2, -2).trim() + '$';
+    }
+    if (inner[0] === '$' && inner.slice(0, 2) !== '$$' && inner.slice(-1) === '$' && inner.length >= 2) {
+      let body = inner.slice(1, -1);
+      while (body.slice(-1) === bs && body.slice(-2) !== bs + bs) body = body.slice(0, -1).replace(/\s+$/, '');
+      inner = '$' + body + '$';
+    }
+    return inner;
+  }
+
+  function normalizeExamMd(md) {
+    const bs = '\\';
+    if (md == null) return '';
+    let s = wqRepairControlChars(String(md)).trim();
+    if (s.slice(0, 3) === '```') {
+      s = s.split('\n').filter(function (ln) { return ln.trim().slice(0, 3) !== '```'; }).join('\n').trim();
+    }
+    s = s.replace(/<br\s*\/?>/gi, '\n');
+    s = s.replace(/<\/?(?:br|p|div|span|strong|b|em|i|ul|ol|li|blockquote|h[1-6])[^>]*>/gi, function (m) {
+      return m.slice(0, 2) === '</' ? '\n' : '';
+    });
+    s = s.replace(/<\/?(?:script|style)[^>]*>[\s\S]*?<\/(?:script|style)>/gi, '');
+
+    const parts = s.split(WQ_MD_DOLLAR_SPLIT_RE);
+    const outParts = [];
+    for (let idx = 0; idx < parts.length; idx++) {
+      const part = parts[idx];
+      if (!part) continue;
+      if (idx % 2 === 1) {
+        outParts.push(['math', wqFmtExamMath(part, true)]);
+      } else {
+        let t = part.replace(/\\{2,}(?=[\s&])/g, function (m) { return bs + bs; });
+        t = t.replace(/\\{2,}/g, function () { return bs; });
+        t = t.replace(/\\n(?![a-zA-Z])/g, '\n').replace(/\\r(?![a-zA-Z])/g, '\n').replace(/\\t(?![a-zA-Z])/g, ' ');
+        const subparts = t.split(WQ_MD_MATH_SPLIT_RE);
+        for (let si = 0; si < subparts.length; si++) {
+          const sp = subparts[si];
+          if (!sp) continue;
+          if (si % 2 === 1) {
+            outParts.push(['math', wqFmtExamMath(sp, false)]);
+          } else {
+            const lines = sp.split('\n').map(wqWrapBareLatexLine);
+            outParts.push(['text', lines.join('\n')]);
+          }
+        }
+      }
+    }
+    let res = '';
+    for (let i = 0; i < outParts.length; i++) {
+      const kind = outParts[i][0], txt = outParts[i][1];
+      if (kind === 'math' && txt.slice(0, 2) === '$$') {
+        if (res && res.slice(-1) !== '\n') res += '\n\n';
+        res += txt + '\n\n';
+      } else {
+        res += txt;
+      }
+    }
+    res = res.replace(/[ \t]*\n[ \t]*/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+    return res;
+  }
+
   function renderRich(elm, md) {
     if (!elm) return;
-    const text = String(md == null ? '' : md);
+    const text = normalizeExamMd(md);
     // 先保护数学公式块，避免 Markdown 把 LaTeX 里的 *、_ 当成斜体/加粗破坏公式
     const maths = [];
     const mathRe = /(\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\)|\$[^\$\n]+?\$)/g;
@@ -1239,8 +1372,28 @@ details.help summary{cursor:pointer;font-weight:600;color:#334155}
         });
       } catch (e) {}
     }
+    // 将 KaTeX 依赖私有区字形的叠加斜杠 ≠ 规范为标准 Unicode ≠，杜绝字体加载前/弱网下把 ≠ 误看成 =
+    try {
+      elm.querySelectorAll('.katex-html').forEach(function (kh) {
+        const nodes = Array.from(kh.querySelectorAll('span'));
+        nodes.forEach(function (n) {
+          if (n.childNodes.length === 1 && n.firstChild && n.firstChild.nodeType === 3 && n.textContent.charCodeAt(0) === 0xE020) {
+            let outer = n;
+            for (let up = 0; up < 10 && outer && outer !== kh; up++) {
+              outer = outer.parentElement;
+              if (!outer || outer === kh) break;
+              if (outer.classList && outer.classList.contains('mrel') && outer.textContent.indexOf('=') >= 0) {
+                outer.textContent = '\u2260';
+                break;
+              }
+            }
+          }
+        });
+      });
+    } catch (e) {}
   }
   WQCore.renderRich = renderRich;
+  WQCore.normalizeExamMd = normalizeExamMd;
 
 
   function drawQr(canvas, text) {
@@ -1954,7 +2107,7 @@ details.help summary{cursor:pointer;font-weight:600;color:#334155}
       } else {
         renderQueue.push({ domId: aid, md: it.answer_md || '' });
         renderQueue.push({ domId: sid, md: it.solution_md || '' });
-        mainHtml += '<div class="section-box answer-box"><div class="sec-title"><span>最终答案</span><span class="sec-badge">Codex</span></div><div id="' + aid + '" class="rich"></div></div>';
+        mainHtml += '<div class="section-box answer-box"><div class="sec-title"><span>最终答案</span><span class="sec-badge">DeepSeek</span></div><div id="' + aid + '" class="rich"></div></div>';
         mainHtml += '<div class="section-box"><div class="sec-title"><span>详细解析</span></div><div id="' + sid + '" class="rich"></div></div>';
         if (it.error_reason) {
           mainHtml += '<div class="section-box error-box"><div class="sec-title" style="margin-bottom:6px"><span>⚠ 易错点 / 错因提醒</span></div><div class="rich" id="rich-err"></div></div>';

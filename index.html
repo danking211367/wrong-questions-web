@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="wq-version" content="v8.4.5-crop-replace-dl2-grade-fix">
+<meta name="wq-version" content="v8.4.6-autocrop-share-pdf-fast-ingest">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f4f6fb">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1809,7 +1809,7 @@ body.wq-selecting-body { padding-bottom: 140px !important; }
     }
     async uploadGroups(groups, note, onProgress) {
       const createdAll = [];
-      const chunkSize = 4; // 每次提交最多 4 组题，进度更平滑，冲突重试更快
+      const chunkSize = 200; // 全部合并为一次原子 commit，只触发一次 AI 解题，避免分批 push 排队
       for (let c = 0; c < groups.length; c += chunkSize) {
         const chunk = groups.slice(c, c + chunkSize);
         const prepared = [];
@@ -1834,7 +1834,7 @@ body.wq-selecting-body { padding-bottom: 140px !important; }
         const shaMap = new Map();
         if (onProgress) onProgress(Math.round((c / groups.length) * 70), '正在上传第 ' + (Math.min(c + chunkSize, groups.length)) + '/' + groups.length + ' 组题的照片…');
         const self = this;
-        await poolMap(flatBlobs, 3, async function (fb) {
+        await poolMap(flatBlobs, 6, async function (fb) {
           const sha = await self.createBlobFromBlob(fb.blob);
           shaMap.set(fb.path, sha);
           uploadedBlobs++;
@@ -3460,7 +3460,7 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
       const now = Date.now();
       const hasPending = (state.pending && state.pending.length > 0);
       const inFastWindow = state.fastSyncUntil && now < state.fastSyncUntil;
-      const minGap = inFastWindow ? 5000 : (hasPending ? 6000 : 20000);
+      const minGap = inFastWindow ? 3500 : (hasPending ? 5000 : 20000);
       if (now - lastRun < minGap) return;
       lastRun = now;
       refreshData(false, true).then(function () { renderApp(); }).catch(function () {});
@@ -4335,6 +4335,8 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
       if (img.dataset.loaded === '1') return;
       img.dataset.loaded = '1';
       const p = img.dataset.imgpath;
+      const localPrev = (state.localImgPreview && state.localImgPreview[p]) || '';
+      if (localPrev) { img.src = localPrev; return; }
       if (!state.client) return;
       state.client.getImageUrl(p).then(function (u) {
         if (img.isConnected) { img.src = u; img.onerror = null; }
@@ -4571,6 +4573,94 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
     state.lastExport = null;
   }
 
+  function supportsPdfFileShare() {
+    try {
+      if (!navigator.canShare || typeof navigator.share !== 'function') return false;
+      var testFile = new File([new Blob(['%PDF-1.4\n'], { type: 'application/pdf' })], 'probe.pdf', { type: 'application/pdf' });
+      return !!navigator.canShare({ files: [testFile] });
+    } catch (e) { return false; }
+  }
+
+  function getExportPdfBlob(kind) {
+    var le = state.lastExport;
+    if (!le) return null;
+    var isPrac = kind !== 'answer';
+    var b = isPrac ? le.practiceBlob : le.answerBlob;
+    if (b && typeof b.size === 'number' && b.size > 0) return b;
+    return null;
+  }
+
+  // 统一导出下载入口：iOS / 手机 WebApp / 支持文件分享的设备优先走原生「分享→存储到文件」；桌面走标准下载
+  function saveExportPdf(kind) {
+    var le = state.lastExport;
+    if (!le) { toast('请先生成 PDF 文件', true); return; }
+    var isPrac = kind !== 'answer';
+    var name = isPrac ? le.practiceName : le.answerName;
+    var url = isPrac ? le.practiceUrl : le.answerUrl;
+    var blob = getExportPdfBlob(kind);
+
+    // 必须在用户点击同步栈内立即发起 share，不能先 await 导致 iOS 丢失用户手势授权
+    if (blob) {
+      var file = null;
+      try { file = new File([blob], name, { type: 'application/pdf' }); } catch (e) {}
+      if (file && supportsPdfFileShare()) {
+        try {
+          var p = navigator.share({ files: [file], title: name });
+          if (p && typeof p.then === 'function') {
+            p.then(function () {
+              toast('已调起系统分享，选「存储到文件」即可保存 PDF');
+            }).catch(function (err) {
+              if (err && err.name === 'AbortError') return; // 用户主动取消，不报错不重复弹窗
+              triggerPdfAnchorDownload(blob, url, name);
+            });
+          }
+          return;
+        } catch (err) {
+          // 同步异常则继续走锚点下载兜底
+        }
+      }
+      triggerPdfAnchorDownload(blob, url, name);
+      return;
+    }
+
+    // Blob 不在内存时的最后回退：使用已有 blob URL
+    if (url) triggerPdfAnchorDownload(null, url, name);
+    else toast('PDF 数据已失效，请重新点击生成', true);
+  }
+
+  function triggerPdfAnchorDownload(blob, fallbackUrl, name) {
+    var url = blob ? URL.createObjectURL(blob) : fallbackUrl;
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    a.rel = 'noopener';
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    try { a.click(); } catch (e) {}
+    setTimeout(function () {
+      try { document.body.removeChild(a); } catch (e) {}
+      if (blob) { try { URL.revokeObjectURL(url); } catch (e) {} }
+    }, 60000);
+    toast('已发起下载「' + name + '」。若手机无反应，请点下方「在新页面打开 PDF」');
+  }
+
+  function openExportPdfPage(kind) {
+    var le = state.lastExport;
+    if (!le) { toast('请先生成 PDF 文件', true); return; }
+    var url = kind !== 'answer' ? le.practiceUrl : le.answerUrl;
+    if (!url) { toast('PDF 链接已失效，请重新生成', true); return; }
+    var w = null;
+    try { w = window.open(url, '_blank'); } catch (e) {}
+    if (!w) {
+      var a = document.createElement('a');
+      a.href = url; a.target = '_blank'; a.rel = 'noopener';
+      document.body.appendChild(a);
+      try { a.click(); } catch (e) {}
+      setTimeout(function () { try { document.body.removeChild(a); } catch (e2) {} }, 3000);
+    }
+    toast('已在新页面打开 PDF：可点浏览器「分享」按钮选择「存储到文件」保存');
+  }
+
   function openExportModal(singleId) {
     if (state.mode !== 'unlocked' && state.mode !== 'demo') return;
     state.exportSingleId = singleId || null;
@@ -4711,11 +4801,40 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
           '<span>下载文件 2：参考答案 PDF<br><span style="font-size:12px;font-weight:400;opacity:0.92">有答案订正版 · ' + le.answerPages + ' 页 · 做完核对</span></span>' +
           '<span style="font-size:22px">⬇</span></a>')
         : '';
+      const canSharePdf = supportsPdfFileShare();
+      const isWx = /MicroMessenger/i.test(navigator.userAgent || '');
+      let saveTipHtml = '';
+      if (canSharePdf) {
+        saveTipHtml = '<div style="margin-top:10px;padding:10px 12px;border-radius:10px;background:#eff6ff;border:1px solid #bfdbfe;font-size:12.5px;line-height:1.55;color:#1e40af">'
+          + '<strong>手机保存方法：</strong>点上面按钮会弹出系统分享菜单，选 <strong>「存储到文件」</strong> 即可把 PDF 保存到手机（也可直接发到微信或文件传输助手）。'
+          + '</div>';
+      } else {
+        saveTipHtml = '<div style="margin-top:10px;padding:10px 12px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;font-size:12.5px;line-height:1.55;color:#475569">'
+          + '点上面按钮即可下载 PDF 文件。如果在手机上点击没反应，请点下方「在新页面打开 PDF」，在打开页面点「分享 → 存储到文件」。'
+          + '</div>';
+      }
+      if (isWx) {
+        saveTipHtml += '<div style="margin-top:8px;padding:10px 12px;border-radius:10px;background:#fffbeb;border:1px solid #fde68a;font-size:12.5px;line-height:1.55;color:#92400e">'
+          + '<strong>微信内提示：</strong>若微信窗口拦截文件保存，请点右上角「···」→「在默认浏览器打开」后再导出即可一键保存到「文件」。'
+          + '</div>';
+      }
       resultHtml = '<div id="exp-result-box" style="margin-top:14px">' +
-        '<div class="notice notice-green" style="margin-top:0"><strong>✅ 两个 PDF 已在你手机本地生成完毕</strong>' +
-        (le.skipped > 0 ? '<br><span class="small">另有 ' + le.skipped + ' 道暂无文字题干的题未导出。</span>' : '') +
-        '<br><span class="small">分别点下面按钮下载保存即可，不会再自动跳转或弹出预览页。</span></div>' +
-        pracBtn + ansBtn + '</div>';
+        '<div class="notice notice-green" style="margin-top:0"><strong>✅ 两份 PDF 已生成完毕</strong>' +
+        (le.skipped > 0 ? '<br><span class="small">另有 ' + le.skipped + ' 道暂无文字题干的题未导出。</span>' : '') + '</div>' +
+        '<a id="exp-btn-download" href="' + escHtml(le.practiceUrl) + '" download="' + escHtml(le.practiceName) + '" data-act="save-exp-file" data-kind="practice" style="' + btnBase + 'background:linear-gradient(135deg,#2563eb,#1d4ed8)">' +
+          '<span>下载文件 1：错题练习卷 PDF<br><span style="font-size:12px;font-weight:400;opacity:0.92">无答案纯题目 · ' + le.practicePages + ' 页 · 点这里保存</span></span>' +
+          '<span style="font-size:22px">⬇</span></a>' +
+        ((le.withAnswers && le.answerUrl)
+          ? ('<a id="exp-btn-ans-download" href="' + escHtml(le.answerUrl) + '" download="' + escHtml(le.answerName) + '" data-act="save-exp-file" data-kind="answer" style="' + btnBase + 'background:linear-gradient(135deg,#10b981,#059669);box-shadow:0 4px 14px rgba(16,185,129,0.22)">' +
+            '<span>下载文件 2：参考答案 PDF<br><span style="font-size:12px;font-weight:400;opacity:0.92">有答案订正版 · ' + le.answerPages + ' 页 · 点这里保存</span></span>' +
+            '<span style="font-size:22px">⬇</span></a>')
+          : '') +
+        saveTipHtml +
+        '<div style="display:flex;gap:8px;margin-top:10px">' +
+          '<button type="button" class="btn btn-ghost btn-sm" style="flex:1;padding:9px 6px;font-size:12px" data-act="open-exp-file" data-kind="practice">在新页面打开练习卷</button>' +
+          (le.withAnswers && le.answerUrl ? '<button type="button" class="btn btn-ghost btn-sm" style="flex:1;padding:9px 6px;font-size:12px" data-act="open-exp-file" data-kind="answer">在新页面打开答案册</button>' : '') +
+        '</div></div>';
+
     }
 
     root.innerHTML =
@@ -6114,41 +6233,191 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
   }
 
   // ==================== 图片框选编辑器（拍完即框 · 只保留框选题替换原图） ====================
+  // ==================== 图片框选编辑器（自动预框 + 多框微调 + 只保留框选题替换原图） ====================
   const cropEditorState = {
     active: false, draftIdx: -1, sourceBlob: null, sourceW: 0, sourceH: 0, sourceUrl: '',
-    drawable: null, box: null, savedCount: 0, busy: false,
+    drawable: null, boxes: [], activeBoxId: null, nextBoxId: 1, autoFilled: false,
+    isSecondary: false, savedCount: 0, busy: false,
     draftObj: null, queue: [], collected: []
   };
 
   function startCropQueue(objList) {
     const valid = (objList || []).filter(function (o) { return state.drafts.indexOf(o) !== -1; });
     if (!valid.length) { renderUploadModal(); return; }
-    openCropEditorForObj(valid[0], valid.slice(1));
+    openCropEditorForObj(valid[0], valid.slice(1), false);
   }
 
   function openCropEditor(idx) {
     const d = state.drafts[idx];
     if (!d || state.uploading) return;
-    openCropEditorForObj(d, []);
+    openCropEditorForObj(d, [], true);
   }
 
-  function renderCropCollectedStrip() {
-    const strip = document.getElementById('crop-collected-strip');
-    if (!strip) return;
-    const arr = cropEditorState.collected || [];
-    if (!arr.length) {
-      strip.style.display = 'none';
-      strip.innerHTML = '';
-    } else {
-      strip.style.display = 'flex';
-      strip.innerHTML = '<div class="crop-strip-imgs">' + arr.map(function (c) {
-        return '<img src="' + c.previewUrl + '" alt="已框题目">';
-      }).join('') + '</div><div class="crop-strip-label">已框好 ' + arr.length + ' 道</div>';
+  // 本地 Canvas 墨迹投影与自适应间距聚类：免费、离线、毫秒级预框每道题位置
+  function detectQuestionBoxes(drawable, srcW, srcH) {
+    try {
+      const iw = (drawable && (drawable.width || drawable.naturalWidth)) || srcW || 1000;
+      const ih = (drawable && (drawable.height || drawable.naturalHeight)) || srcH || 1400;
+      const maxSide = 720;
+      const scale = Math.min(1, maxSide / Math.max(iw, ih));
+      const cw = Math.max(80, Math.round(iw * scale));
+      const ch = Math.max(80, Math.round(ih * scale));
+      const cv = document.createElement('canvas');
+      cv.width = cw; cv.height = ch;
+      const ctx = cv.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, cw, ch);
+      ctx.drawImage(drawable, 0, 0, cw, ch);
+      const data = ctx.getImageData(0, 0, cw, ch).data;
+
+      const lum = new Uint8Array(cw * ch);
+      const hist = new Uint32Array(256);
+      for (let i = 0, j = 0; i < data.length; i += 4, j++) {
+        const v = (data[i] * 299 + data[i + 1] * 587 + data[i + 2] * 114) / 1000;
+        const g = v | 0;
+        lum[j] = g;
+        hist[g]++;
+      }
+      let acc = 0, bgLum = 245;
+      for (let g = 0; g < 256; g++) {
+        acc += hist[g];
+        if (acc >= cw * ch * 0.90) { bgLum = g; break; }
+      }
+      const thr = Math.max(115, Math.min(208, Math.round(bgLum * 0.74)));
+
+      const padX = Math.round(cw * 0.015);
+      const rowInk = new Int32Array(ch);
+      for (let y = 0; y < ch; y++) {
+        let cnt = 0;
+        const base = y * cw;
+        for (let x = padX; x < cw - padX; x++) {
+          if (lum[base + x] < thr) cnt++;
+        }
+        rowInk[y] = cnt;
+      }
+
+      const minRowInk = Math.max(2, Math.round(cw * 0.004));
+      let rawSegs = [];
+      let sy = -1;
+      for (let y = 0; y <= ch; y++) {
+        const ink = y < ch && rowInk[y] >= minRowInk;
+        if (ink && sy < 0) sy = y;
+        if (!ink && sy >= 0) {
+          if (y - sy >= Math.max(3, Math.round(ch * 0.004))) rawSegs.push([sy, y - 1]);
+          sy = -1;
+        }
+      }
+      if (!rawSegs.length) return [{ x: 0.05, y: 0.08, w: 0.90, h: 0.55 }];
+
+      // 同一行文字的字符高度起伏合并（间隔 <= 1.15% 图高）
+      const mergeLineGap = Math.max(4, Math.round(ch * 0.0115));
+      let lines = [rawSegs[0].slice()];
+      for (let i = 1; i < rawSegs.length; i++) {
+        const prev = lines[lines.length - 1];
+        if (rawSegs[i][0] - prev[1] - 1 <= mergeLineGap) prev[1] = rawSegs[i][1];
+        else lines.push(rawSegs[i].slice());
+      }
+      if (lines.length === 1) {
+        return [mkBoxFromLineBounds(cw, ch, lines[0], lines[0], 1)];
+      }
+
+      // 行间距中位数，自适应判定「题间大空白」
+      const gaps = [];
+      for (let i = 1; i < lines.length; i++) gaps.push(lines[i][0] - lines[i - 1][1] - 1);
+      const sortedGaps = gaps.slice().sort(function (a, b) { return a - b; });
+      const medGap = sortedGaps[Math.floor(sortedGaps.length / 2)] || 6;
+
+      let blocks = [];
+      for (let attempt = 0; attempt < 4; attempt++) {
+        const factor = 2.35 + attempt * 0.75;
+        const splitGap = Math.max(ch * 0.024, medGap * factor);
+        blocks = [[lines[0][0], lines[0][1]]];
+        for (let i = 1; i < lines.length; i++) {
+          const gap = lines[i][0] - lines[i - 1][1] - 1;
+          if (gap >= splitGap) blocks.push([lines[i][0], lines[i][1]]);
+          else blocks[blocks.length - 1][1] = lines[i][1];
+        }
+        // 合并过薄的碎片块（如页眉横线、孤立下划线）
+        const cleanBlocks = [];
+        for (let i = 0; i < blocks.length; i++) {
+          const b = blocks[i];
+          if (b[1] - b[0] < ch * 0.016 && cleanBlocks.length) {
+            cleanBlocks[cleanBlocks.length - 1][1] = b[1];
+          } else {
+            cleanBlocks.push(b.slice());
+          }
+        }
+        blocks = cleanBlocks;
+        if (blocks.length <= 7) break;
+      }
+      // 极端保守上限：若仍超过 9 块，按最大间距优先合并到 9 块以内，避免一页切成十几条碎条
+      if (blocks.length > 9) {
+        while (blocks.length > 9) {
+          let bestI = 0, bestGap = 1e9;
+          for (let i = 0; i < blocks.length - 1; i++) {
+            const g = blocks[i + 1][0] - blocks[i][1];
+            if (g < bestGap) { bestGap = g; bestI = i; }
+          }
+          blocks[bestI][1] = blocks[bestI + 1][1];
+          blocks.splice(bestI + 1, 1);
+        }
+      }
+
+      const out = [];
+      for (let i = 0; i < blocks.length; i++) {
+        const b = blocks[i];
+        const nextTop = i + 1 < blocks.length ? blocks[i + 1][0] : ch;
+        const prevBot = i > 0 ? blocks[i - 1][1] : 0;
+        // 纵向墨迹真实边界用于相邻块中线平分，外扩后互不重叠
+        const yTopLimit = i > 0 ? (prevBot + b[0]) / 2 : 0;
+        const yBotLimit = i + 1 < blocks.length ? (b[1] + nextTop) / 2 : ch;
+
+        // 横向墨迹范围：只统计有墨迹的列，避免边缘噪点把框撑满整页
+        let xmin = cw, xmax = 0;
+        const y0s = Math.max(0, b[0]);
+        const y1s = Math.min(ch - 1, b[1]);
+        for (let x = padX; x < cw - padX; x++) {
+          let cInk = 0;
+          for (let y = y0s; y <= y1s; y += 1) {
+            if (lum[y * cw + x] < thr) { cInk++; if (cInk >= 2) break; }
+          }
+          if (cInk >= 2) {
+            if (x < xmin) xmin = x;
+            if (x > xmax) xmax = x;
+          }
+        }
+        if (xmax <= xmin) { xmin = Math.round(cw * 0.06); xmax = Math.round(cw * 0.94); }
+
+        let nx0 = Math.max(0.01, xmin / cw - 0.035);
+        let nx1 = Math.min(xmax / cw + 0.045, 0.995);
+        nx0 = Math.max(0.01, nx0);
+        if (nx1 - nx0 < 0.25) { nx1 = Math.min(0.99, nx0 + 0.85); }
+
+        let ny0 = Math.max(b[0] - ch * 0.010, yTopLimit) / ch;
+        let ny1 = Math.min(b[1] + ch * 0.012, yBotLimit) / ch;
+        ny0 = Math.max(0.004, ny0);
+        ny1 = Math.min(0.996, ny1);
+        if (ny1 - ny0 < 0.02) ny1 = Math.min(0.996, ny0 + 0.04);
+        const bwRatio = (xmax - xmin) / cw;
+        const leftMargin = xmin / cw, rightMargin = (cw - xmax) / cw;
+        const isCenteredTitle = (i === 0 && out.length >= 0 && (y0s / ch) < 0.14 && bwRatio < 0.64 && Math.abs(leftMargin - rightMargin) < 0.14 && ((y1s - y0s) / ch) < 0.055);
+        out.push({ x: +nx0.toFixed(4), y: +ny0.toFixed(4), w: +(nx1 - nx0).toFixed(4), h: +(ny1 - ny0).toFixed(4), _title: isCenteredTitle });
+      }
+      if (out.length >= 2 && out[0]._title) out.shift();
+      out.forEach(function (b) { delete b._title; });
+      return out.length ? out : [{ x: 0.05, y: 0.08, w: 0.9, h: 0.55 }];
+    } catch (e) {
+      return [{ x: 0.04, y: 0.06, w: 0.92, h: 0.45 }];
     }
-    layoutCropStage();
   }
 
-  function openCropEditorForObj(draftObj, restQueue) {
+  function mkBoxFromLineBounds(cw, ch, oneLine, allLines, unused) {
+    const y0 = Math.max(0, oneLine[0] / ch - 0.012);
+    const y1 = Math.min(1, oneLine[1] / ch + 0.014);
+    return { x: 0.03, y: +y0.toFixed(4), w: 0.94, h: +(Math.max(0.03, y1 - y0)).toFixed(4) };
+  }
+
+  function openCropEditorForObj(draftObj, restQueue, isSecondary) {
     if (!draftObj || state.uploading) return;
     teardownCropDom(false);
     const st = cropEditorState;
@@ -6156,88 +6425,77 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
     st.draftIdx = state.drafts.indexOf(draftObj);
     st.sourceBlob = draftObj.blob; st.sourceW = draftObj.width; st.sourceH = draftObj.height;
     st.sourceUrl = draftObj.previewUrl; st.savedCount = 0; st.busy = false;
-    st.box = null; st.collected = []; st.queue = (restQueue || []).slice();
-
-    const batchTip = st.queue.length ? ('（这一批还有 ' + st.queue.length + ' 张待框）') : '';
+    st.boxes = []; st.activeBoxId = null; st.nextBoxId = 1; st.autoFilled = false;
+    st.isSecondary = !!isSecondary; st.collected = [];
+    st.token = (st.token || 0) + 1;
+    const myToken = st.token;
+    st.queue = (restQueue || []).slice();
 
     const rootDiv = document.createElement('div');
     rootDiv.id = 'wq-crop-overlay';
     rootDiv.className = 'crop-full-overlay';
     rootDiv.innerHTML =
-      '<style>.crop-collected-strip{display:flex;align-items:center;gap:8px;padding:6px 8px;background:#1e293b;border-radius:10px;overflow-x:auto;max-height:56px}' +
-      '.crop-strip-imgs{display:flex;gap:6px;flex:1;overflow-x:auto}.crop-strip-imgs img{height:36px;width:auto;border-radius:5px;border:1.5px solid #3b82f6;background:#fff;flex:none}' +
-      '.crop-strip-label{font-size:12px;color:#93c5fd;font-weight:700;white-space:nowrap}</style>' +
+      '<style>' +
+      '.crop-mbox{position:absolute;border:2.5px solid #38bdf8;background:rgba(56,189,248,0.10);box-sizing:border-box;touch-action:none;user-select:none;-webkit-user-select:none;cursor:move}' +
+      '.crop-mbox.is-sel{border:3px solid #3b82f6;background:rgba(59,130,246,0.15);box-shadow:0 0 0 1.5px rgba(255,255,255,0.9);z-index:8}' +
+      '.crop-mbox-tag{position:absolute;left:0;top:-25px;min-width:24px;height:21px;padding:0 6px;border-radius:6px;background:rgba(2,132,199,0.95);color:#fff;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:3;line-height:1;box-shadow:0 1px 3px rgba(0,0,0,.25)}' +
+      '.crop-mbox.is-sel .crop-mbox-tag{background:#1d4ed8}' +
+      '.crop-mbox-del{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:28px;height:28px;border-radius:50%;background:#ef4444;color:#fff;border:2px solid #fff;font-size:18px;font-weight:800;line-height:1;display:none;align-items:center;justify-content:center;padding:0;cursor:pointer;z-index:12;box-shadow:0 2px 6px rgba(0,0,0,.35);touch-action:none}' +
+      '.crop-mbox.is-sel .crop-mbox-del{display:flex}' +
+      '.crop-mbox .crop-handle-hit{width:32px;height:32px;z-index:11}' +
+      '.crop-mbox .crop-handle{width:15px;height:15px;border:2.5px solid #2563eb;background:#fff}' +
+      '</style>' +
       '<div class="crop-topbar">' +
-        '<div class="crop-title" style="font-weight:700;font-size:16px"><span>框选题目</span><span id="crop-saved-badge" class="crop-saved-badge" style="display:none"></span></div>' +
-        '<button type="button" class="btn btn-sm" style="background:#e2e8f0;color:#0f172a;font-weight:700;padding:6px 14px;white-space:nowrap" id="crop-skip-btn">不框，用原图</button>' +
+        '<div class="crop-title" style="font-weight:700;font-size:16px">框选题目<span id="crop-saved-badge" class="crop-saved-badge" style="display:none"></span></div>' +
+        '<button type="button" class="btn btn-sm" style="background:#e2e8f0;color:#0f172a;font-weight:700;padding:6px 12px;white-space:nowrap" id="crop-skip-btn">不框，用原图</button>' +
       '</div>' +
-      '<div class="crop-stage-tip">手指在题目上按住拖动画框（拖蓝框移动、拖圆点调大小）<br>完成后列表里<strong>只保留框出的题目照片</strong>，原照片会被替换</div>' +
-      '<div class="crop-stage" id="crop-stage">' +
+      '<div class="crop-stage-tip" style="font-size:12px;line-height:1.4">已自动识别题目并预画蓝框，<strong>框准直接点下方完成</strong>；不准就点框选中后拖动、拉圆角圆点缩放，或空白处画新框</div>' +
+      '<div class="crop-stage" id="crop-stage" style="padding:14px">' +
         '<div class="crop-img-wrap" id="crop-img-wrap">' +
-          '<img id="crop-img" src="' + st.sourceUrl + '" alt="原图">' +
-          '<div class="crop-box" id="crop-box">' +
-            '<div class="crop-grid-line" style="left:33.33%;top:0;bottom:0;width:1px"></div>' +
-            '<div class="crop-grid-line" style="left:66.66%;top:0;bottom:0;width:1px"></div>' +
-            '<div class="crop-grid-line" style="top:33.33%;left:0;right:0;height:1px"></div>' +
-            '<div class="crop-grid-line" style="top:66.66%;left:0;right:0;height:1px"></div>' +
-          '</div>' +
-          ['nw', 'ne', 'sw', 'se'].map(function (dir) {
-            return '<div class="crop-handle-hit" data-dir="' + dir + '"><div class="crop-handle" style="position:static"></div></div>';
-          }).join('') +
+          '<img id="crop-img" src="' + st.sourceUrl + '" alt="原图" draggable="false">' +
         '</div>' +
       '</div>' +
       '<div class="crop-bottombar">' +
-        '<div id="crop-collected-strip" class="crop-collected-strip" style="display:none"></div>' +
-        '<div class="crop-status-line" id="crop-status-line">' + (batchTip || '请先在题目上按住拖动，框出一道题') + '</div>' +
+        '<div class="crop-status-line" id="crop-status-line">正在自动识别图片中的题目位置…</div>' +
         '<div class="crop-btn-row2">' +
-          '<button type="button" class="btn btn-ghost" id="crop-reset-btn" style="background:#1e293b;color:#e2e8f0;border:1px solid #334155;padding:10px">清空重画</button>' +
-          '<button type="button" class="btn btn-soft" id="crop-add-more-btn" style="font-weight:600;padding:10px">暂存这道，再框下一题</button>' +
+          '<button type="button" class="btn btn-ghost" id="crop-redetect-btn" style="background:#1e293b;color:#e2e8f0;border:1px solid #334155;padding:9px 6px;font-size:13px">重新自动框</button>' +
+          '<button type="button" class="btn btn-ghost" id="crop-del-one-btn" style="background:#1e293b;color:#fca5a5;border:1px solid #334155;padding:9px 6px;font-size:13px">删选中框</button>' +
+          '<button type="button" class="btn btn-ghost" id="crop-reset-btn" style="background:#1e293b;color:#e2e8f0;border:1px solid #334155;padding:9px 6px;font-size:13px">清空框</button>' +
         '</div>' +
-        '<button type="button" class="btn btn-primary btn-block" id="crop-finish-btn" style="padding:13px;font-size:15px;font-weight:700">完成框选，只保留框出的题目</button>' +
+        '<button type="button" class="btn btn-primary btn-block" id="crop-finish-btn" style="padding:13px;font-size:15px;font-weight:700;margin-top:8px">完成框选，只保留框出的题目</button>' +
       '</div>';
     document.body.appendChild(rootDiv);
 
     loadDrawable(st.sourceBlob).then(function (dr) {
+      if (!cropEditorState.active || cropEditorState.token !== myToken) { if (dr && dr.close) try { dr.close(); } catch (e) {} return; }
       st.drawable = dr;
       layoutCropStage();
-    }).catch(function () {});
+      runAutoPreBoxes(false);
+    }).catch(function () {
+      if (!cropEditorState.active || cropEditorState.token !== myToken) return;
+      runAutoPreBoxes(true);
+    });
 
     layoutCropStage();
     window.addEventListener('resize', layoutCropStage);
 
-    document.getElementById('crop-reset-btn').addEventListener('click', function () {
+    document.getElementById('crop-redetect-btn').addEventListener('click', function () {
       if (cropEditorState.busy) return;
-      cropEditorState.box = null;
-      positionCropBoxDom();
-      const el = document.getElementById('crop-status-line');
-      if (el) el.textContent = '已清空选框，请在图上按住拖动重新框选';
+      runAutoPreBoxes(true);
     });
 
-    document.getElementById('crop-add-more-btn').addEventListener('click', async function () {
-      const st2 = cropEditorState;
-      if (st2.busy) return;
-      if (!st2.box || st2.box.w < 0.03 || st2.box.h < 0.02) {
-        toast('请先在图上按住拖出一个框，再点暂存', true);
-        return;
-      }
-      st2.busy = true;
-      const statusEl = document.getElementById('crop-status-line');
-      try {
-        if (statusEl) statusEl.textContent = '正在裁下这道题…';
-        const c = await cropCurrentBoxBlob();
-        st2.collected.push(c);
-        st2.box = null;
-        positionCropBoxDom();
-        renderCropCollectedStrip();
-        const badge = document.getElementById('crop-saved-badge');
-        if (badge) { badge.style.display = ''; badge.textContent = '已存 ' + st2.collected.length + ' 道'; }
-        if (statusEl) statusEl.textContent = '已暂存第 ' + st2.collected.length + ' 道！继续框下一道题，或点下方蓝色按钮完成';
-      } catch (e) {
-        toast(e.message || '裁剪失败', true);
-        if (statusEl) statusEl.textContent = '裁剪失败，请重新框选';
-      } finally {
-        cropEditorState.busy = false;
-      }
+    document.getElementById('crop-reset-btn').addEventListener('click', function () {
+      if (cropEditorState.busy) return;
+      cropEditorState.boxes = [];
+      cropEditorState.activeBoxId = null;
+      renderCropBoxesDom();
+      const el = document.getElementById('crop-status-line');
+      if (el) el.textContent = '已清空所有框。在图上按住拖动即可画新框，或点「重新自动框」';
+    });
+
+    document.getElementById('crop-del-one-btn').addEventListener('click', function () {
+      if (cropEditorState.busy) return;
+      deleteSelectedCropBox();
     });
 
     document.getElementById('crop-finish-btn').addEventListener('click', async function () {
@@ -6245,49 +6503,76 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
     });
 
     document.getElementById('crop-skip-btn').addEventListener('click', function () {
-      // 明确选择「不框，用原图」：释放未提交的暂存图，保留原草稿不动，继续队列下一张
-      (cropEditorState.collected || []).forEach(function (c) { try { URL.revokeObjectURL(c.previewUrl); } catch (e) {} });
-      cropEditorState.collected = [];
       advanceQueueOrFinish(0, true);
     });
 
-    // 指针事件：画框 / 移框 / 缩放手柄
+    // 指针事件：点选/移动已有框 / 四角缩放 / 空白画新框 / 点红叉删除
     const wrapEl = document.getElementById('crop-img-wrap');
-    let dragMode = null, dragDir = '', startPt = null, startBox = null, activePid = null;
+    let dragMode = null, dragDir = '', startPt = null, startBox = null, activePid = null, activeDragBid = null;
 
     wrapEl.addEventListener('pointerdown', function (e) {
-      if (cropEditorState.busy) return;
+      const st2 = cropEditorState;
+      if (st2.busy) return;
       e.preventDefault();
       e.stopPropagation();
       const rect = wrapEl.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
-      const px = (e.clientX - rect.left) / rect.width;
-      const py = (e.clientY - rect.top) / rect.height;
+      const px = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      const py = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+
+      const delBtn = e.target.closest ? e.target.closest('.crop-mbox-del') : null;
+      if (delBtn) {
+        const delBid = Number(delBtn.getAttribute('data-del-bid'));
+        st2.boxes = st2.boxes.filter(function (b) { return b.bid !== delBid; });
+        if (st2.activeBoxId === delBid) st2.activeBoxId = st2.boxes.length ? st2.boxes[0].bid : null;
+        renderCropBoxesDom();
+        return;
+      }
+
       startPt = { x: px, y: py };
-      startBox = Object.assign({}, cropEditorState.box);
+      const mboxEl = e.target.closest ? e.target.closest('.crop-mbox') : null;
       const hitEl = e.target.closest ? e.target.closest('.crop-handle-hit') : null;
-      if (hitEl) {
+      if (hitEl && mboxEl) {
+        activeDragBid = Number(mboxEl.dataset.bid);
+        st2.activeBoxId = activeDragBid;
+        const tb = findCropBox(activeDragBid);
+        startBox = tb ? Object.assign({}, tb) : null;
         dragMode = 'resize';
         dragDir = hitEl.dataset.dir || 'se';
-      } else if (cropEditorState.box && e.target.closest && e.target.closest('#crop-box')) {
+      } else if (mboxEl) {
+        activeDragBid = Number(mboxEl.dataset.bid);
+        st2.activeBoxId = activeDragBid;
+        const tb = findCropBox(activeDragBid);
+        startBox = tb ? Object.assign({}, tb) : null;
         dragMode = 'move';
       } else {
+        const newBid = st2.nextBoxId++;
+        st2.boxes.push({ bid: newBid, x: px, y: py, w: 0.001, h: 0.001 });
+        activeDragBid = newBid;
+        st2.activeBoxId = newBid;
+        startBox = { x: px, y: py, w: 0, h: 0 };
         dragMode = 'draw';
-        cropEditorState.box = { x: Math.max(0, Math.min(1, px)), y: Math.max(0, Math.min(1, py)), w: 0, h: 0 };
       }
       activePid = e.pointerId;
       try { wrapEl.setPointerCapture(e.pointerId); } catch (err) {}
-      positionCropBoxDom();
+      if (dragMode === 'draw') renderCropBoxesDom();
+      else {
+        syncCropBoxesDom();
+        renderCropBoxesSelectionOnly();
+        updateCropCountsText('');
+      }
     });
 
     wrapEl.addEventListener('pointermove', function (e) {
+      const st2 = cropEditorState;
       if (!dragMode || e.pointerId !== activePid || !startPt) return;
       e.preventDefault();
       const rect = wrapEl.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
       const cx = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
       const cy = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
-      const b = cropEditorState.box;
+      const b = findCropBox(activeDragBid);
+      if (!b) return;
       if (dragMode === 'draw') {
         const x0 = Math.min(startPt.x, cx), y0 = Math.min(startPt.y, cy);
         b.x = Math.max(0, x0); b.y = Math.max(0, y0);
@@ -6298,7 +6583,7 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
         b.x = Math.max(0, Math.min(1 - startBox.w, startBox.x + dx));
         b.y = Math.max(0, Math.min(1 - startBox.h, startBox.y + dy));
       } else if (dragMode === 'resize') {
-        const minW = 0.03, minH = 0.02;
+        const minW = 0.04, minH = 0.02;
         let left = startBox.x, right = startBox.x + startBox.w;
         let top = startBox.y, bottom = startBox.y + startBox.h;
         if (dragDir.indexOf('w') >= 0) left = Math.max(0, Math.min(right - minW, cx));
@@ -6307,60 +6592,143 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
         if (dragDir.indexOf('s') >= 0) bottom = Math.min(1, Math.max(top + minH, cy));
         b.x = left; b.y = top; b.w = right - left; b.h = bottom - top;
       }
-      positionCropBoxDom();
+      syncCropBoxesDom();
     });
 
     function endDrag(e) {
+      const st2 = cropEditorState;
       if (!dragMode || (e && e.pointerId !== activePid)) return;
-      if (dragMode === 'draw' && (cropEditorState.box.w < 0.025 || cropEditorState.box.h < 0.015)) {
-        // 只是轻点了一下空白：恢复小默认框在点击处，避免产生不可见微框
-        const b = cropEditorState.box;
-        b.w = Math.min(0.5, 1 - b.x); b.h = Math.min(0.2, 1 - b.y);
+      if (dragMode === 'draw') {
+        const b = findCropBox(activeDragBid);
+        // 轻点空白只是点击，不留下畸形微小框
+        if (b && (b.w < 0.02 || b.h < 0.012)) {
+          st2.boxes = st2.boxes.filter(function (x) { return x.bid !== b.bid; });
+          st2.activeBoxId = null;
+          renderCropBoxesDom();
+          try { if (activePid != null) wrapEl.releasePointerCapture(activePid); } catch (err) {}
+          dragMode = null; startPt = null; activePid = null; activeDragBid = null; startBox = null;
+          return;
+        }
       }
       try { if (activePid != null) wrapEl.releasePointerCapture(activePid); } catch (err) {}
-      dragMode = null; startPt = null; activePid = null;
-      positionCropBoxDom();
+      dragMode = null; startPt = null; activePid = null; activeDragBid = null; startBox = null;
+      updateCropCountsText('');
     }
     wrapEl.addEventListener('pointerup', endDrag);
     wrapEl.addEventListener('pointercancel', endDrag);
   }
 
-  async function finishCurrentCropToDrafts() {
+  function findCropBox(bid) {
+    const arr = cropEditorState.boxes || [];
+    for (let i = 0; i < arr.length; i++) if (arr[i].bid === bid) return arr[i];
+    return null;
+  }
+
+  function runAutoPreBoxes(showToastFlag) {
     const st = cropEditorState;
-    if (st.busy) return;
-    const hasCurrentBox = st.box && st.box.w >= 0.03 && st.box.h >= 0.02;
-    if (!st.collected.length && !hasCurrentBox) {
-      toast('请先拖动框出题目，或点右上角「不框，用原图」', true);
-      const el = document.getElementById('crop-status-line');
-      if (el) el.textContent = '还没框到题目：请在题目上按住拖出一个蓝框';
-      return;
+    if (!st.active) return;
+    const stEl = document.getElementById('crop-status-line');
+    let boxes = [];
+    if (st.drawable) {
+      if (stEl) stEl.textContent = '正在识别题目边界…';
+      boxes = detectQuestionBoxes(st.drawable, st.sourceW, st.sourceH);
+    } else {
+      boxes = [{ x: 0.04, y: 0.06, w: 0.92, h: 0.45 }];
     }
-    st.busy = true;
-    const statusEl = document.getElementById('crop-status-line');
-    try {
-      const list = st.collected.slice();
-      if (hasCurrentBox) {
-        if (statusEl) statusEl.textContent = '正在裁出当前框选题目…';
-        const lastOne = await cropCurrentBoxBlob();
-        list.push(lastOne);
+    st.boxes = (boxes || []).map(function (b) {
+      return { bid: st.nextBoxId++, x: b.x, y: b.y, w: b.w, h: b.h, fromAuto: true };
+    });
+    st.activeBoxId = st.boxes.length ? st.boxes[0].bid : null;
+    st.autoFilled = true;
+    renderCropBoxesDom();
+    updateCropCountsText(showToastFlag ? '已重新自动预框。' : '已自动预框！');
+    if (showToastFlag) toast('已按题目位置重新自动画框');
+  }
+
+  function deleteSelectedCropBox() {
+    const st = cropEditorState;
+    if (!st.activeBoxId) { toast('请先点一下图上要删除的蓝框选中它'); return; }
+    st.boxes = st.boxes.filter(function (b) { return b.bid !== st.activeBoxId; });
+    st.activeBoxId = st.boxes.length ? st.boxes[0].bid : null;
+    renderCropBoxesDom();
+  }
+
+  function updateCropCountsText(prefix) {
+    const st = cropEditorState;
+    const valid = (st.boxes || []).filter(function (b) { return b.w >= 0.02 && b.h >= 0.012; });
+    const n = valid.length;
+    const btn = document.getElementById('crop-finish-btn');
+    if (btn) btn.textContent = n ? ('完成框选，只保留这 ' + n + ' 道题') : '请先框出题目（或点右上角用原图）';
+    const badge = document.getElementById('crop-saved-badge');
+    if (badge && n) { badge.style.display = ''; badge.textContent = n + ' 框'; }
+    else if (badge) { badge.style.display = 'none'; }
+
+    const stEl = document.getElementById('crop-status-line');
+    if (stEl) {
+      if (prefix) {
+        stEl.textContent = prefix + (n ? ('图上共 ' + n + ' 个框，可直接点完成；点蓝框可微调/删除') : '在图上按住拖动可画框');
+      } else {
+        const cur = findCropBox(st.activeBoxId);
+        const sorted = st.boxes.slice().sort(function (a, b) { return a.y - b.y; });
+        let ordTxt = '';
+        if (cur) ordTxt = '（当前选中第 ' + (sorted.indexOf(cur) + 1) + ' 框，可拖动/缩放/点 × 删除）';
+        stEl.textContent = (n ? '共 ' + n + ' 个框 ' : '暂无框，请在图上按住拖动 ') + ordTxt;
       }
-      // 生成新草稿对象替换原草稿对象：原图彻底移除，列表里只保留框选出的题目
-      const replacements = list.map(function (c) {
-        return { blob: c.blob, width: c.width, height: c.height, origSize: c.blob.size, previewUrl: c.previewUrl, fromCrop: true };
-      });
-      const idx = state.drafts.indexOf(st.draftObj);
-      if (idx !== -1) {
-        state.drafts.splice(idx, 1, ...replacements);
-        try { URL.revokeObjectURL(st.draftObj.previewUrl); } catch (e) {}
-      }
-      st.collected = []; // 所有权已移交给 replacements，切勿 revoke 这些 previewUrl
-      state.uploadMode = 'each';
-      advanceQueueOrFinish(list.length, false);
-    } catch (e) {
-      st.busy = false;
-      toast(e.message || '裁剪失败', true);
-      if (statusEl) statusEl.textContent = '裁剪失败，请重试';
     }
+  }
+
+  function renderCropBoxesSelectionOnly() {
+    const st = cropEditorState;
+    document.querySelectorAll('#crop-img-wrap .crop-mbox').forEach(function (el) {
+      const bid = Number(el.dataset.bid);
+      const sel = bid === st.activeBoxId;
+      el.classList.toggle('is-sel', sel);
+      el.style.zIndex = sel ? '8' : '3';
+      el.querySelectorAll('.crop-handle-hit').forEach(function (h) { h.style.display = sel ? 'flex' : 'none'; });
+    });
+  }
+
+  function renderCropBoxesDom() {
+    const wrap = document.getElementById('crop-img-wrap');
+    if (!wrap || !cropEditorState.active) return;
+    wrap.querySelectorAll('.crop-mbox').forEach(function (el) { el.remove(); });
+    const frag = document.createDocumentFragment();
+    cropEditorState.boxes.forEach(function (b) {
+      const el = document.createElement('div');
+      el.className = 'crop-mbox';
+      el.dataset.bid = String(b.bid);
+      el.innerHTML = '<div class="crop-mbox-tag"></div>' +
+        '<button type="button" class="crop-mbox-del" data-del-bid="' + b.bid + '" title="删除此框" aria-label="删除此框">×</button>' +
+        ['nw', 'ne', 'sw', 'se'].map(function (dir) {
+          const pos = { nw: 'left:0;top:0', ne: 'left:100%;top:0', sw: 'left:0;top:100%', se: 'left:100%;top:100%' }[dir];
+          return '<div class="crop-handle-hit" data-dir="' + dir + '" style="' + pos + ';display:none"><div class="crop-handle" style="position:static"></div></div>';
+        }).join('');
+      frag.appendChild(el);
+    });
+    wrap.appendChild(frag);
+    syncCropBoxesDom();
+    renderCropBoxesSelectionOnly();
+    updateCropCountsText('');
+  }
+
+  function syncCropBoxesDom() {
+    const wrap = document.getElementById('crop-img-wrap');
+    if (!wrap) return;
+    const W = wrap.clientWidth || 1, H = wrap.clientHeight || 1;
+    const sorted = cropEditorState.boxes.slice().sort(function (a, b) { return a.y - b.y || a.x - b.x; });
+    const ordMap = {};
+    sorted.forEach(function (b, i) { ordMap[b.bid] = i + 1; });
+
+    cropEditorState.boxes.forEach(function (b) {
+      const el = wrap.querySelector('.crop-mbox[data-bid="' + b.bid + '"]');
+      if (!el) return;
+      el.style.left = (b.x * W) + 'px';
+      el.style.top = (b.y * H) + 'px';
+      el.style.width = (b.w * W) + 'px';
+      el.style.height = (b.h * H) + 'px';
+      const tag = el.querySelector('.crop-mbox-tag');
+      if (tag) tag.textContent = String(ordMap[b.bid] || '');
+    });
   }
 
   function layoutCropStage() {
@@ -6368,52 +6736,24 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
     const stage = document.getElementById('crop-stage');
     const wrap = document.getElementById('crop-img-wrap');
     if (!stage || !wrap) return;
-    const availW = Math.max(120, stage.clientWidth - 20);
-    const availH = Math.max(120, stage.clientHeight - 20);
+    const availW = Math.max(120, stage.clientWidth - 38);
+    const availH = Math.max(120, stage.clientHeight - 38);
     const imgAspect = (cropEditorState.sourceW || 1) / (cropEditorState.sourceH || 1);
     let dispW = availW, dispH = dispW / imgAspect;
     if (dispH > availH) { dispH = availH; dispW = dispH * imgAspect; }
     wrap.style.width = Math.round(dispW) + 'px';
     wrap.style.height = Math.round(dispH) + 'px';
-    positionCropBoxDom();
+    syncCropBoxesDom();
   }
 
-  function positionCropBoxDom() {
-    const wrap = document.getElementById('crop-img-wrap');
-    const boxEl = document.getElementById('crop-box');
-    if (!wrap || !boxEl) return;
-    const W = wrap.clientWidth || 1, H = wrap.clientHeight || 1;
-    const b = cropEditorState.box;
-    const hits = wrap.querySelectorAll('.crop-handle-hit');
-    if (!b) {
-      boxEl.style.display = 'none';
-      hits.forEach(function (h) { h.style.display = 'none'; });
-      return;
-    }
-    boxEl.style.display = 'block';
-    hits.forEach(function (h) { h.style.display = 'flex'; });
-    boxEl.style.left = (b.x * W) + 'px';
-    boxEl.style.top = (b.y * H) + 'px';
-    boxEl.style.width = (b.w * W) + 'px';
-    boxEl.style.height = (b.h * H) + 'px';
-    const posMap = {
-      nw: [b.x * W, b.y * H], ne: [(b.x + b.w) * W, b.y * H],
-      sw: [b.x * W, (b.y + b.h) * H], se: [(b.x + b.w) * W, (b.y + b.h) * H]
-    };
-    hits.forEach(function (h) {
-      const p = posMap[h.dataset.dir] || [0, 0];
-      h.style.left = p[0] + 'px';
-      h.style.top = p[1] + 'px';
-    });
-  }
-
-  async function cropCurrentBoxBlob() {
+  async function cropOneBoxBlob(box) {
     const st = cropEditorState;
     if (!st.sourceBlob) throw new Error('原图不存在');
     const drawable = st.drawable || await loadDrawable(st.sourceBlob);
-    const fullW = drawable.width || st.sourceW, fullH = drawable.height || st.sourceH;
-    let sx = Math.round(st.box.x * fullW), sy = Math.round(st.box.y * fullH);
-    let sw = Math.round(st.box.w * fullW), sh = Math.round(st.box.h * fullH);
+    const fullW = drawable.width || drawable.naturalWidth || st.sourceW;
+    const fullH = drawable.height || drawable.naturalHeight || st.sourceH;
+    let sx = Math.round(box.x * fullW), sy = Math.round(box.y * fullH);
+    let sw = Math.round(box.w * fullW), sh = Math.round(box.h * fullH);
     sx = Math.max(0, Math.min(fullW - 10, sx)); sy = Math.max(0, Math.min(fullH - 10, sy));
     sw = Math.max(10, Math.min(fullW - sx, sw)); sh = Math.max(10, Math.min(fullH - sy, sh));
 
@@ -6429,6 +6769,48 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
     return { blob: blob, width: cw, height: ch, previewUrl: URL.createObjectURL(blob) };
   }
 
+  async function cropCurrentBoxBlob() {
+    const st = cropEditorState;
+    const b = findCropBox(st.activeBoxId) || st.boxes[0] || { x: 0, y: 0, w: 1, h: 1 };
+    return cropOneBoxBlob(b);
+  }
+
+  async function finishCurrentCropToDrafts() {
+    const st = cropEditorState;
+    if (st.busy) return;
+    const validBoxes = (st.boxes || []).filter(function (b) { return b.w >= 0.02 && b.h >= 0.012; })
+      .slice().sort(function (a, b) { return a.y - b.y || a.x - b.x; });
+    if (!validBoxes.length) {
+      toast('请先框选题目，或点右上角「不框，用原图」', true);
+      const el = document.getElementById('crop-status-line');
+      if (el) el.textContent = '还没有有效框：在图上按住拖动框出题目，或点右上角保留原图';
+      return;
+    }
+    st.busy = true;
+    const statusEl = document.getElementById('crop-status-line');
+    try {
+      if (statusEl) statusEl.textContent = '正在裁出 ' + validBoxes.length + ' 道题并替换原照片…';
+      const list = [];
+      for (let i = 0; i < validBoxes.length; i++) {
+        list.push(await cropOneBoxBlob(validBoxes[i]));
+      }
+      const replacements = list.map(function (c) {
+        return { blob: c.blob, width: c.width, height: c.height, origSize: c.blob.size, previewUrl: c.previewUrl, fromCrop: true };
+      });
+      const idx = state.drafts.indexOf(st.draftObj);
+      if (idx !== -1) {
+        state.drafts.splice(idx, 1, ...replacements);
+        try { URL.revokeObjectURL(st.draftObj.previewUrl); } catch (e) {}
+      }
+      state.uploadMode = 'each';
+      advanceQueueOrFinish(list.length, false);
+    } catch (e) {
+      st.busy = false;
+      toast(e.message || '裁剪失败', true);
+      if (statusEl) statusEl.textContent = '裁剪失败，请重试';
+    }
+  }
+
   function teardownCropDom(rerenderModal) {
     const st = cropEditorState;
     st.active = false;
@@ -6436,20 +6818,22 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
     window.removeEventListener('resize', layoutCropStage);
     if (st.drawable && st.drawable.close) { try { st.drawable.close(); } catch (e) {} }
     st.drawable = null; st.sourceBlob = null;
+    st.token = (st.token || 0) + 1;
+    st.boxes = []; st.activeBoxId = null; st.collected = [];
     const ov = document.getElementById('wq-crop-overlay');
     if (ov && ov.parentNode) ov.parentNode.removeChild(ov);
     if (rerenderModal && state.modalOpen === 'upload') renderUploadModal();
   }
 
   function advanceQueueOrFinish(replacedCount, skipped) {
-    const rest = (cropEditorState.queue || []).filter(function (o) { return state.drafts.indexOf(o) !== -1; });
+    const st = cropEditorState;
+    const rest = (st.queue || []).filter(function (o) { return state.drafts.indexOf(o) !== -1; });
     teardownCropDom(false);
     if (rest.length) {
-      if (!skipped) toast('已替换为 ' + replacedCount + ' 道框选题，接着框下一张');
-      openCropEditorForObj(rest[0], rest.slice(1));
+      openCropEditorForObj(rest[0], rest.slice(1), false);
     } else {
       if (state.modalOpen === 'upload') renderUploadModal();
-      if (replacedCount > 0) toast('已只保留框出的 ' + replacedCount + ' 道题（原照片已移除）');
+      if (replacedCount > 0) toast('已保留框出的 ' + replacedCount + ' 道题（原照片已替换）');
       else if (skipped) toast('已保留原照片，可直接确认存入');
     }
   }
@@ -6457,13 +6841,10 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
   function closeCropEditor(showSummary) {
     const st = cropEditorState;
     if (!st.active) return;
-    // 用户直接点「完成」关闭但未点保存时：若有已暂存或当前画框，自动帮忙替换，绝不丢框
-    if (showSummary && (st.collected.length || (st.box && st.box.w >= 0.03 && st.box.h >= 0.02))) {
+    if (showSummary && (st.boxes || []).some(function (b) { return b.w >= 0.02 && b.h >= 0.012; })) {
       finishCurrentCropToDrafts();
       return;
     }
-    (st.collected || []).forEach(function (c) { try { URL.revokeObjectURL(c.previewUrl); } catch (e) {} });
-    st.collected = [];
     teardownCropDom(true);
   }
 
@@ -6484,26 +6865,49 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
     let groups;
     if (state.uploadMode === 'group') groups = [state.drafts.map(function (d) { return d.blob; })];
     else groups = state.drafts.map(function (d) { return [d.blob]; });
+    const blobsSnapshot = groups.map(function (g) { return g.slice(); });
 
     state.uploading = true;
     renderUploadModal();
     try {
-      await state.client.uploadGroups(groups, state.uploadNote, function (pct, text) {
+      const uploadedItems = await state.client.uploadGroups(groups, state.uploadNote, function (pct, text) {
         const fill = document.getElementById('up-progress-fill');
         const st = document.getElementById('up-status-text');
         if (fill) fill.style.width = pct + '%';
         if (st) st.textContent = text;
+      }) || [];
+
+      // 本地缩略图缓存：不等服务器拉取原图，列表立即显示刚拍的题目照片
+      state.localImgPreview = state.localImgPreview || {};
+      uploadedItems.forEach(function (it, gi) {
+        const imgs = it.image_paths || [];
+        const grpBlobs = blobsSnapshot[gi] || [];
+        imgs.forEach(function (p, bi) {
+          const b = grpBlobs[bi] || grpBlobs[0];
+          if (b) { try { state.localImgPreview[p] = URL.createObjectURL(b); } catch (e) {} }
+        });
       });
+
       state.uploading = false;
       clearDrafts();
       closeModal();
-      state.filter = 'pending';
+      // 清掉可能把未分类 pending 题藏起来的筛选条件，确保刚上传的题第一时间可见
+      state.subjectFilter = ''; state.sectionFilter = ''; state.qtypeFilter = ''; state.search = '';
+      state.filter = 'all';
       if (location.hash !== '#/' && location.hash !== '') history.pushState(null, '', '#/');
       state.route = { view: 'list', id: null };
       state.fastSyncUntil = Date.now() + 12 * 60 * 1000;
-      await refreshData(true, true);
+
+      // 本地先把新题合并进 state.pending 并立即渲染列表（零等待秒显）
+      const newIdMap = {};
+      uploadedItems.forEach(function (x) { if (x && x.id) newIdMap[x.id] = true; });
+      const existPending = (state.pending || []).filter(function (x) { return x && !newIdMap[x.id]; });
+      state.pending = uploadedItems.concat(existPending);
       renderApp();
-      toast('已存入错题库！AI 正在自动识别科目、题型并解答，答案出来会自动显示。');
+      toast('已秒存进错题库！题目已在列表显示，AI 解答出来后会自动更新。');
+
+      // 后台静默拉取仓库最新状态，不阻塞首屏显示
+      refreshData(true, true);
     } catch (e) {
       state.uploading = false;
       renderUploadModal();
@@ -6758,6 +7162,8 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
       if (act === 'export-single') return openExportModal(t.dataset.id || null);
       if (act === 'close-export') { if (!state.exporting) closeModal(); return; }
       if (act === 'overlay-export') { if (e.target === t && !state.exporting) closeModal(); return; }
+      if (act === 'save-exp-file') { e.preventDefault(); e.stopPropagation(); return saveExportPdf(t.dataset.kind || 'practice'); }
+      if (act === 'open-exp-file') { e.preventDefault(); e.stopPropagation(); return openExportPdfPage(t.dataset.kind || 'practice'); }
       if (act === 'confirm-export') return confirmPracticeExport();
       if (act === 'lightbox') return openLightbox(t.dataset.imgpath);
       if (act === 'close-lightbox') {
@@ -9401,87 +9807,164 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
 
     state.archiveBusy = true;
     var btn = $('wqg-archive-btn');
-    btn.disabled = true;
-    btn.textContent = '归档中…';
-    var p = repoPath();
-    var newIds = [];
+    if (btn) { btn.disabled = true; btn.textContent = '正在秒存入库…'; }
 
-    var chain = Promise.resolve();
-    targets.forEach(function (x) {
-      chain = chain.then(function () {
-        var newId = uuid4();
-        var imgPath = (state.data && state.data.image_paths || [])[(x.it.page || 1) - 1];
-        return fetchImageBase64(imgPath).then(function (b64) {
-          return client().request(p + '/contents/images/' + newId + '/0.jpg', {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ message: 'chore: graded mistake image', content: b64 })
-          });
-        }).then(function (r) {
-          if (!r.ok && r.status !== 201) throw new Error('错题图片保存失败 (' + r.status + ')');
-        }).then(function () {
-          var preset = {
-            question_md: x.it.question_md || '',
-            options: x.it.options || [],
-            answer_md: x.it.answer_md || '',
-            solution_md: x.it.solution_md || x.it.answer_md || '',
-            subject: x.it.subject || '',
-            chapter: x.it.chapter || '',
-            tags: [],
-            difficulty: '中等',
-            error_reason: [x.it.lost_points, x.it.error_step].filter(Boolean).join('；').slice(0, 180),
-            needs_review: false,
-            review_note: ''
-          };
-          var entry = {
-            id: newId,
-            image_paths: ['images/' + newId + '/0.jpg'],
-            note: '作业批改归档（批次 ' + state.batchId + '）',
-            preset: preset
-          };
-          var entryB64 = utf8Base64(JSON.stringify(entry));
-          return client().request(p + '/contents/inbox/' + newId + '.json', {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ message: 'chore: preset graded mistake', content: entryB64 })
-          });
-        }).then(function (r) {
-          if (!r.ok && r.status !== 201) throw new Error('错题条目保存失败 (' + r.status + ')');
-          newIds.push(newId);
-          state.archived[x.i] = true;
-        });
-      });
+    // 批改结果已包含题干/答案/解析：直接一次原子 commit 写入 questions/ 与 data/index.json，
+    // 图片复用原图 blob sha 服务端复制（0 字节重传），不再走 inbox 重解、不再触发 auto-solve 排队！
+    var fastTargets = targets.filter(function (x) {
+      return String(x.it.question_md || '').trim() && String(x.it.answer_md || '').trim();
     });
+    var fallbackTargets = targets.filter(function (x) { return fastTargets.indexOf(x) === -1; });
 
-    chain.then(function () {
-      targets.forEach(function (x) { if (state.data && state.data.items && state.data.items[x.i]) state.data.items[x.i].archived = true; });
-      return apiGet(p + '/contents/grading_batches/' + encodeURIComponent(state.batchId) + '.json?ref=main')
-        .then(function (r) { return r.json(); })
-        .then(function (j) {
-          return client().request(p + '/contents/grading_batches/' + encodeURIComponent(state.batchId) + '.json', {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ message: 'chore: mark archived items in ' + state.batchId, content: utf8Base64(JSON.stringify(state.data)), sha: j.sha })
-          });
-        }).catch(function () { return null; });
-    }).then(function () {
-      return client().request(p + '/actions/workflows/auto-solve.yml/dispatches', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ref: 'main' })
+    var nowIso = new Date().toISOString();
+    var batchImgs = (state.data && state.data.image_paths) || [];
+    var fallbackCount = fallbackTargets.length;
+
+    client().commitChanges(async function (ctx) {
+      var p = repoPath();
+      var results = await Promise.all([
+        ctx.readJsonAtHead('data/index.json', { version: 1, items: [] }),
+        ctx.readJsonAtHead('data/pending.json', { version: 1, items: [] }),
+        client().request(p + '/git/trees/' + ctx.baseTreeSha + '?recursive=1', { method: 'GET' }).then(function (r) { return r.json(); }).catch(function () { return { tree: [] }; }),
+
+        ctx.readJsonAtHead('grading_batches/' + state.batchId + '.json', null)
+      ]);
+      var idxObj = results[0] || { version: 1, items: [] };
+      var treeJson = results[2] || { tree: [] };
+      var batchJson = results[3];
+      var shaMap = {};
+      (treeJson.tree || []).forEach(function (node) { if (node && node.type === 'blob' && node.path) shaMap[node.path] = node.sha; });
+
+      var entries = [];
+      var newFastRecs = [];
+      var doneIdxSet = {};
+      var newPendingRecs = [];
+
+      function pickSrcImg(it) {
+        if (it.image_paths && it.image_paths[0] && shaMap[it.image_paths[0]]) return it.image_paths[0];
+        var pg = Number(it.page || 1) - 1;
+        if (pg >= 0 && batchImgs[pg] && shaMap[batchImgs[pg]]) return batchImgs[pg];
+        if (batchImgs[0] && shaMap[batchImgs[0]]) return batchImgs[0];
+        return '';
+      }
+
+      fastTargets.forEach(function (x) {
+        var it = x.it;
+        var newId = uuid4();
+        var srcImg = pickSrcImg(it);
+        var imgPaths = [];
+        if (srcImg) {
+          var targetImg = 'images/' + newId + '/0.jpg';
+          entries.push({ path: targetImg, sha: shaMap[srcImg] });
+          imgPaths.push(targetImg);
+        }
+        var opts = Array.isArray(it.options) ? it.options.map(function (o) { return String(o == null ? '' : o).trim(); }).filter(Boolean).slice(0, 20).map(function (s) { return s.slice(0, 1800); }) : [];
+        var diff = (it.difficulty === '基础' || it.difficulty === '中等' || it.difficulty === '较难') ? it.difficulty : '中等';
+        var errReason = [it.lost_points, it.error_step].filter(Boolean).join('；').trim().slice(0, 450);
+        var rec = {
+          id: newId,
+          status: 'done',
+          question_md: String(it.question_md || '').trim().slice(0, 90000),
+          answer_md: String(it.answer_md || '').trim().slice(0, 45000),
+          solution_md: String(it.solution_md || it.answer_md || '').trim().slice(0, 180000),
+          options: opts,
+          tags: [],
+          subject: (String(it.subject || '').trim().slice(0, 50) || '数学'),
+          chapter: String(it.chapter || '').trim().slice(0, 200),
+          difficulty: diff,
+          error_reason: errReason,
+          review_note: '',
+          needs_review: false,
+          image_paths: imgPaths,
+          note: ('作业批改归档（批次 ' + state.batchId + '）').slice(0, 500),
+          created_at: nowIso,
+          solved_at: nowIso,
+          updated_at: nowIso,
+          source: 'grading'
+        };
+        entries.push({ path: 'questions/' + newId + '.json', content: JSON.stringify(rec, null, 2) + '\n' });
+        newFastRecs.push(rec);
+        doneIdxSet[x.i] = true;
       });
-    }).then(function () {
-      return waitQuestion(newIds[0]);
-    }).then(function () {
-      var b = bridge();
-      if (b && b.refreshBank) b.refreshBank();
-      toast('已将 ' + targets.length + ' 道错题收入错题库！');
+
+      fallbackTargets.forEach(function (x) {
+        var it = x.it;
+        var newId = uuid4();
+        var srcImg = pickSrcImg(it);
+        var imgPaths = [];
+        if (srcImg) {
+          var targetImg = 'images/' + newId + '/0.jpg';
+          entries.push({ path: targetImg, sha: shaMap[srcImg] });
+          imgPaths.push(targetImg);
+        }
+        var pendRec = {
+          id: newId, status: 'pending', created_at: nowIso,
+          image_paths: imgPaths,
+          note: '作业批改归档补解（批次 ' + state.batchId + '）',
+          source: 'iphone-web'
+        };
+        if (String(it.question_md || '').trim()) pendRec.preset = { question_md: String(it.question_md).trim() };
+        entries.push({ path: 'inbox/' + newId + '.json', content: JSON.stringify(pendRec, null, 2) + '\n' });
+        newPendingRecs.push(pendRec);
+        doneIdxSet[x.i] = true;
+      });
+
+      var oldItems = Array.isArray(idxObj.items) ? idxObj.items : [];
+      var allIdxItems = newFastRecs.concat(oldItems);
+      allIdxItems.sort(function (a, b) { return String(b.created_at || '').localeCompare(String(a.created_at || '')); });
+      entries.push({ path: 'data/index.json', content: JSON.stringify({ version: 1, updated_at: nowIso, items: allIdxItems }, null, 2) + '\n' });
+
+      if (newPendingRecs.length) {
+        var pendObj = results[1] || { version: 1, items: [] };
+        var oldPend = Array.isArray(pendObj.items) ? pendObj.items : [];
+        var pendMap = {};
+        oldPend.forEach(function (r) { if (r && r.id) pendMap[r.id] = r; });
+        newPendingRecs.forEach(function (r) { pendMap[r.id] = r; });
+        var mergedPend = Object.keys(pendMap).map(function (k) { return pendMap[k]; });
+        entries.push({ path: 'data/pending.json', content: JSON.stringify({ version: 1, updated_at: nowIso, items: mergedPend }, null, 2) + '\n' });
+      }
+
+      if (batchJson && Array.isArray(batchJson.items)) {
+        var changedBatch = false;
+        batchJson.items.forEach(function (bi, bIdx) {
+          Object.keys(doneIdxSet).forEach(function (tiStr) {
+            var ti = Number(tiStr);
+            var origIt = state.items[ti] || {};
+            if (ti === bIdx || (bi && origIt.index != null && bi.index === origIt.index)) {
+              if (bi && !bi.archived) { bi.archived = true; changedBatch = true; }
+            }
+          });
+        });
+        if (changedBatch) {
+          entries.push({ path: 'grading_batches/' + state.batchId + '.json', content: JSON.stringify(batchJson, null, 2) + '\n' });
+        }
+      }
+
+      return { entries: entries, result: { doneIdxSet: doneIdxSet } };
+    }, 'chore: archive ' + targets.length + ' graded mistakes directly to bank').then(function () {
+      targets.forEach(function (x) {
+        var idx = x.i;
+        state.archived[idx] = true;
+        state.selected[idx] = false;
+        if (state.data && state.data.items && state.data.items[idx]) state.data.items[idx].archived = true;
+      });
       state.archiveBusy = false;
       renderDetail();
+
+      if (fallbackCount) {
+        // 极少数缺答案题走 inbox 时只触发一次工作流，不阻塞等待
+        client().request(repoPath() + '/actions/workflows/auto-solve.yml/dispatches', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ref: 'main' })
+        }).catch(function () {});
+        toast('已将 ' + fastTargets.length + ' 道错题秒存进错题库！另 ' + fallbackCount + ' 道缺答案题已提交 AI 补解');
+      } else {
+        toast('已将 ' + targets.length + ' 道错题收入错题库！');
+      }
+      var b = bridge();
+      if (b && b.refreshBank) { try { b.refreshBank(); } catch (e) {} }
     }).catch(function (err) {
       state.archiveBusy = false;
-      btn.disabled = false;
-      btn.textContent = '将勾选错题收入错题库';
+      if (btn) { btn.disabled = false; btn.textContent = '将勾选错题收入错题库'; }
       toast('归档失败：' + (err && err.message || err), true);
     });
   }

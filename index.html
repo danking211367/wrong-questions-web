@@ -6052,11 +6052,12 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
     root.innerHTML =
       '<div class="overlay" data-act="overlay-upload"><div class="sheet" id="upload-sheet">' +
       '<div class="sheet-head">' +
-      '<div class="up-tip">照片已自动压缩（最长边 1600px），上传快更省空间。<strong>AI 自动识别科目、章节题型并完成解答</strong>。一张图里有多道题？点图片下方「<strong>框选</strong>」只框要录的那道题。</div><h2 style="margin:0">拍照 / 存题</h2>' +
+      '<h2 style="margin:0">拍照 / 存题</h2>' +
       '<button class="btn btn-ghost btn-sm" data-act="close-upload" ' + (state.uploading ? 'disabled' : '') + '>关闭</button></div>' +
+      '<div class="up-tip" style="margin:8px 0 10px">照片已自动压缩省空间（最长边 1600px）；AI 自动识别科目、题型并完成解答。</div>' +
       (state.mode === 'demo' ? '<div class="notice notice-amber">演示模式：可以体验选图和压缩预览，但不会真正上传到 GitHub。</div>' : '') +
       '<div id="draft-processing" class="small muted mb8"></div>' +
-      (state.drafts.length ? '<div class="draft-tip-box">提示：点每张图片下方的「框选」，在图上框出要录入的那一道题。可以连续从同一张原图框出多道题，框完后把多余的整页原图点「移除」即可。</div><div class="draft-grid">' + draftHtml + '</div>' :
+      (state.drafts.length ? '<div class="draft-tip-box">一张图拍了多道题？点图片下方「框选」只框其中一道（可连续框多道），再把多余的整页原图点「移除」即可。</div><div class="draft-grid">' + draftHtml + '</div>' :
         '<div class="empty" style="padding:24px 14px">还没有选照片，点下方“拍照”或“相册”添加</div>') +
       '<div class="btn-row mt12">' +
       '<button class="btn btn-soft btn-sm" data-act="camera-more" ' + (state.uploading ? 'disabled' : '') + '>' + iconSvg('camera') + ' 继续拍照</button>' +

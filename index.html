@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="wq-version" content="v6-six-subjects-exam-grading">
+<meta name="wq-version" content="v7-six-subjects-full">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f4f6fb">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -470,7 +470,7 @@ body{background:#f5f7fa;color:#1e293b}
 }
 </style>
 <style id="wq-exam-pdf-and-topbar-v6">
-.exp-paper-item.exam-main-ans,.exp-paper-item.exam-main-ans .rich{font-size:16px;line-height:1.58;color:#111827}
+.exp-paper-item.exam-main-ans,.exp-paper-item.exam-main-ans .rich{font-size:16px;line-height:1.55;color:#111827}
 .exp-paper-item.exam-main-ans .rich p{margin:2px 0!important}
 .exp-paper-item.exam-main-ans .katex-display{margin:2px 0!important}
 .exp-ana-lbl-box .exp-paper-lbl{font-size:13px!important;font-weight:700;color:#64748b!important}
@@ -494,6 +494,787 @@ body{background:#f5f7fa;color:#1e293b}
 @media print {
   .topbar,.bottom-bar{display:none!important}
 }
+</style>
+
+<style id="wq-widgets-css">
+/* ===== WQSettings 基础设置模块样式（前缀 wqs-） ===== */
+
+.wqs-mask {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.45);
+  z-index: 9600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  box-sizing: border-box;
+}
+
+.wqs-panel {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 660px;
+  margin: 0 auto;
+  max-height: 86vh;
+  overflow-y: auto;
+  background: #ffffff;
+  border-radius: 16px;
+  box-shadow: 0 24px 64px rgba(15, 23, 42, 0.28);
+  padding: 20px 20px calc(20px + env(safe-area-inset-bottom, 0px));
+  box-sizing: border-box;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei",
+    "Segoe UI", sans-serif;
+  color: #1e293b;
+}
+
+.wqs-panel::-webkit-scrollbar { width: 8px; }
+.wqs-panel::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 8px; }
+
+.wqs-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.wqs-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0;
+}
+
+.wqs-close {
+  width: 32px;
+  height: 32px;
+  border: none;
+  background: #f1f5f9;
+  border-radius: 10px;
+  font-size: 18px;
+  line-height: 1;
+  color: #64748b;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.wqs-close:hover { background: #e2e8f0; color: #0f172a; }
+
+.wqs-card {
+  background: #ffffff;
+  border: 1px solid #e8edf5;
+  border-radius: 14px;
+  padding: 16px;
+  margin-bottom: 14px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.wqs-card-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.wqs-card-title::before {
+  content: "";
+  width: 4px;
+  height: 14px;
+  border-radius: 4px;
+  background: #2563eb;
+}
+
+.wqs-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin-bottom: 10px;
+}
+
+.wqs-field {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.wqs-label {
+  display: block;
+  font-size: 13px;
+  color: #5b6b83;
+  margin-bottom: 6px;
+  font-weight: 500;
+}
+
+.wqs-input,
+.wqs-select {
+  width: 100%;
+  height: 40px;
+  border: 1px solid #dbe3ee;
+  border-radius: 10px;
+  padding: 0 12px;
+  font-size: 13.5px;
+  color: #1e293b;
+  background: #fff;
+  box-sizing: border-box;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.wqs-input:focus,
+.wqs-select:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+}
+
+.wqs-hint {
+  font-size: 12px;
+  color: #8a97ab;
+  line-height: 1.5;
+  margin-top: 6px;
+}
+
+.wqs-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+.wqs-badge-ok { background: #ecfdf5; color: #16a34a; }
+.wqs-badge-warn { background: #fff7ed; color: #ea580c; }
+
+.wqs-current {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  background: #f8fafc;
+  border: 1px solid #eef2f7;
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  font-size: 13px;
+}
+.wqs-current b { color: #0f172a; }
+.wqs-current .wqs-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: #334155; }
+
+.wqs-usage-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.wqs-usage-cell {
+  background: #f8fafc;
+  border: 1px solid #eef2f7;
+  border-radius: 12px;
+  padding: 12px;
+}
+.wqs-usage-num {
+  font-size: 20px;
+  font-weight: 700;
+  color: #0f172a;
+  font-variant-numeric: tabular-nums;
+}
+.wqs-usage-label {
+  font-size: 12.5px;
+  color: #64748b;
+  margin-top: 2px;
+}
+
+.wqs-split {
+  font-size: 12.5px;
+  color: #64748b;
+  line-height: 1.7;
+}
+.wqs-split b { color: #334155; }
+
+.wqs-status-box {
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.wqs-status-ok { background: #ecfdf5; border: 1px solid #bbf7d0; color: #166534; }
+.wqs-status-err { background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; }
+.wqs-status-balance { font-size: 17px; font-weight: 700; }
+
+.wqs-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.wqs-btn {
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 40px;
+}
+.wqs-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+.wqs-btn-primary { background: #2563eb; color: #fff; }
+.wqs-btn-primary:hover:not(:disabled) { background: #1d4ed8; }
+
+.wqs-btn-secondary {
+  background: #fff;
+  color: #334155;
+  border-color: #dbe3ee;
+}
+.wqs-btn-secondary:hover:not(:disabled) { background: #f8fafc; }
+
+.wqs-key-row { position: relative; }
+.wqs-key-toggle {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  border: none;
+  background: none;
+  color: #2563eb;
+  font-size: 12.5px;
+  cursor: pointer;
+  padding: 4px;
+}
+.wqs-key-row .wqs-input { padding-right: 72px; }
+
+.wqs-details {
+  border: 1px solid #eef2f7;
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-top: 10px;
+  background: #fbfcfe;
+}
+.wqs-details summary {
+  font-size: 13px;
+  color: #5b6b83;
+  cursor: pointer;
+  font-weight: 500;
+}
+.wqs-details .wqs-field { margin-top: 10px; }
+
+.wqs-version {
+  font-size: 12px;
+  color: #94a3b8;
+  text-align: center;
+  margin-top: 10px;
+}
+
+.wqs-locked {
+  padding: 40px 20px;
+  text-align: center;
+  color: #64748b;
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+@media (max-width: 640px) {
+  .wqs-mask { align-items: flex-end; padding: 0; }
+  .wqs-panel {
+    max-width: 94vw;
+    border-radius: 16px 16px 0 0;
+    max-height: 86vh;
+  }
+  .wqs-usage-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .wqs-btn { flex: 1 1 auto; }
+}
+
+/* ===== WQGrading AI 作业批改模块样式（前缀 wqg-） ===== */
+
+.wqg-root {
+  position: fixed;
+  inset: 0;
+  background: #f4f6fa;
+  z-index: 9500;
+  display: flex;
+  flex-direction: column;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei",
+    "Segoe UI", sans-serif;
+  color: #1e293b;
+  min-width: 0;
+}
+
+.wqg-topbar {
+  flex: 0 0 auto;
+  background: #fff;
+  border-bottom: 1px solid #e8edf5;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+}
+
+.wqg-topbar-btn {
+  border: none;
+  background: #f1f5f9;
+  color: #334155;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+  font-size: 14px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.wqg-topbar-btn:hover { background: #e2e8f0; }
+.wqg-topbar-title {
+  flex: 1 1 auto;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0;
+  min-width: 0;
+}
+.wqg-topbar-spacer { width: 36px; }
+
+.wqg-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 16px 16px calc(96px + env(safe-area-inset-bottom, 0px));
+  min-width: 0;
+}
+
+.wqg-container {
+  max-width: 860px;
+  margin: 0 auto;
+  min-width: 0;
+}
+
+.wqg-card {
+  background: #fff;
+  border: 1px solid #e8edf5;
+  border-radius: 14px;
+  padding: 16px;
+  margin-bottom: 14px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  min-width: 0;
+}
+
+.wqg-card-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0 0 8px;
+}
+
+.wqg-card-desc {
+  font-size: 13px;
+  color: #64748b;
+  line-height: 1.7;
+  margin: 0 0 14px;
+}
+
+.wqg-btn-row { display: flex; flex-wrap: wrap; gap: 10px; }
+
+.wqg-btn {
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.wqg-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+.wqg-btn-primary { background: #2563eb; color: #fff; }
+.wqg-btn-primary:hover:not(:disabled) { background: #1d4ed8; }
+.wqg-btn-secondary { background: #fff; color: #334155; border-color: #dbe3ee; }
+.wqg-btn-secondary:hover:not(:disabled) { background: #f8fafc; }
+.wqg-btn-block { width: 100%; }
+
+/* 上传缩略图网格 */
+.wqg-thumbs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 10px;
+  margin: 12px 0;
+}
+.wqg-thumb {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid #e8edf5;
+  background: #f1f5f9;
+}
+.wqg-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.wqg-thumb-index {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  background: rgba(15, 23, 42, 0.72);
+  color: #fff;
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+.wqg-thumb-del {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 22px;
+  height: 22px;
+  border: none;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.72);
+  color: #fff;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+}
+.wqg-thumb-add {
+  aspect-ratio: 4 / 3;
+  border: 1.5px dashed #cbd5e1;
+  border-radius: 10px;
+  background: #fbfcfe;
+  color: #64748b;
+  font-size: 13px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.wqg-thumb-add:hover { border-color: #2563eb; color: #2563eb; }
+
+/* 历史记录卡片 */
+.wqg-history-item {
+  border: 1px solid #e8edf5;
+  border-radius: 12px;
+  padding: 14px;
+  margin-bottom: 10px;
+  background: #fff;
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.wqg-history-item:hover { border-color: #93c5fd; box-shadow: 0 2px 8px rgba(37, 99, 235, 0.1); }
+.wqg-history-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 6px;
+}
+.wqg-history-time { font-size: 13px; color: #334155; font-weight: 600; }
+.wqg-history-meta { font-size: 12.5px; color: #64748b; line-height: 1.7; }
+
+.wqg-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+.wqg-chip-done { background: #ecfdf5; color: #16a34a; }
+.wqg-chip-doing { background: #eff6ff; color: #2563eb; }
+.wqg-chip-failed { background: #fef2f2; color: #dc2626; }
+
+.wqg-empty {
+  text-align: center;
+  color: #94a3b8;
+  font-size: 13px;
+  padding: 30px 10px;
+}
+
+/* 总览卡 */
+.wqg-overview {
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  color: #fff;
+  border: none;
+}
+.wqg-overview .wqg-overview-time { font-size: 12.5px; opacity: 0.85; }
+.wqg-overview .wqg-score-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px;
+  margin: 10px 0;
+}
+.wqg-overview .wqg-score { font-size: 32px; font-weight: 800; }
+.wqg-overview .wqg-score-full { font-size: 15px; opacity: 0.85; }
+.wqg-progress {
+  height: 8px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.25);
+  overflow: hidden;
+  margin: 6px 0 12px;
+}
+.wqg-progress > i {
+  display: block;
+  height: 100%;
+  border-radius: 8px;
+  background: #fff;
+}
+.wqg-capsules { display: flex; flex-wrap: wrap; gap: 8px; }
+.wqg-capsule {
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 12.5px;
+}
+.wqg-capsule b { font-weight: 700; }
+
+/* 筛选胶囊 */
+.wqg-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.wqg-filter {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid #dbe3ee;
+  background: #fff;
+  color: #334155;
+  font-size: 13px;
+  cursor: pointer;
+}
+.wqg-filter.active { background: #2563eb; border-color: #2563eb; color: #fff; }
+
+/* 题目卡片 */
+.wqg-item {
+  position: relative;
+  background: #fff;
+  border: 1px solid #e8edf5;
+  border-left: 4px solid #cbd5e1;
+  border-radius: 14px;
+  padding: 14px 16px 16px;
+  margin-bottom: 14px;
+  min-width: 0;
+}
+.wqg-item.v-correct { border-left-color: #16a34a; }
+.wqg-item.v-partial { border-left-color: #ea580c; }
+.wqg-item.v-wrong { border-left-color: #dc2626; }
+.wqg-item.v-unanswered { border-left-color: #94a3b8; }
+.wqg-item.v-uncertain { border-left-color: #0284c7; }
+
+.wqg-item-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 10px;
+}
+.wqg-item-no { font-size: 14px; font-weight: 700; color: #0f172a; }
+.wqg-subject {
+  font-size: 11.5px;
+  background: #f1f5f9;
+  color: #475569;
+  padding: 2px 9px;
+  border-radius: 999px;
+}
+.wqg-chapter { font-size: 12px; color: #8a97ab; }
+.wqg-item-head-right {
+  margin-left: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.wqg-score-text { font-size: 13px; font-weight: 600; color: #334155; }
+
+.wqg-badge {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+.wqg-badge-correct { background: #ecfdf5; color: #16a34a; }
+.wqg-badge-partial { background: #fff7ed; color: #ea580c; }
+.wqg-badge-wrong { background: #fef2f2; color: #dc2626; }
+.wqg-badge-unanswered { background: #f1f5f9; color: #64748b; }
+.wqg-badge-uncertain { background: #eff6ff; color: #0284c7; }
+
+.wqg-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: #475569;
+  cursor: pointer;
+}
+.wqg-check input { width: 16px; height: 16px; accent-color: #2563eb; }
+.wqg-check.disabled { color: #94a3b8; cursor: default; }
+
+.wqg-item-body { display: flex; gap: 14px; min-width: 0; }
+.wqg-item-main { flex: 1 1 auto; min-width: 0; }
+.wqg-item-thumb {
+  flex: 0 0 100px;
+  width: 100px;
+  height: 76px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid #e8edf5;
+  cursor: zoom-in;
+  background: #f1f5f9;
+}
+.wqg-item-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+.wqg-block-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: #5b6b83;
+  margin: 10px 0 4px;
+}
+.wqg-rich { min-width: 0; overflow-x: auto; }
+.wqg-rich.katex-mock { white-space: pre-wrap; }
+.wqg-options { margin: 4px 0 0; padding: 0; list-style: none; }
+.wqg-options li {
+  font-size: 13.5px;
+  line-height: 1.7;
+  padding: 3px 0;
+}
+.wqg-student {
+  background: #f8fafc;
+  border: 1px dashed #e2e8f0;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 13.5px;
+}
+.wqg-legible {
+  margin-top: 6px;
+  font-size: 12.5px;
+  color: #a16207;
+  background: #fefce8;
+  border-radius: 8px;
+  padding: 6px 10px;
+}
+.wqg-comment {
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 13.5px;
+  line-height: 1.7;
+}
+.wqg-comment-partial { background: #fff7ed; border: 1px solid #fed7aa; color: #9a3412; }
+.wqg-comment-wrong { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; }
+.wqg-comment-correct { background: #f0fdf4; border: 1px solid #bbf7d0; color: #166534; }
+.wqg-comment-uncertain { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; }
+.wqg-comment-unanswered { background: #f8fafc; border: 1px dashed #e2e8f0; color: #64748b; }
+.wqg-comment .wqg-step { margin-top: 4px; font-size: 12.5px; }
+.wqg-answer {
+  background: #fff;
+  border: 1px solid #e8edf5;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 13.5px;
+}
+.wqg-details {
+  margin-top: 8px;
+  border: 1px solid #eef2f7;
+  border-radius: 10px;
+  padding: 8px 12px;
+  background: #fbfcfe;
+}
+.wqg-details summary {
+  font-size: 12.5px;
+  color: #5b6b83;
+  cursor: pointer;
+  font-weight: 500;
+}
+.wqg-verify { font-size: 12px; color: #94a3b8; margin-top: 6px; }
+
+/* 底部操作栏 */
+.wqg-actionbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 9510;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(8px);
+  border-top: 1px solid #e8edf5;
+  box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.08);
+  padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
+}
+.wqg-actionbar-inner {
+  max-width: 860px;
+  margin: 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.wqg-action-info { font-size: 13px; color: #334155; }
+.wqg-action-links { display: flex; gap: 12px; }
+.wqg-action-link {
+  border: none;
+  background: none;
+  color: #2563eb;
+  font-size: 12.5px;
+  cursor: pointer;
+  padding: 0;
+}
+.wqg-action-link:hover { text-decoration: underline; }
+.wqg-actionbar .wqg-btn-primary { margin-left: auto; }
+
+/* Lightbox */
+.wqg-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 9800;
+  background: rgba(15, 23, 42, 0.88);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  cursor: zoom-out;
+}
+.wqg-lightbox img {
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 10px;
+  object-fit: contain;
+}
+
+.wqg-failed-box {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 14px;
+  padding: 20px;
+  color: #b91c1c;
+  text-align: center;
+  line-height: 1.8;
+}
+
+@media (max-width: 640px) {
+  .wqg-item-body { flex-direction: column-reverse; }
+  .wqg-item-thumb { flex: 0 0 auto; width: 100%; height: 150px; }
+  .wqg-overview .wqg-score { font-size: 26px; }
+  .wqg-actionbar .wqg-btn-primary { margin-left: 0; width: 100%; }
+  .wqg-actionbar-inner { flex-direction: column; align-items: stretch; }
+  .wqg-action-links { justify-content: center; }
+}
+
+.wqg-comment p, .wqg-step p { margin: 0 !important; }
+.wqg-step p { display: inline; }
+
 </style>
 </head>
 <body>
@@ -560,7 +1341,7 @@ body{background:#f5f7fa;color:#1e293b}
   function encPath(p) { return String(p).split('/').map(encodeURIComponent).join('/'); }
   function validRepoFull(s) { return /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})\/[A-Za-z0-9_.-]{1,100}$/.test(String(s || '').trim()); }
   function validImagePath(p) {
-    return typeof p === 'string' && /^images\/[A-Za-z0-9_-]+(?:\/[0-9]+)?\.(jpg|jpeg|png|webp)$/i.test(p) && p.indexOf('..') === -1;
+    return typeof p === 'string' && /^((images|grading_images)\/[A-Za-z0-9_-]+(?:\/[0-9A-Za-z_.-]+)?\.(jpg|jpeg|png|webp))$/i.test(p) && p.indexOf('..') === -1;
   }
   function fmtTime(iso) {
     if (!iso) return '';
@@ -1522,7 +2303,7 @@ body{background:#f5f7fa;color:#1e293b}
     drafts: [], uploadNote: '', uploadMode: 'each', uploading: false, modalOpen: null,
     route: { view: 'list', id: null },
     libsReady: false,
-    exportOpts: { scope: 'module', expModule: 'math', expSubject: '', expChapter: '', space: 'auto', showMeta: true, fallbackImage: false, withAnswers: true, showPageRef: true },
+    exportOpts: { scope: 'subject', expModule: 'math', expSubject: '数学', expChapter: '', space: 'auto', showMeta: true, fallbackImage: false, withAnswers: true, showPageRef: true },
     exportSingleId: null, exporting: false, lastExport: null
   };
 
@@ -2976,8 +3757,12 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
     if (opts.scope === 'chapter') {
       const sj = opts.expSubject || '';
       const ch = opts.expChapter || '';
+      const isSec = ch.indexOf('sec::') === 0;
+      const secName = isSec ? ch.slice(5) : '';
       return sortedByCreatedDesc(allPoolItems().filter(function (it) {
-        return (!sj || catSubjectOf(it) === sj) && (!ch || it.chapter === ch);
+        if (sj && catSubjectOf(it) !== sj) return false;
+        if (!ch) return true;
+        return isSec ? (chapParts(it).sec === secName) : (it.chapter === ch);
       }));
     }
     if (opts.scope === 'module') {
@@ -2992,6 +3777,7 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
     if (opts.scope === 'subject') return opts.expSubject || '所选科目';
     if (opts.scope === 'chapter') {
       const ch = opts.expChapter || '';
+      if (ch.indexOf('sec::') === 0) return (opts.expSubject ? opts.expSubject + '-' : '') + ch.slice(5);
       const short = ch.indexOf('·') >= 0 ? ch.split('·').pop() : ch;
       const prefix = opts.expSubject ? opts.expSubject + '-' : '';
       return (prefix + (short || '章节题型')).slice(0, 28);
@@ -3034,11 +3820,14 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
     state.exportSingleId = singleId || null;
     const opts = state.exportOpts;
     if (!opts.scope || opts.scope === 'module') opts.scope = 'subject';
-    if (!opts.expSubject || TOP_SUBJECTS.indexOf(opts.expSubject) === -1) {
-      opts.expSubject = state.subjectFilter && TOP_SUBJECTS.indexOf(state.subjectFilter) !== -1 ? state.subjectFilter : '数学';
+    if (state.subjectFilter && TOP_SUBJECTS.indexOf(state.subjectFilter) !== -1) {
+      opts.expSubject = state.subjectFilter;
+    } else if (!opts.expSubject || TOP_SUBJECTS.indexOf(opts.expSubject) === -1) {
+      opts.expSubject = '数学';
     }
     const chs0 = availableChaptersForSubject(opts.expSubject);
-    if (chs0.length && !chs0.some(function (x) { return x.name === opts.expChapter; })) opts.expChapter = chs0[0].name;
+    if (opts.expChapter && opts.expChapter.indexOf('sec::') === 0) { /* section ok */ }
+    else if (chs0.length && !chs0.some(function (x) { return x.name === opts.expChapter; })) opts.expChapter = 'sec::' + chapParts({ chapter: chs0[0].name }).sec;
     state.exporting = false;
     clearLastExportUrls();
     state.modalOpen = 'export';
@@ -3104,17 +3893,31 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
           opts.expSubject = subs[0].name;
         }
         const chs = availableChaptersForSubject(opts.expSubject || '');
-        if (chs.length && !chs.some(function (x) { return x.name === opts.expChapter; })) {
-          opts.expChapter = chs[0].name;
+        const secAgg = {};
+        allCatItems().forEach(function (it) {
+          if ((opts.expSubject || '') && catSubjectOf(it) !== opts.expSubject) return;
+          const sn = chapParts(it).sec || '未分章节';
+          secAgg[sn] = (secAgg[sn] || 0) + 1;
+        });
+        const secList = Object.keys(secAgg).sort(function (a, b) { return a.localeCompare(b, 'zh'); }).map(function (sn) {
+          return { val: 'sec::' + sn, label: sn + '（整章全部题型，' + secAgg[sn] + ' 题）' };
+        });
+        const qtypeList = chs.map(function (x) { return { val: x.name, label: x.name.replace(/·/g, ' › ') + '（' + x.count + ' 题）' }; });
+        const allOpts = secList.concat(qtypeList);
+        if (allOpts.length && !allOpts.some(function (x) { return x.val === opts.expChapter; })) {
+          opts.expChapter = secList.length ? secList[0].val : qtypeList[0].val;
         }
         scopeHtml += '<div style="display:grid;grid-template-columns:1fr 1.5fr;gap:8px;margin-top:8px">' +
           '<select id="exp-ch-subj-select" style="width:100%;height:38px;border:1px solid #e2e8f0;border-radius:10px;padding:0 8px;font-size:12.5px;background:#f8fafc" ' + (state.exporting ? 'disabled' : '') + '>' +
           subs.map(function (x) { return '<option value="' + escHtml(x.name) + '"' + (opts.expSubject === x.name ? ' selected' : '') + '>' + escHtml(x.name) + '</option>'; }).join('') +
           '</select>' +
           '<select id="exp-chapter-select" style="width:100%;height:38px;border:1px solid #e2e8f0;border-radius:10px;padding:0 8px;font-size:12.5px;background:#f8fafc" ' + (state.exporting ? 'disabled' : '') + '>' +
-          (chs.length ? chs.map(function (x) { return '<option value="' + escHtml(x.name) + '"' + (opts.expChapter === x.name ? ' selected' : '') + '>' + escHtml(String(x.name).replace(/·/g, ' › ')) + '（' + x.count + '）</option>'; }).join('') : '<option value="">该科目暂无题型</option>') +
+          (allOpts.length ?
+            (secList.length ? '<optgroup label="按大章节导出（含全部题型）">' + secList.map(function (x) { return '<option value="' + escHtml(x.val) + '"' + (opts.expChapter === x.val ? ' selected' : '') + '>' + escHtml(x.label) + '</option>'; }).join('') + '</optgroup>' : '') +
+            (qtypeList.length ? '<optgroup label="按具体题型导出">' + qtypeList.map(function (x) { return '<option value="' + escHtml(x.val) + '"' + (opts.expChapter === x.val ? ' selected' : '') + '>' + escHtml(x.label) + '</option>'; }).join('') + '</optgroup>' : '')
+            : '<option value="">该科目暂无题目</option>') +
           '</select></div>' +
-          '<div class="small muted" style="margin-top:5px">左选科目、右选具体章节题型，只导出这一类题（方便专项突破）。</div>';
+          '<div class="small muted" style="margin-top:5px">左选科目，右边可选「整章全部题型」或某一个「具体题型」导出专项练习。</div>';
       }
     }
     const spaces = [
@@ -3203,7 +4006,7 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
     if (chSubjSel) chSubjSel.addEventListener('change', function () {
       state.exportOpts.expSubject = chSubjSel.value;
       const chs = availableChaptersForSubject(chSubjSel.value || '');
-      state.exportOpts.expChapter = chs.length ? chs[0].name : '';
+      state.exportOpts.expChapter = chs.length ? ('sec::' + chapParts({ chapter: chs[0].name }).sec) : '';
       clearLastExportUrls(); renderExportModal();
     });
     const chSel = document.getElementById('exp-chapter-select');
@@ -3246,12 +4049,12 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
       ctx.fillText('共 ' + count + ' 题      题号与练习卷一一对应（第 N 题对第 N 题）', 12, 128);
       ctx.fillStyle = '#9ca3af';
       ctx.font = '22px -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
-      ctx.fillText('说明：本册含答案与解析，供做完练习后订正核对使用。', 12, 172);
+      ctx.fillText('说明：本册为考场规范作答版答案（精炼考场作答步骤），与练习卷各小问留白一一对应。', 12, 172);
     } else {
       ctx.fillText('日期：______年____月____日      姓名：______________      共 ' + count + ' 题', 12, 128);
       ctx.fillStyle = '#9ca3af';
       ctx.font = '22px -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
-      ctx.fillText('说明：不含答案。题下留白按配套答案册的解析篇幅分配，做完对照答案册订正。', 12, 172);
+      ctx.fillText('说明：不含答案。题下留白按配套答案册的考场作答篇幅分配，做完对照答案册订正。', 12, 172);
     }
     return c;
   }
@@ -3728,6 +4531,35 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
         const endsColon = /[:：]$/.test(tailTxt);
         rawAtoms.push({ nodes: [p], kind: 'p', keepNext: !!extraKeep || endsColon });
       };
+      const pushCode = function (blockEl) {
+        const rows = Array.prototype.slice.call(blockEl.children);
+        const chunkSize = 20;
+        if (!rows.length) {
+          const wrap = blockEl.cloneNode(true);
+          rawAtoms.push({ nodes: [wrap], kind: 'code', keepNext: false });
+          return;
+        }
+        for (let s = 0; s < rows.length; s += chunkSize) {
+          const wrap = document.createElement('div');
+          wrap.setAttribute('data-code-block', '1');
+          wrap.style.cssText = blockEl.style.cssText || '';
+          wrap.style.margin = (s === 0 ? '4px 0 2px' : '2px 0') + ';';
+          rows.slice(s, s + chunkSize).forEach(function (r) { wrap.appendChild(r.cloneNode(true)); });
+          rawAtoms.push({ nodes: [wrap], kind: 'code', keepNext: false });
+        }
+      };
+      const pushTable = function (tblEl) {
+        const wrap = document.createElement('div');
+        wrap.style.cssText = 'width:100%;margin:4px 0 6px;overflow:hidden;';
+        const tbl = tblEl.cloneNode(true);
+        tbl.style.cssText = 'border-collapse:collapse;width:100%;table-layout:auto;';
+        Array.prototype.slice.call(tbl.querySelectorAll('th, td')).forEach(function (cell) {
+          cell.style.cssText = 'border:1px solid #94a3b8;padding:4px 5px;font-size:12.5px;line-height:1.35;text-align:center;word-break:break-word;';
+        });
+        wrap.appendChild(tbl);
+        rawAtoms.push({ nodes: [wrap], kind: 'table', keepNext: false });
+      };
+
       const pushDisp = function (el) {
         const d = document.createElement('div');
         d.className = 'katex-display';
@@ -3747,6 +4579,8 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
             continue;
           }
           brRun = 0;
+          if (cn.nodeType === 1 && cn.tagName === 'TABLE') { flush(); pushTable(cn); continue; }
+          if (cn.nodeType === 1 && cn.getAttribute && cn.getAttribute('data-code-block') === '1') { flush(); pushCode(cn); continue; }
           if (isDispEl(cn) || containsOnlyDisp(cn)) {
             flush();
             pushDisp(isDispEl(cn) ? cn : cn.querySelector('.katex-display'));
@@ -3763,6 +4597,15 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
       };
 
       Array.prototype.slice.call(richEl.children).forEach(function (ch) {
+        if (ch.nodeType === 1 && ch.tagName === 'TABLE') { pushTable(ch); return; }
+        if (ch.nodeType === 1 && ch.getAttribute && ch.getAttribute('data-code-block') === '1') {
+          pushCode(ch);
+          return;
+        }
+        if (isDispEl(ch) || containsOnlyDisp(ch)) {
+          walk([ch]);
+          return;
+        }
         if (ch.tagName === 'UL' || ch.tagName === 'OL') {
           Array.prototype.slice.call(ch.children).forEach(function (li, liIdx) {
             const p = document.createElement('p');
@@ -3777,17 +4620,17 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
       return rawAtoms;
     }
 
-    // 1. 考场作答版答案（主体：题干同款清晰黑字，按段落/公式原子块排版，避免单块跨页硬切字）
+    // 答案册只印「考场作答版答案」（answer_md 优先），不贴讲解式长解析，保持考场作答的精炼篇幅
     const mainMd = ans || sol;
     if (mainMd) {
       const ab = mkRichBox(mainMd, false, 'exam-main-ans');
       prependStrongLabel(ab.rich, '答案：');
       const ansAtoms = collectRichAtoms(ab.rich);
-      const keepTogetherShort = ansAtoms.length <= 4;
+      const keepTogetherShort = ansAtoms.length <= 5;
       ansAtoms.forEach(function (at, idx) {
         const b = mkPaper();
         b.classList.add('exam-main-ans');
-        if (at.kind === 'disp') {
+        if (at.kind === 'disp' || at.kind === 'code') {
           at.nodes.forEach(function (n) { b.appendChild(n.cloneNode(true)); });
         } else {
           const r = document.createElement('div');
@@ -3795,60 +4638,18 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
           at.nodes.forEach(function (n) { r.appendChild(n.cloneNode(true)); });
           b.appendChild(r);
         }
-        units.push({ box: b, keepNext: at.keepNext || (idx === 0 && keepTogetherShort), gapAfter: idx === ansAtoms.length - 1 ? 2.2 : 0.4 });
+        units.push({ box: b, keepNext: at.keepNext || (idx === 0 && keepTogetherShort), gapAfter: idx === ansAtoms.length - 1 ? 2.0 : 0.6 });
       });
     }
 
-    // 2. 思路解析（辅助理解：小一号紧凑排版，不与考场作答争抢视觉重心；仅在已有独立考场作答时展示）
-    if (sol && ans) {
-      const lblU = mkLabel('思路解析（辅助理解）', true, 0);
-      lblU.box.classList.add('exp-ana-lbl-box');
-      units.push(lblU);
-      const sb = mkRichBox(sol, false, 'exp-ana-paper');
-      const rawAtoms = collectRichAtoms(sb.rich);
-      rawAtoms.forEach(function (at, idx) {
-        const b = mkPaper();
-        b.classList.add('exp-ana-paper');
-        if (at.kind === 'disp') {
-          at.nodes.forEach(function (n) { b.appendChild(n.cloneNode(true)); });
-        } else {
-          const r = document.createElement('div');
-          r.className = 'rich exp-ans-rich';
-          at.nodes.forEach(function (n) { r.appendChild(n.cloneNode(true)); });
-          b.appendChild(r);
-        }
-        const keep = at.keepNext || (idx === 0);
-        units.push({ box: b, keepNext: keep, gapAfter: 0 });
-      });
-    }
-
-    // 3. 易错点：紧凑小字附在解析末尾
-    if (err) {
-      const eb = mkRichBox(err, false, 'exp-ana-paper');
-      prependStrongLabel(eb.rich, '易错点：');
-      const errAtoms = collectRichAtoms(eb.rich);
-      errAtoms.forEach(function (at) {
-        const b = mkPaper();
-        b.classList.add('exp-ana-paper');
-        if (at.kind === 'disp') {
-          at.nodes.forEach(function (n) { b.appendChild(n.cloneNode(true)); });
-        } else {
-          const r = document.createElement('div');
-          r.className = 'rich exp-ans-rich';
-          at.nodes.forEach(function (n) { r.appendChild(n.cloneNode(true)); });
-          b.appendChild(r);
-        }
-        units.push({ box: b, keepNext: false, gapAfter: 0.5 });
-      });
-    }
-
-    // 练习卷留白测量源：严格按“考场作答版 answer_md”的实际书写篇幅测量（answer_md 为空才回退 solution_md）
-    const totalExamMd = ans || sol;
-    const totalMeasureBox = mkRichBox(totalExamMd, true).box;
+    // 练习卷留白测量源：严格与答案册上印的考场作答版答案完全一致（answer_md 为空才回退 solution_md）
+    const totalExamMd = mainMd;
+    const totalMeasureBox = mkRichBox(totalExamMd, true, 'exam-main-ans').box;
+    totalMeasureBox.classList.add('exam-main-ans');
     let subMeasureBoxes = null;
     if (totalExamMd) {
       const sq = splitSubquestions(totalExamMd);
-      if (sq.isMulti) subMeasureBoxes = sq.subs.map(function (s) { return mkRichBox(s.md, true).box; });
+      if (sq.isMulti) subMeasureBoxes = sq.subs.map(function (s) { const sb = mkRichBox(s.md, true).box; sb.classList.add('exam-main-ans'); return sb; });
     }
     return { units: units, totalMeasureBox: totalMeasureBox, subMeasureBoxes: subMeasureBoxes };
   }
@@ -4083,6 +4884,24 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
               if (u.hmm > freshCap) {
                 const can = u.can;
                 const pxPerMm = can.height / u.hmm;
+                const ctx0 = can.getContext('2d');
+                const pickBlankCutY = function (y0, maxH) {
+                  const targetY = Math.min(can.height, y0 + maxH);
+                  if (targetY >= can.height) return can.height;
+                  const minY = Math.floor(y0 + maxH * 0.55);
+                  const w = can.width;
+                  for (let y = targetY - 4; y >= minY; y -= 2) {
+                    let blank = true;
+                    try {
+                      const d = ctx0.getImageData(0, Math.max(0, y - 4), w, 8).data;
+                      for (let q = 0; q < d.length; q += 16) {
+                        if (d[q + 3] > 30 && (d[q] < 215 || d[q + 1] < 215 || d[q + 2] < 215)) { blank = false; break; }
+                      }
+                    } catch (e) { break; }
+                    if (blank) return y;
+                  }
+                  return targetY;
+                };
                 let srcY = 0;
                 while (srcY < can.height) {
                   const pageTopY = (aCurPage === 1 && qPlacedItems === 0 && !placedOnPage) ? firstPageTopY : freshY;
@@ -4090,18 +4909,19 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
                     ansDoc.addPage(); aCurPage++; ay = freshY;
                     if (qPlacedItems > 0) drawContHeader(it.num);
                   }
-                  const availMm = yMax - ay - 2;
-                  const takePx = Math.max(20, Math.min(can.height - srcY, Math.floor(availMm * pxPerMm)));
+                  const availMm = Math.max(12, yMax - ay - 4);
+                  const cutY = pickBlankCutY(srcY, Math.floor(availMm * pxPerMm));
+                  const stripH = Math.max(20, Math.min(can.height - srcY, cutY - srcY));
                   const strip = document.createElement('canvas');
-                  strip.width = can.width; strip.height = Math.min(can.height - srcY, takePx);
+                  strip.width = can.width; strip.height = stripH;
                   const sctx = strip.getContext('2d');
                   sctx.fillStyle = '#ffffff'; sctx.fillRect(0, 0, strip.width, strip.height);
-                  sctx.drawImage(can, 0, srcY, can.width, strip.height, 0, 0, can.width, strip.height);
+                  sctx.drawImage(can, 0, srcY, can.width, stripH, 0, 0, can.width, stripH);
                   const hDraw = strip.height / pxPerMm;
                   if (!qFirstPage) qFirstPage = ansDoc.getNumberOfPages();
                   ansDoc.addImage(strip.toDataURL('image/png'), 'PNG', L, ay, CW, hDraw);
-                  ay += hDraw + 1;
-                  srcY += strip.height;
+                  ay += hDraw + 1.2;
+                  srcY += stripH;
                   qPlacedItems++;
                 }
                 continue;
@@ -4735,6 +5555,1451 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
   };
   bootstrap();
 })();
+</script>
+
+<script id="wq-widgets-js">
+/* ============================================================
+ * WQSettings 基础设置模块（非 module 普通脚本）
+ * 挂载：window.WQSettings = { open, close }
+ * 依赖宿主：window.WQBridge
+ * ============================================================ */
+(function (global) {
+  'use strict';
+
+  var PRESETS = {
+    deepseek: {
+      label: 'DeepSeek 官方',
+      base: 'https://api.deepseek.com/v1',
+      model: 'deepseek-flash'
+    },
+    openai: {
+      label: 'OpenAI',
+      base: 'https://api.openai.com/v1',
+      model: 'gpt-4o-mini'
+    },
+    qwen: {
+      label: '阿里百炼·通义千问',
+      base: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
+      model: 'qwen-vl-plus'
+    },
+    moonshot: {
+      label: 'Kimi（月之暗面）',
+      base: 'https://api.moonshot.cn/v1',
+      model: 'kimi-latest'
+    },
+    zhipu: {
+      label: '智谱 AI',
+      base: 'https://open.bigmodel.cn/api/paas/v4',
+      model: 'glm-4v-flash'
+    },
+    siliconflow: {
+      label: '硅基流动',
+      base: 'https://api.siliconflow.cn/v1',
+      model: 'Qwen/Qwen2.5-VL-7B-Instruct'
+    },
+    custom: {
+      label: '自定义中转站 / 其他 OpenAI 兼容',
+      base: '',
+      model: ''
+    }
+  };
+
+  var rootEl = null;
+  var maskEl = null;
+  var state = {
+    baseUrl: '',
+    model: '',
+    hasKey: false,
+    oldStatus: null,
+    busy: false
+  };
+
+  function bridge() { return global.WQBridge; }
+  function client() { return bridge().getClient(); }
+  function repoPath() {
+    var c = client();
+    return '/repos/' + c.owner + '/' + c.repo;
+  }
+  function toast(msg, isErr) {
+    var b = bridge();
+    if (b && b.toast) b.toast(msg, !!isErr);
+  }
+  function pollMs() {
+    var b = bridge();
+    return (b && b.testConfig && b.testConfig.settingsPollMs) || 5000;
+  }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function fmtNum(n) {
+    n = Number(n) || 0;
+    return n.toLocaleString('zh-CN');
+  }
+
+  function apiGet(path) {
+    return client().request(path, {
+      method: 'GET',
+      headers: { Accept: 'application/vnd.github+json' }
+    });
+  }
+
+  function decodeContents(res) {
+    return res.json().then(function (j) {
+      if (!j || !j.content) return null;
+      var b64 = String(j.content).replace(/\s+/g, '');
+      var bin = atob(b64);
+      var bytes = Uint8Array.from(bin, function (ch) { return ch.charCodeAt(0); });
+      var text = new TextDecoder('utf-8').decode(bytes);
+      try { return JSON.parse(text); } catch (e) { return null; }
+    });
+  }
+
+  function platformUrl(baseUrl) {
+    try {
+      var u = new URL(baseUrl);
+      var h = u.hostname;
+      if (h.indexOf('deepseek.com') >= 0) return 'https://platform.deepseek.com/';
+      if (h.indexOf('openai.com') >= 0) return 'https://platform.openai.com/';
+      if (h.indexOf('aliyuncs.com') >= 0) return 'https://bailian.console.aliyun.com/';
+      if (h.indexOf('bigmodel.cn') >= 0) return 'https://open.bigmodel.cn/';
+      if (h.indexOf('moonshot.cn') >= 0) return 'https://platform.moonshot.cn/';
+      if (h.indexOf('siliconflow.cn') >= 0) return 'https://cloud.siliconflow.cn/';
+      return u.origin;
+    } catch (e) {
+      return baseUrl;
+    }
+  }
+
+  /* ---------- 骨架结构 ---------- */
+
+  function skeletonHTML() {
+    var presetOpts = Object.keys(PRESETS).map(function (k) {
+      return '<option value="' + k + '">' + esc(PRESETS[k].label) + '</option>';
+    }).join('');
+    return '' +
+      '<div class="wqs-header">' +
+      '  <h2 class="wqs-title">基础设置</h2>' +
+      '  <button type="button" class="wqs-close" data-act="close" aria-label="关闭">×</button>' +
+      '</div>' +
+
+      '<div class="wqs-card">' +
+      '  <div class="wqs-card-title">AI 接口用量与额度</div>' +
+      '  <div class="wqs-current">' +
+      '    <span>Base URL：<span class="wqs-mono" id="wqs-cfg-base">—</span></span>' +
+      '    <span>模型：<span class="wqs-mono" id="wqs-cfg-model">—</span></span>' +
+      '    <span id="wqs-key-badge"></span>' +
+      '  </div>' +
+      '  <div class="wqs-usage-grid">' +
+      '    <div class="wqs-usage-cell"><div class="wqs-usage-num" id="wqs-u-calls">—</div><div class="wqs-usage-label">累计调用次数</div></div>' +
+      '    <div class="wqs-usage-cell"><div class="wqs-usage-num" id="wqs-u-prompt">—</div><div class="wqs-usage-label">累计输入 Token</div></div>' +
+      '    <div class="wqs-usage-cell"><div class="wqs-usage-num" id="wqs-u-completion">—</div><div class="wqs-usage-label">累计输出 Token</div></div>' +
+      '    <div class="wqs-usage-cell"><div class="wqs-usage-num" id="wqs-u-total">—</div><div class="wqs-usage-label">累计总 Token</div></div>' +
+      '  </div>' +
+      '  <div class="wqs-split" id="wqs-split"></div>' +
+      '  <div id="wqs-status-box"></div>' +
+      '  <div class="wqs-btn-row">' +
+      '    <button type="button" class="wqs-btn wqs-btn-secondary" id="wqs-btn-check">立即查询余额 / 测试连接</button>' +
+      '    <a class="wqs-btn wqs-btn-secondary" id="wqs-btn-recharge" target="_blank" rel="noopener noreferrer">去充值 / 打开平台</a>' +
+      '  </div>' +
+      '</div>' +
+
+      '<div class="wqs-card">' +
+      '  <div class="wqs-card-title">导入 / 更换模型 API Key（支持多厂商与中转站）</div>' +
+      '  <div class="wqs-row">' +
+      '    <div class="wqs-field">' +
+      '      <label class="wqs-label" for="wqs-preset">服务商预设</label>' +
+      '      <select class="wqs-select" id="wqs-preset">' + presetOpts + '</select>' +
+      '    </div>' +
+      '  </div>' +
+      '  <div class="wqs-row">' +
+      '    <div class="wqs-field">' +
+      '      <label class="wqs-label" for="wqs-base">接口地址（Base URL）</label>' +
+      '      <input class="wqs-input" id="wqs-base" type="text" placeholder="https://你的中转站地址/v1">' +
+      '      <div class="wqs-hint">支持 DeepSeek、OpenAI 及任何 OpenAI 兼容中转站接口，一般以 /v1 结尾。</div>' +
+      '    </div>' +
+      '  </div>' +
+      '  <div class="wqs-row">' +
+      '    <div class="wqs-field">' +
+      '      <label class="wqs-label" for="wqs-model">模型名称（Model）</label>' +
+      '      <input class="wqs-input" id="wqs-model" type="text" placeholder="如 deepseek-flash / qwen-vl-plus">' +
+      '      <div class="wqs-hint">拍图解题与批改建议选支持图片识别的模型（如 deepseek-flash、qwen-vl-plus、gpt-4o-mini、glm-4v-flash 等）。更换非 DeepSeek 模型后云端解题与批改自动同步使用。</div>' +
+      '    </div>' +
+      '  </div>' +
+      '  <div class="wqs-row">' +
+      '    <div class="wqs-field">' +
+      '      <label class="wqs-label" for="wqs-key">API Key</label>' +
+      '      <div class="wqs-key-row">' +
+      '        <input class="wqs-input" id="wqs-key" type="password" autocomplete="off" placeholder="粘贴新的 API Key（留空则不修改已保存的 Key）">' +
+      '        <button type="button" class="wqs-key-toggle" id="wqs-key-toggle">显示</button>' +
+      '      </div>' +
+      '      <div class="wqs-hint">Key 在浏览器本地用 GitHub 公钥加密后直存仓库 Secrets，加密保存在云端保险库，绝不写入网页源码或题库明文文件，不会明文显示。</div>' +
+      '    </div>' +
+      '  </div>' +
+      '  <details class="wqs-details">' +
+      '    <summary>高级：Gemini 原生 API Key（可选）</summary>' +
+      '    <div class="wqs-field">' +
+      '      <label class="wqs-label" for="wqs-gemini">GEMINI_API_KEY（留空不改）</label>' +
+      '      <input class="wqs-input" id="wqs-gemini" type="password" autocomplete="off" placeholder="可选，粘贴新的 Gemini Key">' +
+      '    </div>' +
+      '  </details>' +
+      '  <div class="wqs-btn-row">' +
+      '    <button type="button" class="wqs-btn wqs-btn-secondary" id="wqs-btn-save">保存配置</button>' +
+      '    <button type="button" class="wqs-btn wqs-btn-primary" id="wqs-btn-save-test">保存并测试新配置</button>' +
+      '  </div>' +
+      '</div>' +
+
+      '<div class="wqs-card">' +
+      '  <div class="wqs-card-title">页面与题库维护</div>' +
+      '  <div class="wqs-btn-row">' +
+      '    <button type="button" class="wqs-btn wqs-btn-secondary" id="wqs-btn-refresh-page">强制刷新到最新版页面</button>' +
+      '    <button type="button" class="wqs-btn wqs-btn-secondary" id="wqs-btn-sync">立即同步题库</button>' +
+      '  </div>' +
+      '  <div class="wqs-version" id="wqs-version"></div>' +
+      '</div>';
+  }
+
+  function $(id) { return rootEl.querySelector('#' + id); }
+
+  function bindStatic() {
+    rootEl.querySelector('[data-act="close"]').addEventListener('click', close);
+    maskEl.addEventListener('click', function (e) { if (e.target === maskEl) close(); });
+
+    $('wqs-preset').addEventListener('change', onPresetChange);
+    $('wqs-key-toggle').addEventListener('click', function () {
+      var input = $('wqs-key');
+      var show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      this.textContent = show ? '隐藏' : '显示';
+    });
+    $('wqs-btn-check').addEventListener('click', function () { checkBalance(this); });
+    $('wqs-btn-recharge').addEventListener('click', function () {
+      this.href = platformUrl(state.baseUrl);
+    });
+    $('wqs-btn-save').addEventListener('click', function () { saveConfig(false, this); });
+    $('wqs-btn-save-test').addEventListener('click', function () { saveConfig(true, this); });
+    $('wqs-btn-refresh-page').addEventListener('click', function () {
+      location.href = location.pathname + '?v=' + Date.now();
+    });
+    $('wqs-btn-sync').addEventListener('click', function () {
+      var b = bridge();
+      if (b && b.refreshBank) b.refreshBank();
+      toast('题库已同步');
+    });
+
+    var meta = document.querySelector('meta[name="wq-version"]');
+    $('wqs-version').textContent = meta ? meta.content : 'v6';
+  }
+
+  function onPresetChange() {
+    var p = PRESETS[$('wqs-preset').value];
+    if (!p) return;
+    if (p.base) $('wqs-base').value = p.base;
+    if (p.model) $('wqs-model').value = p.model;
+  }
+
+  /* ---------- 数据加载 ---------- */
+
+  function loadConfig() {
+    var p = repoPath();
+    var jobs = [
+      apiGet(p + '/actions/variables/LLM_BASE_URL'),
+      apiGet(p + '/actions/variables/LLM_MODEL'),
+      apiGet(p + '/actions/secrets?per_page=100'),
+      apiGet(p + '/contents/data/usage.json?ref=main'),
+      apiGet(p + '/contents/data/ai_status.json?ref=main')
+    ];
+    Promise.all(jobs.map(function (r) { return r.catch(function () { return null; }); }))
+      .then(function (rs) {
+        var baseRes = rs[0], modelRes = rs[1], secRes = rs[2], usageRes = rs[3], statusRes = rs[4];
+
+        if (baseRes && baseRes.ok) baseRes.json().then(function (j) {
+          state.baseUrl = j.value || '';
+          $('wqs-cfg-base').textContent = state.baseUrl || '—';
+          if (state.baseUrl) $('wqs-base').value = state.baseUrl;
+        });
+        else {
+          state.baseUrl = 'https://api.deepseek.com/v1';
+          $('wqs-cfg-base').textContent = state.baseUrl;
+          $('wqs-base').value = state.baseUrl;
+        }
+
+        if (modelRes && modelRes.ok) modelRes.json().then(function (j) {
+          state.model = j.value || '';
+          $('wqs-cfg-model').textContent = state.model || '—';
+          if (state.model) $('wqs-model').value = state.model;
+        });
+        else {
+          state.model = 'deepseek-flash';
+          $('wqs-cfg-model').textContent = state.model;
+          $('wqs-model').value = state.model;
+        }
+
+        if (secRes && secRes.ok) secRes.json().then(function (j) {
+          var secrets = (j && j.secrets) || [];
+          state.hasKey = secrets.some(function (s) {
+            return s.name === 'LLM_API_KEY' || s.name === 'DEEPSEEK_API_KEY';
+          });
+          var badge = $('wqs-key-badge');
+          badge.innerHTML = state.hasKey
+            ? '<span class="wqs-badge wqs-badge-ok">● Key 已配置（加密保管）</span>'
+            : '<span class="wqs-badge wqs-badge-warn">● 未配置 Key</span>';
+        });
+
+        if (usageRes && usageRes.ok) {
+          decodeContents(usageRes).then(renderUsage);
+        } else {
+          $('wqs-split').innerHTML = '暂无解题用量记录（首次自动解题或批改后自动累计）';
+        }
+
+        if (statusRes && statusRes.ok) {
+          decodeContents(statusRes).then(function (st) {
+            state.oldStatus = st;
+            renderStatus(st);
+          });
+        }
+      });
+  }
+
+  function renderUsage(u) {
+    if (!u) {
+      $('wqs-split').innerHTML = '暂无解题用量记录（首次自动解题或批改后自动累计）';
+      return;
+    }
+    $('wqs-u-calls').textContent = fmtNum(u.total_calls);
+    $('wqs-u-prompt').textContent = fmtNum(u.prompt_tokens);
+    $('wqs-u-completion').textContent = fmtNum(u.completion_tokens);
+    $('wqs-u-total').textContent = fmtNum(u.total_tokens);
+
+    var auto = (u.by_source && u.by_source.auto_solve) || {};
+    var grading = (u.by_source && u.by_source.grading) || {};
+    $('wqs-split').innerHTML =
+      '<div>自动解题：<b>' + fmtNum(auto.calls) + '</b> 次 / <b>' + fmtNum(auto.total_tokens) + '</b> Token</div>' +
+      '<div>作业批改：<b>' + fmtNum(grading.calls) + '</b> 次 / <b>' + fmtNum(grading.total_tokens) + '</b> Token</div>' +
+      '<div>最近更新：' + esc(u.updated_at || '—') + '</div>';
+  }
+
+  function renderStatus(st) {
+    var box = $('wqs-status-box');
+    if (!st) return;
+    if (st.ok) {
+      box.className = 'wqs-status-box wqs-status-ok';
+      box.innerHTML =
+        '<div class="wqs-status-balance">' + esc(st.balance_text || '余额查询成功') + '</div>' +
+        '<div>模型可用：' + (st.model_available ? '是' : '否') + (st.model ? '（' + esc(st.model) + '）' : '') + '</div>' +
+        (st.message ? '<div>' + esc(st.message) + '</div>' : '');
+    } else {
+      box.className = 'wqs-status-box wqs-status-err';
+      box.innerHTML = '<div>' + esc(st.message || '余额查询失败') + '</div>';
+    }
+  }
+
+  /* ---------- 余额查询轮询 ---------- */
+
+  function setBtnLoading(btn, text) {
+    if (!btn) return;
+    btn.disabled = true;
+    btn.dataset.orig = btn.textContent;
+    btn.textContent = text;
+  }
+  function restoreBtn(btn) {
+    if (!btn) return;
+    btn.disabled = false;
+    if (btn.dataset.orig) btn.textContent = btn.dataset.orig;
+  }
+
+  function checkBalance(btn) {
+    if (state.busy) return;
+    state.busy = true;
+    setBtnLoading(btn, '云端安全查询中…');
+    var oldChecked = (state.oldStatus && state.oldStatus.checked_at) || '';
+    var p = repoPath();
+
+    client().request(p + '/actions/workflows/ai-settings-check.yml/dispatches', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ref: 'main' })
+    }).then(function (res) {
+      if (res.status === 404) {
+        toast('云端自检脚本尚未就绪', true);
+        restoreBtn(btn);
+        state.busy = false;
+        return null;
+      }
+      var deadline = Date.now() + 100000;
+      function poll() {
+        if (Date.now() > deadline) {
+          toast('查询超时，请稍后再试', true);
+          restoreBtn(btn);
+          state.busy = false;
+          return;
+        }
+        apiGet(p + '/contents/data/ai_status.json?ref=main').then(function (r) {
+          if (!r.ok) { sleep(pollMs()).then(poll); return; }
+          decodeContents(r).then(function (st) {
+            if (st && st.checked_at && st.checked_at !== oldChecked) {
+              state.oldStatus = st;
+              renderStatus(st);
+              restoreBtn(btn);
+              state.busy = false;
+            } else {
+              sleep(pollMs()).then(poll);
+            }
+          });
+        }).catch(function () { sleep(pollMs()).then(poll); });
+      }
+      poll();
+    }).catch(function (err) {
+      toast('查询失败：' + (err && err.message || err), true);
+      restoreBtn(btn);
+      state.busy = false;
+    });
+  }
+
+  /* ---------- 保存配置 ---------- */
+
+  function loadSodiumScript(src) {
+    return new Promise(function (resolve, reject) {
+      var s = document.createElement('script');
+      s.src = src;
+      var timer = setTimeout(function () { reject(new Error('libsodium 加载超时')); }, 15000);
+      s.onload = function () { clearTimeout(timer); resolve(); };
+      s.onerror = function () { clearTimeout(timer); reject(new Error('libsodium 加载失败: ' + src)); };
+      document.head.appendChild(s);
+    });
+  }
+
+  function ensureSodium() {
+    if (global.sodium && global.sodium.ready) return Promise.resolve(global.sodium.ready);
+    // 必须按顺序：先 core（window.libsodium），再 wrappers（window.sodium）；
+    // jsdelivr 失败后回退 unpkg。
+    var pairs = [
+      ['https://cdn.jsdelivr.net/npm/libsodium@0.7.15/dist/modules/libsodium.min.js',
+        'https://cdn.jsdelivr.net/npm/libsodium-wrappers@0.7.15/dist/modules/libsodium-wrappers.min.js'],
+      ['https://unpkg.com/libsodium@0.7.15/dist/modules/libsodium.min.js',
+        'https://unpkg.com/libsodium-wrappers@0.7.15/dist/modules/libsodium-wrappers.min.js']
+    ];
+    var chain = Promise.resolve();
+    pairs.forEach(function (urls) {
+      chain = chain.then(function () {
+        if (global.sodium) return;
+        return urls.reduce(function (p, u) { return p.then(function () { return loadSodiumScript(u); }); }, Promise.resolve())
+          .then(function () {
+            if (global.libsodium && global.libsodium.ready) return global.libsodium.ready;
+          })
+          .then(function () { if (!global.sodium) throw new Error('sodium 全局对象未就绪'); })
+          .catch(function () { /* 尝试下一组 CDN 路径 */ });
+      });
+    });
+    return chain.then(function () {
+      if (!global.sodium) throw new Error('libsodium 加载失败');
+      return global.sodium.ready;
+    });
+  }
+
+  function sealSecret(keyStr, pkRes) {
+    var sodium = global.sodium;
+    var pk = sodium.from_base64(pkRes.key, sodium.base64_variants.ORIGINAL);
+    var enc = sodium.crypto_box_seal(sodium.from_string(keyStr), pk);
+    return sodium.to_base64(enc, sodium.base64_variants.ORIGINAL);
+  }
+
+  function putSecret(name, encValue, keyId) {
+    return client().request(repoPath() + '/actions/secrets/' + name, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ encrypted_value: encValue, key_id: keyId })
+    }).then(function (r) {
+      if (!r.ok && r.status !== 201) throw new Error('Secret ' + name + ' 保存失败 (' + r.status + ')');
+    });
+  }
+
+  function upsertVariable(name, value) {
+    var p = repoPath();
+    var body = JSON.stringify({ name: name, value: value });
+    return client().request(p + '/actions/variables/' + name, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: body
+    }).then(function (r) {
+      if (r.status === 404) {
+        return client().request(p + '/actions/variables', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: body
+        }).then(function (r2) {
+          if (!r2.ok && r2.status !== 201) throw new Error('Variable ' + name + ' 保存失败 (' + r2.status + ')');
+        });
+      }
+      if (!r.ok && r.status !== 201) throw new Error('Variable ' + name + ' 保存失败 (' + r.status + ')');
+    });
+  }
+
+  function saveConfig(withTest, btn) {
+    var base = $('wqs-base').value.trim().replace(/\/+$/, '');
+    var model = $('wqs-model').value.trim();
+    var newKey = $('wqs-key').value.trim();
+    var gemKey = $('wqs-gemini').value.trim();
+
+    if (!/^https?:\/\//.test(base)) {
+      toast('请填写合法的接口地址（http:// 或 https:// 开头）', true);
+      return;
+    }
+    if (!model) { toast('请填写模型名称', true); return; }
+    if (!state.hasKey && !newKey) {
+      toast('请填写 API Key（当前云端尚未配置 Key）', true);
+      return;
+    }
+
+    setBtnLoading(btn, '保存中…');
+    var p = repoPath();
+
+    var chain = Promise.resolve();
+
+    if (newKey) {
+      chain = chain
+        .then(ensureSodium)
+        .then(function () {
+          return client().request(p + '/actions/secrets/public-key', { method: 'GET' });
+        })
+        .then(function (pkRes) { return pkRes.json(); })
+        .then(function (pkJson) {
+          var enc = sealSecret(newKey, pkJson);
+          return putSecret('LLM_API_KEY', enc, pkJson.key_id);
+        })
+        .then(function () {
+          if (!gemKey) return null;
+          return client().request(p + '/actions/secrets/public-key', { method: 'GET' })
+            .then(function (pkRes) { return pkRes.json(); })
+            .then(function (pkJson) {
+              var enc = sealSecret(gemKey, pkJson);
+              return putSecret('GEMINI_API_KEY', enc, pkJson.key_id);
+            });
+        });
+    }
+
+    chain = chain
+      .then(function () { return upsertVariable('LLM_BASE_URL', base); })
+      .then(function () { return upsertVariable('LLM_MODEL', model); })
+      .then(function () {
+        $('wqs-key').value = '';
+        $('wqs-gemini').value = '';
+        toast('AI 配置已安全保存！');
+        return loadConfig();
+      })
+      .then(function () {
+        restoreBtn(btn);
+        if (withTest) checkBalance($('wqs-btn-check'));
+      })
+      .catch(function (err) {
+        restoreBtn(btn);
+        toast('保存失败：' + (err && err.message || err), true);
+      });
+  }
+
+  /* ---------- 开关 ---------- */
+
+  function open() {
+    close();
+    var b = bridge();
+    maskEl = document.createElement('div');
+    maskEl.className = 'wqs-mask';
+    rootEl = document.createElement('div');
+    rootEl.className = 'wqs-panel';
+    rootEl.innerHTML = skeletonHTML();
+    maskEl.appendChild(rootEl);
+    document.body.appendChild(maskEl);
+    bindStatic();
+
+    if (!b || !b.isUnlocked()) {
+      rootEl.innerHTML = '<div class="wqs-locked">请先在主页面用密码 668899 解锁后再使用此功能</div>';
+      return;
+    }
+    loadConfig();
+  }
+
+  function close() {
+    if (rootEl && rootEl.parentNode) rootEl.parentNode.removeChild(rootEl);
+    if (maskEl && maskEl.parentNode) maskEl.parentNode.removeChild(maskEl);
+    rootEl = null;
+    maskEl = null;
+    state.busy = false;
+  }
+
+  global.WQSettings = { open: open, close: close };
+
+})(window);
+
+;
+/* ============================================================
+ * WQGrading AI 作业批改模块（非 module 普通脚本）
+ * 挂载：window.WQGrading = { open, close }
+ * 依赖宿主：window.WQBridge
+ * ============================================================ */
+(function (global) {
+  'use strict';
+
+  var VERDICT = {
+    correct:     { badge: '✓ 正确',  cls: 'correct',     comment: 'wqg-comment-correct' },
+    partial:     { badge: '◐ 部分对', cls: 'partial',     comment: 'wqg-comment-partial' },
+    wrong:      { badge: '✗ 错误',  cls: 'wrong',      comment: 'wqg-comment-wrong' },
+    unanswered:  { badge: '— 未答',  cls: 'unanswered',  comment: 'wqg-comment-unanswered' },
+    uncertain:   { badge: '? 待确认', cls: 'uncertain',  comment: 'wqg-comment-uncertain' }
+  };
+
+  var root = null;
+  var state = {
+    view: 'home',
+    batchId: null,
+    data: null,
+    items: [],
+    selected: {},
+    archived: {},
+    thumbs: [],
+    history: [],
+    pollTimer: null,
+    filter: 'all',
+    uploading: false,
+    archiveBusy: false
+  };
+
+  function bridge() { return global.WQBridge; }
+  function client() { return bridge().getClient(); }
+  function repoPath() {
+    var c = client();
+    return '/repos/' + c.owner + '/' + c.repo;
+  }
+  function toast(msg, isErr) {
+    var b = bridge();
+    if (b && b.toast) b.toast(msg, !!isErr);
+  }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function pollMs() {
+    var b = bridge();
+    return (b && b.testConfig && b.testConfig.gradingPollMs) || 8000;
+  }
+  function archivePollMs() {
+    var b = bridge();
+    return (b && b.testConfig && b.testConfig.archivePollMs) || 5000;
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function apiGet(path, headers) {
+    var cleanHeaders = {};
+    headers = headers || {};
+    Object.keys(headers).forEach(function (k) { if (String(k).toLowerCase() !== 'cache-control') cleanHeaders[k] = headers[k]; });
+    var p = String(path || '');
+    if (p.indexOf('/contents/') !== -1) {
+      p += (p.indexOf('?') !== -1 ? '&' : '?') + '_cb=' + Date.now();
+    }
+    return client().request(p, {
+      method: 'GET',
+      headers: Object.assign({ Accept: 'application/vnd.github+json' }, cleanHeaders)
+    });
+  }
+
+  function decodeContents(res) {
+    return res.json().then(function (j) {
+      if (!j || !j.content) return null;
+      var b64 = String(j.content).replace(/\s+/g, '');
+      var bin = atob(b64);
+      var bytes = Uint8Array.from(bin, function (ch) { return ch.charCodeAt(0); });
+      var text = new TextDecoder('utf-8').decode(bytes);
+      try { return JSON.parse(text); } catch (e) { return null; }
+    });
+  }
+
+  function rich(el, text) {
+    var b = bridge();
+    if (b && b.renderRich) b.renderRich(el, text == null ? '' : text);
+    else el.textContent = text == null ? '' : text;
+  }
+
+  function uuid4() {
+    if (global.crypto && crypto.randomUUID) return crypto.randomUUID();
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
+      var r = Math.random() * 16 | 0;
+      var v = c === 'x' ? r : (r & 0x3 | 0x8);
+      return v.toString(16);
+    });
+  }
+
+  function genBatchId() {
+    var d = new Date();
+    var p = function (n) { return String(n).padStart(2, '0'); };
+    var ts = d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) +
+      p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds());
+    var chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+    var rand = '';
+    for (var i = 0; i < 4; i++) rand += chars[Math.floor(Math.random() * chars.length)];
+    return 'g' + ts + '_' + rand;
+  }
+
+  function blobToBase64(blob) {
+    return blob.arrayBuffer().then(function (ab) {
+      var bytes = new Uint8Array(ab);
+      var CHUNK = 0x8000;
+      var parts = [];
+      for (var i = 0; i < bytes.length; i += CHUNK) {
+        var slice = bytes.subarray(i, i + CHUNK);
+        var bin = '';
+        for (var j = 0; j < slice.length; j++) bin += String.fromCharCode(slice[j]);
+        parts.push(btoa(bin));
+      }
+      return parts.join('');
+    });
+  }
+
+  function mathifyNotes(s) {
+    var text = String(s || '');
+    if (text.indexOf('$') !== -1) return text;
+    var out = [];
+    // 按中文与中文标点切分，仅把含 ^ 或 _ 的非中文片段转成 $...$ 公式
+    var parts = text.split(/([\u3000-\u303f\u4e00-\u9fff\uff00-\uffef\u201c\u201d\u2018\u2019]+)/);
+    for (var i = 0; i < parts.length; i++) {
+      var seg = parts[i];
+      if (seg && (seg.indexOf('^') !== -1 || seg.indexOf('_') !== -1) && /^[0-9a-zA-Z()+\-*/=.,×÷\s\^_]+$/.test(seg)) {
+        var m = seg.trim();
+        if (m) {
+          m = m.replace(/×/g, '\\times ').replace(/÷/g, '\\div ')
+               .replace(/\^([0-9a-zA-Z+-]+)/g, '^{$1}').replace(/_([0-9a-zA-Z+-]+)/g, '_{$1}');
+          out.push('$' + m + '$');
+          continue;
+        }
+      }
+      out.push(seg);
+    }
+    return out.join('');
+  }
+
+  function fillCommentRich(el, txt) {
+    var b = bridge();
+    if (b && b.renderRich) {
+      try { b.renderRich(el, mathifyNotes(txt)); return; } catch (e) {}
+    }
+    el.textContent = txt;
+  }
+
+  function fmtTime(iso) {
+    if (!iso) return '—';
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return String(iso).slice(0, 19).replace('T', ' ');
+    function p(n) { return (n < 10 ? '0' : '') + n; }
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+  function utf8Base64(str) {
+    var bytes = new TextEncoder().encode(str);
+    var CHUNK = 0x8000;
+    var parts = [];
+    for (var i = 0; i < bytes.length; i += CHUNK) {
+      var slice = bytes.subarray(i, i + CHUNK);
+      var bin = '';
+      for (var j = 0; j < slice.length; j++) bin += String.fromCharCode(slice[j]);
+      parts.push(btoa(bin));
+    }
+    return parts.join('');
+  }
+
+  function compressImage(file) {
+    return new Promise(function (resolve) {
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () {
+        var max = 2000, w = img.width, h = img.height;
+        if (Math.max(w, h) > max) {
+          var s = max / Math.max(w, h);
+          w = Math.round(w * s);
+          h = Math.round(h * s);
+        }
+        var c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        c.getContext('2d').drawImage(img, 0, 0, w, h);
+        c.toBlob(function (b) {
+          URL.revokeObjectURL(url);
+          resolve(b || file);
+        }, 'image/jpeg', 0.88);
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); resolve(file); };
+      img.src = url;
+    });
+  }
+
+  /* ---------- 根结构 ---------- */
+
+  function ensureRoot() {
+    if (root) return;
+    root = document.createElement('div');
+    root.className = 'wqg-root';
+    root.innerHTML =
+      '<header class="wqg-topbar">' +
+      '  <button type="button" class="wqg-topbar-btn" data-act="back">← 返回错题库</button>' +
+      '  <h2 class="wqg-topbar-title">AI 作业批改</h2>' +
+      '  <button type="button" class="wqg-topbar-btn" data-act="refresh" title="刷新当前视图">⟳</button>' +
+      '</header>' +
+      '<main class="wqg-body"><div class="wqg-container" id="wqg-container"></div></main>' +
+      '<div class="wqg-actionbar" id="wqg-actionbar" hidden></div>' +
+      '<input type="file" id="wqg-file-camera" accept="image/*" capture="environment" multiple hidden>' +
+      '<input type="file" id="wqg-file-album" accept="image/*" multiple hidden>';
+    document.body.appendChild(root);
+
+    root.querySelector('[data-act="back"]').addEventListener('click', close);
+    root.querySelector('[data-act="refresh"]').addEventListener('click', function () {
+      if (state.view === 'detail') pollOnce();
+      else loadHistory();
+    });
+    root.querySelector('#wqg-file-camera').addEventListener('change', function () { onFiles(this); });
+    root.querySelector('#wqg-file-album').addEventListener('change', function () { onFiles(this); });
+  }
+
+  function onFiles(input) {
+    var files = Array.prototype.slice.call(input.files || []);
+    if (!files.length) return;
+    Promise.all(files.map(compressImage)).then(function (blobs) {
+      blobs.forEach(function (b) {
+        if (state.thumbs.length >= 12) return;
+        state.thumbs.push({ blob: b, url: URL.createObjectURL(b) });
+      });
+      renderThumbs();
+    });
+    input.value = '';
+  }
+
+  function $(id) { return root.querySelector('#' + id); }
+
+  /* ---------- 视图 1：首页 ---------- */
+
+  function renderHome() {
+    var c = $('wqg-container');
+    c.innerHTML =
+      '<div class="wqg-card">' +
+      '  <div class="wqg-card-title">拍照批改整页作业</div>' +
+      '  <p class="wqg-card-desc">一张照片可包含多道题，也可一次上传多页作业。AI 先做相似题方法检索与独立双解核对，再对照你的手写原图逐步判分，最后做防误判二审。</p>' +
+      '  <div class="wqg-btn-row">' +
+      '    <button type="button" class="wqg-btn wqg-btn-secondary" data-act="camera">拍照上传</button>' +
+      '    <button type="button" class="wqg-btn wqg-btn-secondary" data-act="album">相册多选</button>' +
+      '  </div>' +
+      '  <div class="wqg-thumbs" id="wqg-thumbs"></div>' +
+      '  <button type="button" class="wqg-btn wqg-btn-primary wqg-btn-block" id="wqg-start" data-act="start">开始整页 AI 批改</button>' +
+      '</div>' +
+      '<div class="wqg-card">' +
+      '  <div class="wqg-card-title">历史批改记录</div>' +
+      '  <div id="wqg-history"><div class="wqg-empty">加载中…</div></div>' +
+      '</div>';
+
+    c.querySelector('[data-act="camera"]').addEventListener('click', function () { $('wqg-file-camera').click(); });
+    c.querySelector('[data-act="album"]').addEventListener('click', function () { $('wqg-file-album').click(); });
+    c.querySelector('[data-act="start"]').addEventListener('click', startGrading);
+
+    renderThumbs();
+    loadHistory();
+  }
+
+  function renderThumbs() {
+    var grid = $('wqg-thumbs');
+    if (!grid) return;
+    grid.innerHTML = '';
+    state.thumbs.forEach(function (t, i) {
+      var cell = document.createElement('div');
+      cell.className = 'wqg-thumb';
+      var img = document.createElement('img');
+      img.src = t.url;
+      var idx = document.createElement('span');
+      idx.className = 'wqg-thumb-index';
+      idx.textContent = '第 ' + (i + 1) + ' 页';
+      var del = document.createElement('button');
+      del.className = 'wqg-thumb-del';
+      del.textContent = '×';
+      del.addEventListener('click', function () {
+        URL.revokeObjectURL(t.url);
+        state.thumbs.splice(i, 1);
+        renderThumbs();
+      });
+      cell.appendChild(img);
+      cell.appendChild(idx);
+      cell.appendChild(del);
+      grid.appendChild(cell);
+    });
+    if (state.thumbs.length < 12) {
+      var add = document.createElement('button');
+      add.type = 'button';
+      add.className = 'wqg-thumb-add';
+      add.textContent = '继续添加';
+      add.addEventListener('click', function () { $('wqg-file-album').click(); });
+      grid.appendChild(add);
+    }
+  }
+
+  function statusChip(status) {
+    if (status === 'done') return '<span class="wqg-chip wqg-chip-done">已完成</span>';
+    if (status === 'failed') return '<span class="wqg-chip wqg-chip-failed">失败</span>';
+    return '<span class="wqg-chip wqg-chip-doing">批改中</span>';
+  }
+
+  function renderHistory() {
+    var box = $('wqg-history');
+    if (!box) return;
+    if (!state.history.length) {
+      box.innerHTML = '<div class="wqg-empty">暂无批改记录</div>';
+      return;
+    }
+    box.innerHTML = '';
+    state.history.forEach(function (row) {
+      var item = document.createElement('div');
+      item.className = 'wqg-history-item';
+      var s = row.summary || {};
+      var scoreText = row.status === 'done' && row.total_score != null
+        ? '得分 ' + row.total_score + ' / ' + (row.full_score || '—') : '';
+      item.innerHTML =
+        '<div class="wqg-history-head">' +
+        '  <span class="wqg-history-time">' + esc(fmtTime(row.finished_at || row.created_at)) + '</span>' +
+        '  ' + statusChip(row.status) +
+        '  <span class="wqg-score-text">' + esc(scoreText) + '</span>' +
+        '</div>' +
+        '<div class="wqg-history-meta">共 ' + (s.total || row.items && row.items.length || 0) + ' 题 · ' +
+        '答对 ' + (s.correct || 0) + ' · 部分对 ' + (s.partial || 0) +
+        ' · 答错 ' + (s.wrong || 0) + ' · 未作答/待确认 ' + ((s.unanswered || 0) + (s.uncertain || 0)) + '</div>';
+      item.addEventListener('click', function () { openBatch(row.batch_id || row.id); });
+      box.appendChild(item);
+    });
+  }
+
+  function loadHistory() {
+    var box = $('wqg-history');
+    apiGet(repoPath() + '/contents/grading_batches?ref=main').then(function (res) {
+      if (!res.ok) { box.innerHTML = '<div class="wqg-empty">暂无批改记录</div>'; return; }
+      return res.json().then(function (arr) {
+        var list = arr.filter(function (f) { return /\.json$/.test(f.name); });
+        list.sort(function (a, b) { return b.name.localeCompare(a.name); });
+        list = list.slice(0, 12);
+        var jobs = list.map(function (f) {
+          return apiGet(repoPath() + '/contents/grading_batches/' + encodeURIComponent(f.name) + '?ref=main')
+            .then(decodeContents).catch(function () { return null; });
+        });
+        Promise.all(jobs).then(function (rows) {
+          state.history = rows.filter(Boolean);
+          renderHistory();
+        });
+      });
+    }).catch(function () { box.innerHTML = '<div class="wqg-empty">暂无批改记录</div>'; });
+  }
+
+  /* ---------- 上传触发 ---------- */
+
+  function startGrading() {
+    if (state.uploading) return;
+    if (!state.thumbs.length) { toast('请先选择作业照片', true); return; }
+    var batchId = genBatchId();
+    state.batchId = batchId;
+    state.uploading = true;
+    var btn = $('wqg-start');
+    var p = repoPath();
+
+    var chain = Promise.resolve();
+    state.thumbs.forEach(function (t, i) {
+      chain = chain.then(function () {
+        btn.textContent = '正在上传第 ' + (i + 1) + ' / ' + state.thumbs.length + ' 张…';
+        return blobToBase64(t.blob).then(function (b64) {
+          var fname = String(i + 1).padStart(2, '0') + '.jpg';
+          return client().request(p + '/contents/grading_images/' + batchId + '/' + fname, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ message: 'chore: upload homework for grading', content: b64 })
+          });
+        }).then(function (r) {
+          if (!r.ok && r.status !== 201) throw new Error('图片上传失败 (' + r.status + ')');
+        });
+      });
+    });
+
+    chain.then(function () {
+      return client().request(p + '/actions/workflows/grade-homework.yml/dispatches', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ref: 'main', inputs: { batch_id: batchId } })
+      });
+    }).then(function (r) {
+      if (r.status === 404 || r.status === 422) throw new Error('云端批改工作流未就绪');
+      state.uploading = false;
+      state.view = 'detail';
+      renderDetailShell();
+      startPolling();
+    }).catch(function (err) {
+      state.uploading = false;
+      btn.textContent = '开始整页 AI 批改';
+      toast(err.message || '上传失败', true);
+    });
+  }
+
+  /* ---------- 视图 2：进度 / 成绩单 ---------- */
+
+  function openBatch(batchId) {
+    state.batchId = batchId;
+    state.view = 'detail';
+    renderDetailShell();
+    startPolling();
+  }
+
+  function renderDetailShell() {
+    var c = $('wqg-container');
+    c.innerHTML = '<div class="wqg-empty">正在等待云端批改结果…</div>';
+    $('wqg-actionbar').hidden = true;
+  }
+
+  function startPolling() {
+    stopPolling();
+    pollOnce();
+    state.pollTimer = setInterval(pollOnce, pollMs());
+  }
+  function stopPolling() {
+    if (state.pollTimer) { clearInterval(state.pollTimer); state.pollTimer = null; }
+  }
+
+  function pollOnce() {
+    apiGet(repoPath() + '/contents/grading_batches/' + encodeURIComponent(state.batchId) + '.json?ref=main')
+      .then(function (res) {
+      if (!res.ok) return;
+      decodeContents(res).then(function (data) {
+        if (!data) return;
+        state.data = data;
+        if (data.status === 'done') {
+          stopPolling();
+          state.items = data.items || [];
+          initSelection();
+          renderDetail();
+          toast('批改完成');
+        } else if (data.status === 'failed') {
+          stopPolling();
+          renderFailed(data);
+        }
+      }).catch(function (e) { if (window.console) console.warn('grading poll decode err', e); });
+    }).catch(function (e) { if (window.console) console.warn('grading poll err', e); });
+  }
+
+  function initSelection() {
+    state.selected = {};
+    state.archived = {};
+    state.items.forEach(function (it, i) {
+      state.archived[i] = !!it.archived;
+      state.selected[i] = !it.archived && (it.verdict === 'wrong' || it.verdict === 'partial');
+    });
+  }
+
+  function renderFailed(data) {
+    var c = $('wqg-container');
+    c.innerHTML =
+      '<div class="wqg-failed-box">' +
+      '<div style="font-size:16px;font-weight:700;margin-bottom:6px;">批改失败</div>' +
+      '<div>' + esc((data && data.error) || '云端批改过程中出现异常，请返回重新上传。') + '</div>' +
+      '<div class="wqg-btn-row" style="justify-content:center;margin-top:14px;">' +
+      '  <button type="button" class="wqg-btn wqg-btn-secondary" data-act="retry">返回重新上传</button>' +
+      '</div></div>';
+    c.querySelector('[data-act="retry"]').addEventListener('click', function () {
+      state.view = 'home';
+      renderHome();
+    });
+  }
+
+  function filteredItems() {
+    return state.items.filter(function (it, i) {
+      if (state.filter === 'wp') return it.verdict === 'wrong' || it.verdict === 'partial';
+      if (state.filter === 'uncertain') return it.verdict === 'uncertain';
+      return true;
+    });
+  }
+
+  function renderDetail() {
+    var c = $('wqg-container');
+    var d = state.data || {};
+    var s = d.summary || {};
+    var total = state.items.length;
+    var score = (d.summary && d.summary.total_score != null) ? d.summary.total_score : (d.total_score != null ? d.total_score : 0);
+    var full = (d.summary && d.summary.full_score != null) ? d.summary.full_score : (d.full_score != null ? d.full_score : 100);
+    var pct = full > 0 ? Math.round(score / full * 100) : 0;
+
+    c.innerHTML =
+      '<div class="wqg-card wqg-overview">' +
+      '  <div class="wqg-overview-time">' + esc(fmtTime(d.finished_at || d.created_at)) +
+      (d.model ? ' · 模型 ' + esc(d.model) : '') + '</div>' +
+      '  <div class="wqg-score-row">' +
+      '    <span class="wqg-score">' + score + '</span>' +
+      '    <span class="wqg-score-full">/ ' + full + ' 分 · 共 ' + total + ' 题</span>' +
+      '  </div>' +
+      '  <div class="wqg-progress"><i style="width:' + pct + '%"></i></div>' +
+      '  <div class="wqg-capsules">' +
+      '    <span class="wqg-capsule">全对 <b>' + (s.correct || 0) + '</b></span>' +
+      '    <span class="wqg-capsule">部分对 <b>' + (s.partial || 0) + '</b></span>' +
+      '    <span class="wqg-capsule">答错 <b>' + (s.wrong || 0) + '</b></span>' +
+      '    <span class="wqg-capsule">未作答 <b>' + (s.unanswered || 0) + '</b></span>' +
+      '    <span class="wqg-capsule">待确认 <b>' + (s.uncertain || 0) + '</b></span>' +
+      '  </div>' +
+      '</div>' +
+      '<div class="wqg-filters">' +
+      '  <button type="button" class="wqg-filter' + (state.filter === 'all' ? ' active' : '') + '" data-f="all">全部</button>' +
+      '  <button type="button" class="wqg-filter' + (state.filter === 'wp' ? ' active' : '') + '" data-f="wp">只看错题与部分对</button>' +
+      '  <button type="button" class="wqg-filter' + (state.filter === 'uncertain' ? ' active' : '') + '" data-f="uncertain">待确认</button>' +
+      '</div>' +
+      '<div id="wqg-items"></div>';
+
+    c.querySelectorAll('.wqg-filter').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        state.filter = btn.dataset.f;
+        renderDetail();
+      });
+    });
+
+    var box = $('wqg-items');
+    filteredItems().forEach(function (it) {
+      box.appendChild(buildItemCard(it, state.items.indexOf(it)));
+    });
+
+    renderActionbar();
+  }
+
+  function buildItemCard(it, idx) {
+    var v = VERDICT[it.verdict] || VERDICT.unanswered;
+    var card = document.createElement('div');
+    card.className = 'wqg-item v-' + v.cls;
+
+    var head = document.createElement('div');
+    head.className = 'wqg-item-head';
+    head.innerHTML =
+      '<span class="wqg-item-no">第 ' + esc(it.no != null ? it.no : (idx + 1)) + ' 题</span>' +
+      (it.subject ? '<span class="wqg-subject">' + esc(it.subject) + '</span>' : '') +
+      (it.chapter ? '<span class="wqg-chapter">' + esc(it.chapter) + '</span>' : '');
+
+    var right = document.createElement('div');
+    right.className = 'wqg-item-head-right';
+
+    var archived = !!state.archived[idx];
+    var label = document.createElement('label');
+    label.className = 'wqg-check' + (archived ? ' disabled' : '');
+    var cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.checked = !!state.selected[idx];
+    cb.disabled = archived;
+    cb.addEventListener('change', function () {
+      state.selected[idx] = cb.checked;
+      renderActionbar();
+    });
+    label.appendChild(cb);
+    label.appendChild(document.createTextNode(archived ? '已入库' : '收入错题库'));
+    right.appendChild(label);
+
+    var badge = document.createElement('span');
+    badge.className = 'wqg-badge wqg-badge-' + v.cls;
+    badge.textContent = v.badge;
+    right.appendChild(badge);
+
+    if (it.score != null) {
+      var sc = document.createElement('span');
+      sc.className = 'wqg-score-text';
+      sc.textContent = it.score + ' / ' + (it.full_score || '—') + ' 分';
+      right.appendChild(sc);
+    }
+    head.appendChild(right);
+    card.appendChild(head);
+
+    var body = document.createElement('div');
+    body.className = 'wqg-item-body';
+
+    var main = document.createElement('div');
+    main.className = 'wqg-item-main';
+
+    var imgPath = (state.data && state.data.image_paths || [])[(it.page || 1) - 1];
+    var thumb = null;
+    if (imgPath) {
+      thumb = document.createElement('div');
+      thumb.className = 'wqg-item-thumb';
+      var img = document.createElement('img');
+      thumb.appendChild(img);
+      if (bridge().getImageUrl) {
+        bridge().getImageUrl(imgPath).then(function (url) { img.src = url; }).catch(function () { thumb.style.display = 'none'; });
+      }
+      thumb.addEventListener('click', function () {
+        if (img.src) openLightbox(img.src);
+      });
+    }
+
+    // 题目
+    var qLabel = document.createElement('div');
+    qLabel.className = 'wqg-block-label';
+    qLabel.textContent = '题目';
+    main.appendChild(qLabel);
+    var qRich = document.createElement('div');
+    qRich.className = 'wqg-rich';
+    rich(qRich, it.question_md);
+    main.appendChild(qRich);
+
+    if (it.options && it.options.length) {
+      var ol = document.createElement('ul');
+      ol.className = 'wqg-options';
+      it.options.forEach(function (opt, oi) {
+        var li = document.createElement('li');
+        var letter = String.fromCharCode(65 + oi);
+        rich(li, letter + '. ' + opt);
+        ol.appendChild(li);
+      });
+      main.appendChild(ol);
+    }
+
+    // 你的作答
+    var aLabel = document.createElement('div');
+    aLabel.className = 'wqg-block-label';
+    aLabel.textContent = '你的作答';
+    main.appendChild(aLabel);
+    var stu = document.createElement('div');
+    stu.className = 'wqg-student';
+    rich(stu, it.student_work_md || '（未作答）');
+    main.appendChild(stu);
+    if (it.legible_note) {
+      var leg = document.createElement('div');
+      leg.className = 'wqg-legible';
+      leg.textContent = it.legible_note;
+      main.appendChild(leg);
+    }
+
+    // 点评
+    var cLabel = document.createElement('div');
+    cLabel.className = 'wqg-block-label';
+    cLabel.textContent = '点评';
+    main.appendChild(cLabel);
+    var comment = document.createElement('div');
+    comment.className = 'wqg-comment ' + v.comment;
+    fillCommentRich(comment, it.lost_points ? it.lost_points : '作答正确，思路清晰。');
+    if (it.error_step) {
+      var step = document.createElement('div');
+      step.className = 'wqg-step';
+      fillCommentRich(step, '出错步骤：' + it.error_step);
+      comment.appendChild(step);
+    }
+    main.appendChild(comment);
+
+    // 参考答案
+    var ansLabel = document.createElement('div');
+    ansLabel.className = 'wqg-block-label';
+    ansLabel.textContent = '考场作答参考';
+    main.appendChild(ansLabel);
+    var ans = document.createElement('div');
+    ans.className = 'wqg-answer';
+    rich(ans, it.answer_md);
+    main.appendChild(ans);
+
+    var details = document.createElement('details');
+    details.className = 'wqg-details';
+    details.innerHTML = '<summary>思路解析与核验依据</summary>';
+    var sol = document.createElement('div');
+    sol.className = 'wqg-rich';
+    rich(sol, it.solution_md || it.answer_md || '');
+    details.appendChild(sol);
+    if (it.verify_evidence) {
+      var ver = document.createElement('div');
+      ver.className = 'wqg-verify';
+      ver.textContent = '核验依据：' + it.verify_evidence;
+      details.appendChild(ver);
+    }
+    main.appendChild(details);
+
+    body.appendChild(main);
+    if (thumb) body.appendChild(thumb);
+    card.appendChild(body);
+    return card;
+  }
+
+  function renderActionbar() {
+    var bar = $('wqg-actionbar');
+    if (!bar) return;
+    var checked = state.items.filter(function (it, i) { return state.selected[i]; }).length;
+    bar.hidden = false;
+    bar.innerHTML =
+      '<div class="wqg-actionbar-inner">' +
+      '  <span class="wqg-action-info">已选 <b>' + checked + '</b> 道错题</span>' +
+      '  <span class="wqg-action-links">' +
+      '    <button type="button" class="wqg-action-link" data-act="select-wrong">全选错题</button>' +
+      '    <button type="button" class="wqg-action-link" data-act="clear">清空选择</button>' +
+      '  </span>' +
+      '  <button type="button" class="wqg-btn wqg-btn-primary" id="wqg-archive-btn" data-act="archive"' + (checked === 0 ? ' disabled' : '') + '>将勾选错题收入错题库</button>' +
+      '</div>';
+    bar.querySelector('[data-act="select-wrong"]').addEventListener('click', function () {
+      state.items.forEach(function (it, i) {
+        if (!state.archived[i]) state.selected[i] = (it.verdict === 'wrong' || it.verdict === 'partial');
+      });
+      renderDetail();
+    });
+    bar.querySelector('[data-act="clear"]').addEventListener('click', function () {
+      state.items.forEach(function (it, i) { state.selected[i] = false; });
+      renderDetail();
+    });
+    bar.querySelector('[data-act="archive"]').addEventListener('click', archiveSelected);
+  }
+
+  /* ---------- 归档 ---------- */
+
+  function fetchImageBase64(path) {
+    if (!path) return Promise.resolve('');
+    return apiGet(repoPath() + '/contents/' + encodeURI(path) + '?ref=main').then(function (res) {
+      return res.json();
+    }).then(function (j) {
+      if (j.content) return String(j.content).replace(/\s+/g, '');
+      return client().request(repoPath() + '/git/blobs/' + j.sha, { method: 'GET' })
+        .then(function (r) { return r.json(); })
+        .then(function (b) { return (b.content || '').replace(/\s+/g, ''); });
+    });
+  }
+
+  function waitQuestion(newId) {
+    var deadline = Date.now() + 120000;
+    function attempt() {
+      if (Date.now() > deadline) return Promise.resolve();
+      return apiGet(repoPath() + '/contents/questions/' + newId + '.json?ref=main').then(function (r) {
+        if (r.ok) return;
+        return sleep(archivePollMs()).then(attempt);
+      }).catch(function () { return sleep(archivePollMs()).then(attempt); });
+    }
+    return attempt();
+  }
+
+  function archiveSelected() {
+    if (state.archiveBusy) return;
+    var targets = state.items.map(function (it, i) { return { it: it, i: i }; })
+      .filter(function (x) { return state.selected[x.i] && !state.archived[x.i]; });
+    if (!targets.length) { toast('请先勾选要收入错题库的错题', true); return; }
+
+    state.archiveBusy = true;
+    var btn = $('wqg-archive-btn');
+    btn.disabled = true;
+    btn.textContent = '归档中…';
+    var p = repoPath();
+    var newIds = [];
+
+    var chain = Promise.resolve();
+    targets.forEach(function (x) {
+      chain = chain.then(function () {
+        var newId = uuid4();
+        var imgPath = (state.data && state.data.image_paths || [])[(x.it.page || 1) - 1];
+        return fetchImageBase64(imgPath).then(function (b64) {
+          return client().request(p + '/contents/images/' + newId + '/0.jpg', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ message: 'chore: graded mistake image', content: b64 })
+          });
+        }).then(function (r) {
+          if (!r.ok && r.status !== 201) throw new Error('错题图片保存失败 (' + r.status + ')');
+        }).then(function () {
+          var preset = {
+            question_md: x.it.question_md || '',
+            options: x.it.options || [],
+            answer_md: x.it.answer_md || '',
+            solution_md: x.it.solution_md || x.it.answer_md || '',
+            subject: x.it.subject || '',
+            chapter: x.it.chapter || '',
+            tags: [],
+            difficulty: '中等',
+            error_reason: [x.it.lost_points, x.it.error_step].filter(Boolean).join('；').slice(0, 180),
+            needs_review: false,
+            review_note: ''
+          };
+          var entry = {
+            id: newId,
+            image_paths: ['images/' + newId + '/0.jpg'],
+            note: '作业批改归档（批次 ' + state.batchId + '）',
+            preset: preset
+          };
+          var entryB64 = utf8Base64(JSON.stringify(entry));
+          return client().request(p + '/contents/inbox/' + newId + '.json', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ message: 'chore: preset graded mistake', content: entryB64 })
+          });
+        }).then(function (r) {
+          if (!r.ok && r.status !== 201) throw new Error('错题条目保存失败 (' + r.status + ')');
+          newIds.push(newId);
+          state.archived[x.i] = true;
+        });
+      });
+    });
+
+    chain.then(function () {
+      return client().request(p + '/actions/workflows/auto-solve.yml/dispatches', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ref: 'main' })
+      });
+    }).then(function () {
+      return waitQuestion(newIds[0]);
+    }).then(function () {
+      var b = bridge();
+      if (b && b.refreshBank) b.refreshBank();
+      toast('已将 ' + targets.length + ' 道错题收入错题库！');
+      state.archiveBusy = false;
+      renderDetail();
+    }).catch(function (err) {
+      state.archiveBusy = false;
+      btn.disabled = false;
+      btn.textContent = '将勾选错题收入错题库';
+      toast('归档失败：' + (err && err.message || err), true);
+    });
+  }
+
+  /* ---------- Lightbox ---------- */
+
+  function openLightbox(url) {
+    var lb = document.createElement('div');
+    lb.className = 'wqg-lightbox';
+    var img = document.createElement('img');
+    img.src = url;
+    lb.appendChild(img);
+    lb.addEventListener('click', function () {
+      if (lb.parentNode) lb.parentNode.removeChild(lb);
+    });
+    document.body.appendChild(lb);
+  }
+
+  /* ---------- 开关 ---------- */
+
+  function open(batchId) {
+    close();
+    var b = bridge();
+    ensureRoot();
+    if (!b || !b.isUnlocked()) {
+      $('wqg-container').innerHTML = '<div class="wqg-empty">请先在主页面用密码 668899 解锁后再使用此功能</div>';
+      return;
+    }
+    if (batchId) {
+      openBatch(batchId);
+    } else {
+      state.view = 'home';
+      renderHome();
+    }
+  }
+
+  function close() {
+    stopPolling();
+    if (root && root.parentNode) root.parentNode.removeChild(root);
+    root = null;
+    state.view = 'home';
+    state.data = null;
+    state.items = [];
+    state.selected = {};
+    state.archived = {};
+    state.history = [];
+    state.uploading = false;
+    state.archiveBusy = false;
+    state.thumbs.forEach(function (t) { URL.revokeObjectURL(t.url); });
+    state.thumbs = [];
+  }
+
+  global.WQGrading = { open: open, close: close };
+
+})(window);
+
 </script>
 </body>
 </html>

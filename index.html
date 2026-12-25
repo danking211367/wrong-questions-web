@@ -3054,19 +3054,19 @@ details.help summary{cursor:pointer;font-weight:600;color:#334155}
           for (let j = 0; j < plan.subs.length; j++) {
             const sp = plan.subs[j];
             const spaceH = sp.spaceMm > 0 ? 2.5 + sp.spaceMm : 1.5;
-            const needH = sp.part.hmm + spaceH + 7;
+            const needH = sp.part.hmm + spaceH + 9;
             if (pPlacedOnPage && py + needH > yMax) {
               pracDoc.addPage(); pCurPage++; py = pFreshY; pPlacedOnPage = false;
             }
             pracDoc.addImage(sp.part.url, 'PNG', L, py, CW, sp.part.hmm);
             py += sp.part.hmm;
-            const wsBottom = Math.min(yMax - 1, py + spaceH);
+            // 纯空白作答区：不画虚线分隔，具体写到什么位置由使用者自己决定
+            const wsBottom = Math.min(yMax - 2, py + spaceH);
             if (j === plan.subs.length - 1) drawPageRef(pracDoc, ansPageArr[i], wsBottom);
-            drawDottedLine(pracDoc, wsBottom, false);
-            py = wsBottom + (sp.spaceMm > 0 ? 6.5 : 4);
+            py = wsBottom + (sp.spaceMm > 0 ? 9 : 5);
             pPlacedOnPage = true;
           }
-          py += 3;
+          py += 4;
           continue;
         }
 
@@ -3093,8 +3093,7 @@ details.help summary{cursor:pointer;font-weight:600;color:#334155}
         pracDoc.addImage(qUrlCache[i], 'PNG', L + (CW - dw) / 2, py, dw, dh);
         const wsBottom = py + dh + (effSpace > 0 ? 2.5 + effSpace : 1.5);
         drawPageRef(pracDoc, ansPageArr[i], wsBottom);
-        drawDottedLine(pracDoc, wsBottom, false);
-        py = wsBottom + 9.5;
+        py = wsBottom + 11;
         pPlacedOnPage = true;
       }
 

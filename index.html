@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="wq-version" content="v8.2-smart-balance">
+<meta name="wq-version" content="v8.3-real-balance">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f4f6fb">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -6196,6 +6196,7 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
 
       '<div class="wqs-card">' +
       '  <div class="wqs-card-title">AI 接口用量与额度</div>' +
+      '  <div class="wqs-hint">上方 4 格统计的是错题库解析历史累计消耗的 Token；下方状态框展示的是实时查询到的账户剩余余额（仅平台开放余额接口时返回具体金额）。</div>' +
       '  <div class="wqs-current">' +
       '    <span>Base URL：<span class="wqs-mono" id="wqs-cfg-base">—</span></span>' +
       '    <span>模型：<span class="wqs-mono" id="wqs-cfg-model">—</span></span>' +
@@ -6480,16 +6481,18 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
     var box = $('wqs-status-box');
     if (!box || !st) return;
     var target = (st.base_url || '') + ' · ' + (st.model || '');
-    var isQuota = !st.ok && (
-      (st.balance_text && st.balance_text.indexOf('额度已用完') >= 0) ||
-      (st.message && (st.message.indexOf('额度已用完') >= 0 || st.message.indexOf('欠费') >= 0 || st.message.indexOf('余额不足') >= 0))
-    );
+    var quotaMsg = !!(st.balance_text && (st.balance_text.indexOf('额度已用完') >= 0 || st.balance_text.indexOf('欠费') >= 0 || st.balance_text.indexOf('余额不足') >= 0)) ||
+      !!(st.message && (st.message.indexOf('额度已用完') >= 0 || st.message.indexOf('欠费') >= 0 || st.message.indexOf('余额不足') >= 0));
+    var authFail = !!(st.message && /401|认证失败|Key 无效|未授权/i.test(st.message));
     var big = '';
     var cls = st.ok ? 'wqs-status-ok' : 'wqs-status-err';
-    if (isQuota) {
-      big = '⚠ Key 额度已用完 / 账户欠费';
+    if (quotaMsg) {
+      big = '⚠ 当前 API Key 额度已用完（请充值或更换 Key）';
+      cls = 'wqs-status-err';
+    } else if (st.balance_text) {
+      big = st.balance_text;
     } else if (st.ok) {
-      big = st.balance_text || '接口实时连通正常 · 模型可用';
+      big = '模型可用 · 该平台未开放 API 余额查询接口';
     } else {
       big = st.balance_text || '查询未通过（详见下方原因）';
     }
@@ -6503,15 +6506,25 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
     }
     if (st.probe_tokens && st.probe_tokens.total != null) {
       var pt = st.probe_tokens;
-      lines.push('<div>本次实测消耗 Token：<b>' + fmtNum(pt.total) + '</b>' +
-        (pt.prompt != null && pt.completion != null ? '（输入 ' + fmtNum(pt.prompt) + ' + 输出 ' + fmtNum(pt.completion) + '）' : '') + '</div>');
+      var partIn = pt.prompt != null ? fmtNum(pt.prompt) : '—';
+      var partOut = pt.completion != null ? fmtNum(pt.completion) : '—';
+      lines.push('<div>本次测试探针消耗（非账户余额）：输入 ' + partIn + ' + 输出 ' + partOut + ' = ' + fmtNum(pt.total) + ' Token</div>');
       var led = ledgerRecord(st);
       if (led) {
         lines.push('<div>本机累计实测探针消耗（当前平台）：' + fmtNum(led.tokens) + ' Token / ' + led.calls + ' 次</div>');
       }
     }
+    if (st.ratelimit_tokens_text) {
+      lines.push('<div>' + esc(st.ratelimit_tokens_text) + '</div>');
+    }
     if (st.message) {
       lines.push('<div>' + esc(st.message) + '</div>');
+    }
+    if (authFail) {
+      var keyInput = $('wqs-key');
+      if (!keyInput || !keyInput.value.trim()) {
+        lines.push('<div>当前云端保存的 Key 在该接口平台认证失败（401），可能 Key 与平台不匹配，请在下方粘贴该平台的 API Key 后点击「立即查询」。</div>');
+      }
     }
     lines.push('<div class="wqs-status-meta">查询时间：' + esc(fmtTimeWithSec(st.checked_at)) +
       (sourceLabel ? ' · ' + esc(sourceLabel) : '') + '</div>');
@@ -6558,28 +6571,171 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
     var rootBase = base.replace(/\/v\d+$/, '');
     var isDs = hostOf(base).indexOf('deepseek.com') >= 0;
     var hdrs = { 'Authorization': 'Bearer ' + apiKey, 'Accept': 'application/json' };
-    var t0 = Date.now();
     var st = {
       checked_at: new Date().toISOString(),
       ok: false, provider: isDs ? 'deepseek' : 'openai-compatible',
       base_url: base, model: modelIn,
-      balance_text: '', is_available: null, model_available: null, message: ''
+      balance_text: '', ratelimit_tokens_text: '',
+      is_available: null, model_available: null, message: ''
     };
 
-    function getJson(u) {
-      return fetchWithTimeout(u, { method: 'GET', headers: hdrs }, 15000).then(function (r) {
+    function num(v) { return (v == null || typeof v === 'object' || Array.isArray(v)) ? null : Number(v); }
+    function pickNum(o, keys) {
+      if (!o || typeof o !== 'object') return null;
+      for (var i = 0; i < keys.length; i++) { var n = num(o[keys[i]]); if (n != null && isFinite(n)) return n; }
+      return null;
+    }
+    function symFor(cur) {
+      cur = String(cur || '').toUpperCase();
+      if (cur === 'USD') return '$';
+      if (cur === 'CNY') return '¥';
+      return cur ? cur + ' ' : '';
+    }
+
+    function captureRatelimit(r) {
+      try {
+        var rem = r.headers.get('x-ratelimit-remaining-tokens');
+        var lim = r.headers.get('x-ratelimit-limit-tokens');
+        if (rem != null && rem !== '') {
+          st.ratelimit_tokens_text = '当前平台速率窗口剩余 Token 配额：' + rem + ' Token' +
+            (lim != null && lim !== '' ? '（每分钟限速额度 ' + lim + ' TPM，非账户充值余额）' : '（每分钟限速额度 TPM，非账户充值余额）');
+        }
+      } catch (e) {}
+    }
+
+    function getJson(u, timeoutMs) {
+      return fetchWithTimeout(u, { method: 'GET', headers: hdrs }, timeoutMs || 10000).then(function (r) {
+        captureRatelimit(r);
         return r.text().then(function (txt) {
+          var t = String(txt || '').trim();
+          if (t.charAt(0) === '<') { var he = new Error('响应为网页（HTML），非 JSON'); he.status = r.status; he.html = true; throw he; }
           var j = null;
-          try { j = JSON.parse(txt); } catch (e) { j = null; }
+          try { j = JSON.parse(t); } catch (e) { j = null; }
           if (r.status >= 400) {
             var err = new Error('HTTP ' + r.status);
             err.status = r.status;
-            err.body = j || txt;
+            err.body = j || t;
             throw err;
           }
           return j;
         });
       });
+    }
+
+    function deepFindBalance(j) {
+      var keys = ['total_available', 'available_balance', 'remaining_balance', 'remain_balance', 'balance'];
+      var pools = [j];
+      if (j && j.data && typeof j.data === 'object') pools.push(j.data);
+      for (var p = 0; p < pools.length; p++) {
+        var o = pools[p];
+        for (var i = 0; i < keys.length; i++) {
+          var n = num(o[keys[i]]);
+          if (n != null && isFinite(n)) return { amount: n, currency: o.currency || '', field: keys[i] };
+        }
+      }
+      return null;
+    }
+
+    function fmtMoney(n, cur) { return symFor(cur) + Number(n).toFixed(2); }
+
+    // OpenAI 标准账单：subscription + usage + credit_grants 并发探测
+    function probeOpenAiBilling() {
+      var subs = getJson(base + '/dashboard/billing/subscription').catch(function (e) { return { __err: e }; });
+      var usg = getJson(base + '/dashboard/billing/usage?start_date=2020-01-01&end_date=2030-12-31').catch(function (e) { return { __err: e }; });
+      var grs = getJson(base + '/dashboard/billing/credit_grants').catch(function (e) { return { __err: e }; });
+      return Promise.all([subs, usg, grs]).then(function (rs) {
+        rs.forEach(function (x) { if (x.__err && !x.__err.status) throw x.__err; });
+        var sub = rs[0], usage = rs[1], grants = rs[2];
+        var hard = sub && num(sub.hard_limit_usd);
+        var usedRaw = usage && num(usage.total_usage);
+        var used = usedRaw != null ? usedRaw / 100 : null; // total_usage 单位：美分
+        var avail = grants && num(grants.total_available);
+        if (hard != null && hard > 0 && used != null) {
+          var remain = hard - used;
+          st.balance_text = '剩余额度 $' + remain.toFixed(2) + '（上限 $' + hard.toFixed(2) + ' − 已用 $' + used.toFixed(2) + '）';
+          return;
+        }
+        if (hard != null && hard > 0) {
+          st.balance_text = '额度上限 $' + hard.toFixed(2) + '（平台未返回已用量明细）';
+          return;
+        }
+        if (avail != null) {
+          st.balance_text = '剩余可用额度 $' + avail.toFixed(2);
+        }
+      });
+    }
+
+    // 厂商专用接口
+    function probeVendorEndpoints() {
+      var host = hostOf(base);
+      var list = [];
+      if (/siliconflow/i.test(host)) {
+        list.push({ url: base + '/user/info', parser: function (j) {
+          var d = j.data || j;
+          var b = pickNum(d, ['balance', 'totalBalance', 'total_balance']);
+          return b != null ? '可用余额 ¥' + b : null;
+        }});
+      }
+      if (/moonshot/i.test(host)) {
+        list.push({ url: base + '/users/me/balance', parser: function (j) {
+          var d = j.data || j;
+          var b = pickNum(d, ['available_balance']);
+          return b != null ? '可用余额 ¥' + b : null;
+        }});
+      }
+      if (/openrouter/i.test(host)) {
+        list.push({ url: 'https://openrouter.ai/api/v1/key', parser: function (j) {
+          var d = j.data || j;
+          var rem = pickNum(d, ['limit_remaining']);
+          return rem != null ? '剩余额度 $' + rem.toFixed(2) : null;
+        }});
+        list.push({ url: 'https://openrouter.ai/api/v1/credits', parser: function (j) {
+          var d = j.data || j;
+          var tc = pickNum(d, ['total_credits']), tu = pickNum(d, ['total_usage']);
+          return (tc != null && tu != null) ? '剩余额度 $' + (tc - tu).toFixed(2) : null;
+        }});
+      }
+      // new-api / one-api 令牌额度
+      list.push({ url: rootBase + '/api/usage/token/', parser: function (j) {
+        var d = (j && j.data && typeof j.data === 'object') ? j.data : j;
+        if (d && d.unlimited_quota === true) return '令牌额度不设上限（账户总余额以平台后台为准）';
+        var remain = pickNum(d, ['remain_quota']);
+        if (remain != null) {
+          var usd = remain / 500000; // $1 = 500,000 quota
+          return '剩余额度约 $' + usd.toFixed(2) + '（平台原始 quota：' + Math.round(remain) + '；按标准汇率折算，精确金额以平台结算为准）';
+        }
+        var avail = pickNum(d, ['total_available']);
+        return avail != null ? '剩余可用额度 $' + avail.toFixed(2) : null;
+      }});
+      return list.reduce(function (p, cand) {
+        return p.then(function () {
+          if (st.balance_text) return;
+          return getJson(cand.url).then(function (j) {
+            if (!j || typeof j !== 'object') return;
+            var txt = cand.parser(j);
+            if (txt) st.balance_text = txt;
+          }).catch(function (e) {
+            if (e && e.status !== 401 && e.status !== 403 && !e.status) throw e;
+          });
+        });
+      }, Promise.resolve());
+    }
+
+    // 通用兜底字段
+    function probeGeneric() {
+      var urls = [base + '/user/balance', rootBase + '/user/balance', rootBase + '/api/user/self', rootBase + '/api/self'];
+      return urls.reduce(function (p, u) {
+        return p.then(function () {
+          if (st.balance_text) return;
+          return getJson(u).then(function (j) {
+            if (!j || typeof j !== 'object') return;
+            var f = deepFindBalance(j);
+            if (f) st.balance_text = '可用余额 ' + fmtMoney(f.amount, f.currency);
+          }).catch(function (e) {
+            if (e && e.status !== 401 && e.status !== 403 && !e.status) throw e;
+          });
+        });
+      }, Promise.resolve());
     }
 
     var balPromise;
@@ -6597,27 +6753,13 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
         throw e;
       });
     } else {
-      var candUrls = [base + '/user/balance', rootBase + '/user/balance', rootBase + '/dashboard/billing/subscription'];
-      balPromise = (function tryNext(i) {
-        if (i >= candUrls.length) return Promise.resolve();
-        return getJson(candUrls[i]).then(function (j) {
-          if (!j || typeof j !== 'object') return tryNext(i + 1);
-          var b = j.balance != null ? j.balance : (j.total_balance != null ? j.total_balance : (j.data && j.data.balance));
-          if (b != null) {
-            var cur = String(j.currency || '').toUpperCase();
-            st.balance_text = '可用余额 ' + (cur === 'USD' ? '$' : '¥') + b;
-            return;
-          }
-          if (j.hard_limit_usd != null) {
-            st.balance_text = '额度上限 $' + Number(j.hard_limit_usd).toFixed(2) + '（以后台账单为准）';
-            return;
-          }
-          return tryNext(i + 1);
-        }).catch(function (e) {
-          if (e && (e.status === 401 || e.status === 403)) throw e;
-          return tryNext(i + 1);
-        });
-      })(0);
+      balPromise = probeOpenAiBilling().then(function () {
+        if (st.balance_text) return;
+        return probeVendorEndpoints();
+      }).then(function () {
+        if (st.balance_text) return;
+        return probeGeneric();
+      });
     }
 
     return balPromise.then(function () {
@@ -6637,13 +6779,13 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
         st.message = '未找到模型「' + modelIn + '」，请检查模型名';
         return st;
       }
-      // real tiny chat probe for live tokens & latency
       var probeT0 = Date.now();
       return fetchWithTimeout(base + '/chat/completions', {
         method: 'POST',
         headers: { 'Authorization': 'Bearer ' + apiKey, 'Content-Type': 'application/json' },
         body: JSON.stringify({ model: modelIn || 'deepseek-chat', messages: [{ role: 'user', content: 'hi' }], max_tokens: 4, stream: false })
       }, 30000).then(function (r) {
+        captureRatelimit(r);
         return r.text().then(function (txt) {
           var j = null;
           try { j = JSON.parse(txt); } catch (e) {}
@@ -6670,7 +6812,7 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
           if (j && j.usage && j.usage.total_tokens != null) {
             st.probe_tokens = { prompt: j.usage.prompt_tokens, completion: j.usage.completion_tokens, total: j.usage.total_tokens };
           }
-          st.message = '接口实时连通正常，模型实测可正常推理';
+          st.message = '模型实测可正常推理';
           if (!st.balance_text) {
             st.message += '；该平台未开放 API 查余额接口，请点击下方「去充值 / 打开平台」在网页后台看剩余额度';
           }
@@ -6715,19 +6857,16 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
           return;
         }
       }).catch(function (e) {
-        // CORS blocked (TypeError Failed to fetch) on third-party relay -> guide to encrypted cloud save & check
+        // CORS blocked (TypeError Failed to fetch) on third-party relay -> seamlessly fall back to encrypted cloud channel
         finish();
         var msg = String(e && e.message || e);
-        var isCors = !e || !e.status;  // network/CORS errors have no HTTP status
+        var isCors = !e || !e.status || /Failed to fetch|NetworkError|Load failed|aborted|中断/i.test(msg);
         if (isCors) {
           renderStatusHTMLRaw('wqs-status-neutral',
-            '<div class="wqs-status-target">该中转站不支持网页跨域直连（CORS 限制）</div>' +
-            '<div>' + esc(baseIn) + ' 限制了浏览器直接请求，网页不能拿你刚输入但未保存的新 Key 直接连它。</div>' +
-            '<div>可以一键把 Key 用公钥加密存进云端保险库后立即由云端实测（不写入网页明文）：</div>' +
-            '<button type="button" class="wqs-btn wqs-btn-primary wqs-status-inline-btn" id="wqs-btn-quick-save-test">加密保存该新 Key 并立即测试</button>');
-          var qb = $('wqs-btn-quick-save-test');
-          if (qb) qb.addEventListener('click', function () { saveConfig(true, qb); });
-          toast('该平台不支持网页直连，已给出加密保存并测试入口');
+            '<div class="wqs-status-target">浏览器跨域直连受限，已自动切换云端安全通道</div>' +
+            '<div>该中转站限制浏览器跨域直连（CORS），已自动将你的新 Key 加密存入仓库 Secrets 后由云端安全通道实时检测（Key 不写入网页明文）…</div>');
+          // 先释放 busy 与按钮 loading，再触发加密保存 + 云端测试；保存后清空输入并自动走 Channel B，不死循环
+          saveConfig(true, $('wqs-btn-check'));
         } else {
           renderStatusHTMLRaw('wqs-status-err',
             '<div class="wqs-status-target">实时直连结果</div>' +

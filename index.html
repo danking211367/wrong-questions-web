@@ -3846,12 +3846,12 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
     });
     const minCm = perSlots.length ? (Math.min.apply(null, perSlots) / 10).toFixed(1) : '0';
     const maxCm = perSlots.length ? (Math.max.apply(null, perSlots) / 10).toFixed(1) : '0';
-    const rangeTxt = minCm === maxCm ? ('约 ' + minCm + ' cm（各问再按自身解析篇幅增减）') : ('约 ' + minCm + '～' + maxCm + ' cm（各小问互不相同）');
+    const rangeTxt = minCm === maxCm ? ('约 ' + minCm + ' cm（各问再按自身考场作答篇幅增减）') : ('约 ' + minCm + '～' + maxCm + ' cm（各小问互不相同）');
     const headLine = multiCnt > 0
       ? '<strong>小问之间逐问留白：各小问下方' + rangeTxt + '</strong>'
       : '<strong>每题留白不统一：预计约 ' + minCm + '～' + maxCm + ' cm/题</strong>';
     return '<div class="notice notice-blue mt8" style="font-size:12.5px;line-height:1.6">' + headLine + '<br>' +
-      '<span class="small">' + solCnt + ' 道题已有解析，先排《有答案订正版》再按真实解析的公式与行数留白；' + (multiCnt ? (multiCnt + ' 道多小问会在 (1)(2)(3) 各小问之间分别留空白，') : '') + '同一小问的题目与答题区不跨页拆开，页数按实际排布自动生成。</span></div>';
+      '<span class="small">' + solCnt + ' 道题已有解析，先按考场作答版答案排版，再按作答版的公式与行数留白；' + (multiCnt ? (multiCnt + ' 道多小问会在 (1)(2)(3) 各小问之间分别留空白，') : '') + '同一小问的题目与答题区不跨页拆开，页数按实际排布自动生成。</span></div>';
   }
 
   function renderExportModal() {
@@ -3921,8 +3921,8 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
       }
     }
     const spaces = [
-      { k: 'auto', t: '按解析留白', sub: '推荐 · 长短随答案' },
-      { k: 'large', t: '宽裕多留白', sub: '解析基础上再放宽' },
+      { k: 'auto', t: '按作答留白', sub: '推荐 · 长短随答案' },
+      { k: 'large', t: '宽裕多留白', sub: '作答篇幅基础上放宽' },
       { k: 'compact', t: '紧凑省纸', sub: '按比例略收紧' }
     ];
     const spaceHtml = '<label class="field">题目间距与答题留白</label><div class="exp-radio-3">' +
@@ -3937,7 +3937,7 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
 
     const withAnsChecked = opts.withAnswers !== false;
     const withAnsHtml =
-      '<label class="check-line" style="margin-top:12px;align-items:flex-start"><input type="checkbox" id="exp-with-answers" style="margin-top:3px" ' + (withAnsChecked ? 'checked' : '') + ' ' + (state.exporting ? 'disabled' : '') + '><span><strong>同时生成《有答案订正版》PDF（推荐）</strong><br><span class="small muted">含答案与解析方便订正；练习卷先按它的解析排版定留白，并在每题下方标注对应答案册页码。</span></span></label>' +
+      '<label class="check-line" style="margin-top:12px;align-items:flex-start"><input type="checkbox" id="exp-with-answers" style="margin-top:3px" ' + (withAnsChecked ? 'checked' : '') + ' ' + (state.exporting ? 'disabled' : '') + '><span><strong>同时生成《有答案订正版》PDF（推荐）</strong><br><span class="small muted">只印考场作答版答案（精炼规范、不含大段讲解）；练习卷按考场作答篇幅定留白，并标注对应答案册页码。</span></span></label>' +
       (withAnsChecked ? '<label class="check-line" style="margin-top:8px"><input type="checkbox" id="exp-page-ref" ' + (opts.showPageRef !== false ? 'checked' : '') + ' ' + (state.exporting ? 'disabled' : '') + '><span>在练习卷每题下方标注“订正见答案册 P.页码”（只有页码，不含答案）</span></label>' : '');
 
     let resultHtml = '';

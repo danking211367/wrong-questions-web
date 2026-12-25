@@ -6335,6 +6335,15 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
   function onTargetInputChange() {
     if (!rootEl) return;
     var b = $('wqs-base').value.trim();
+    var curNorm = b.replace(/\/+$/, '');
+    var matchedKey = null;
+    Object.keys(PRESETS).forEach(function (k) {
+      var pb = String(PRESETS[k].base || '').replace(/\/+$/, '');
+      if (pb && pb === curNorm) matchedKey = k;
+    });
+    if ($('wqs-preset').value !== (matchedKey || 'custom')) {
+      $('wqs-preset').value = matchedKey || 'custom';
+    }
     var m = $('wqs-model').value.trim();
     if (b) $('wqs-cfg-base').textContent = b + (b.replace(/\/+$/, '') !== String(state.baseUrl || '').replace(/\/+$/, '') ? '（未保存）' : '');
     if (m) $('wqs-cfg-model').textContent = m + (m !== state.model ? '（未保存）' : '');
@@ -6490,7 +6499,7 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
     lines.push('<div>模型可用：' + (st.model_available === true ? '是' : (st.model_available === false ? '否' : '未校验')) +
       (st.is_available === true ? ' · 接口可达：是' : (st.is_available === false ? ' · 接口可达：否' : '')) + '</div>');
     if (st.latency_ms != null) {
-      lines.push('<div>实测响应延迟：' + (Number(st.latency_ms) / 1000).toFixed(2) + ' 秒</div>');
+      var _ms = Number(st.latency_ms); lines.push('<div>实测响应延迟：' + (_ms < 1000 ? Math.round(_ms) + ' 毫秒' : (_ms / 1000).toFixed(2) + ' 秒') + '</div>');
     }
     if (st.probe_tokens && st.probe_tokens.total != null) {
       var pt = st.probe_tokens;

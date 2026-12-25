@@ -5864,6 +5864,15 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
       });
   }
 
+
+  function fmtTimeLocal(iso) {
+    if (!iso) return '—';
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return String(iso).slice(0, 16).replace('T', ' ');
+    function p(n) { return (n < 10 ? '0' : '') + n; }
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+
   function renderUsage(u) {
     if (!u) {
       $('wqs-split').innerHTML = '暂无解题用量记录（首次自动解题或批改后自动累计）';
@@ -5879,7 +5888,7 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
     $('wqs-split').innerHTML =
       '<div>自动解题：<b>' + fmtNum(auto.calls) + '</b> 次 / <b>' + fmtNum(auto.total_tokens) + '</b> Token</div>' +
       '<div>作业批改：<b>' + fmtNum(grading.calls) + '</b> 次 / <b>' + fmtNum(grading.total_tokens) + '</b> Token</div>' +
-      '<div>最近更新：' + esc(u.updated_at || '—') + '</div>';
+      '<div>最近更新：' + esc(fmtTimeLocal(u.updated_at)) + '</div>';
   }
 
   function renderStatus(st) {

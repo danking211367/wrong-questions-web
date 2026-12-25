@@ -2,6 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
+<meta name="wq-version" content="v6-six-subjects-exam-grading">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f4f6fb">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1337,7 +1338,7 @@ body{background:#f5f7fa;color:#1e293b}
     renderRich: function (el, md) { return renderRich(el, md); },
     refreshBank: function () { return refreshData(true, false); },
     toast: function (msg, isErr) { return toast(msg, isErr); },
-    topSubjects: TOP_SUBJECTS.slice(),
+    topSubjects: ['数学', '数据结构', '计算机组成原理', '操作系统', '计算机网络', '政治'],
     escapeHtml: function (s) { return escHtml(s); }
   };
 
@@ -2457,7 +2458,7 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
     all.forEach(function (it) {
       let key = catSubjectOf(it);
       if (!key) return; // 尚未识别出科目的待解题不在分类树重复占位
-      if (!sjMap[key]) { sjMap[key] = { name: key, count: 0, secMap: {}, secOrder: [] }; sjOrder.push(key); }
+      if (!sjMap[key]) return;
       const s = sjMap[key];
       s.count++;
       const cp = chapParts(it);
@@ -2756,7 +2757,7 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
     return '<div class="topbar"><div class="topbar-inner">' +
       '<div class="brand" style="cursor:pointer" data-act="go-home"><div class="brand-dot">错</div><span>' + escHtml(subtitle || '我的错题库') + '</span></div>' +
       '<div class="top-actions">' + badge +
-      '<button class="btn btn-ghost btn-sm top-settings-btn" data-act="open-settings">设置</button>'
+      '<button class="btn btn-ghost btn-sm top-settings-btn" data-act="open-settings">设置</button>' +
       (state.mode === 'unlocked' ? '<button class="btn btn-ghost btn-sm hide-mobile-btn" data-act="hard-reload" title="强制刷新到最新版页面">刷新页面</button><button class="btn btn-ghost btn-sm" data-act="refresh" title="立即同步题目">⟳</button>' : '') +
       (state.mode === 'demo' ? '<button class="btn btn-primary btn-sm" data-act="back-locked">绑定/解锁</button>' : '<button class="btn btn-ghost btn-sm" data-act="lock">锁定</button>') +
       '</div></div></div>';

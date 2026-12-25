@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="wq-version" content="v8.4.3-filter-delete-ux">
+<meta name="wq-version" content="v8.4.4-photo-crop-compact-pdf">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f4f6fb">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -201,6 +201,59 @@ details.help summary{cursor:pointer;font-weight:600;color:#334155}
   body{background:#fff}
   .section-box{break-inside:avoid}
 }
+
+/* ===== v8.4.4 真实试卷比例 PDF 排版（96DPI 物理映射：1pt 纸面 = 1pt CSS）===== */
+.exp-canvas-root{position:fixed;left:-12000px;top:0;width:642.5px;background:#ffffff;z-index:-1;pointer-events:none}
+.exp-canvas-root .exp-item{width:642.5px;background:#ffffff;padding:0;color:#111827;font-size:11pt;line-height:1.45;box-sizing:border-box}
+.exp-canvas-root .exp-q-row{display:flex;align-items:flex-start;width:100%}
+.exp-canvas-root .exp-q-num{width:8.5mm;flex-shrink:0;font-weight:700;font-size:11pt;line-height:1.45;color:#111827}
+.exp-canvas-root .exp-q-body{flex:1;min-width:0}
+.exp-canvas-root .exp-item-meta-line{font-size:8.5pt;color:#64748b;line-height:1.3;margin:0 0 1.5pt 8.5mm}
+.exp-canvas-root .exp-item .rich, .exp-canvas-root .exp-item .exp-q.rich{font-size:11pt !important;line-height:1.45 !important;color:#111827 !important;overflow-x:visible !important}
+.exp-canvas-root .exp-item .rich p{margin:1.5pt 0 !important;line-height:1.45 !important}
+.exp-canvas-root .exp-item .rich > p:first-child, .exp-canvas-root .exp-item .rich > div:first-child > p:first-child{margin-top:0 !important}
+.exp-canvas-root .exp-item .rich .katex{font-size:1em !important}
+.exp-canvas-root .exp-item .rich .katex-display{margin:2.5pt 0 !important;padding:0 !important;text-align:center !important;overflow:visible !important;font-size:1em !important}
+.exp-canvas-root .exp-opts-1{margin-top:2pt !important}
+.exp-canvas-root .exp-opts-2{display:grid;grid-template-columns:1fr 1fr;column-gap:6mm;row-gap:0.5pt;margin-top:2pt !important}
+.exp-canvas-root .exp-opt{font-size:10.5pt !important;line-height:1.4 !important;padding:0 !important;color:#111827 !important}
+.exp-canvas-root .exp-opt.rich, .exp-canvas-root .exp-opt.rich p{font-size:10.5pt !important;line-height:1.4 !important;margin:0 !important}
+.exp-canvas-root .exp-imgs{margin-top:2mm;display:flex;flex-direction:column;align-items:center;gap:2mm}
+.exp-canvas-root .exp-imgs img{max-width:100%;max-height:56mm;object-fit:contain;display:block}
+/* 答案册：题号对齐 + 五号字解析 */
+.exp-canvas-root .exp-paper-item{width:642.5px;background:#ffffff;padding:0;color:#111827;box-sizing:border-box}
+.exp-canvas-root .exp-paper-item.exam-main-ans, .exp-canvas-root .exp-paper-item.exam-main-ans .rich{font-size:10.5pt !important;line-height:1.48 !important;color:#111827 !important}
+.exp-canvas-root .exp-paper-item.exam-main-ans .rich p{margin:1.5pt 0 !important;line-height:1.48 !important}
+.exp-canvas-root .exp-paper-item.exam-main-ans .rich .katex-display, .exp-canvas-root .exp-paper-item .katex-display{margin:2.5pt 0 !important;padding:0 !important;text-align:left !important;overflow:visible !important}
+.exp-canvas-root .exp-ans-indent{padding-left:8.5mm;box-sizing:border-box}
+
+/* ===== v8.4.4 草稿卡片与图片框选器样式 ===== */
+.draft-item .draft-btns{flex-wrap:wrap}
+.draft-item .draft-btns button{flex:1 1 33%;min-width:0;padding:7px 1px;font-size:11px;color:#2563eb;white-space:nowrap}
+.draft-item .draft-btns button.act-rotate{color:#475569}
+.draft-item .draft-btns button.act-remove{color:#dc2626}
+.draft-item .draft-btns button{border-left:none !important}
+.draft-item .draft-btns button+button{border-left:1px solid var(--line) !important}
+.draft-tip-box{background:#eff6ff;border:1px solid #bfdbfe;color:#1e40af;border-radius:9px;padding:8px 10px;font-size:12px;line-height:1.5;margin-bottom:10px}
+
+.crop-full-overlay{position:fixed;inset:0;z-index:800;background:#0f172a;color:#f8fafc;display:flex;flex-direction:column;user-select:none;-webkit-user-select:none}
+.crop-topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;background:#0f172a;border-bottom:1px solid #1e293b}
+.crop-title{font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.crop-saved-badge{background:#16a34a;color:#fff;font-size:12px;padding:2px 8px;border-radius:999px;font-weight:600}
+.crop-stage-tip{font-size:12px;color:#cbd5e1;text-align:center;padding:8px 12px;background:#1e293b;line-height:1.4}
+.crop-stage{flex:1;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:10px;background:#0b1220;touch-action:none}
+.crop-img-wrap{position:relative;touch-action:none;line-height:0}
+.crop-img-wrap img{display:block;width:100%;height:100%;user-select:none;-webkit-user-drag:none;pointer-events:none}
+.crop-box{position:absolute;border:2px solid #38bdf8;box-shadow:0 0 0 9999px rgba(2,6,23,0.58);box-sizing:border-box;cursor:move;touch-action:none}
+.crop-grid-line{position:absolute;background:rgba(255,255,255,0.16);pointer-events:none}
+.crop-handle{position:absolute;width:18px;height:18px;background:#ffffff;border:3px solid #0284c7;border-radius:50%;box-sizing:border-box;pointer-events:none}
+.crop-handle-hit{position:absolute;width:34px;height:34px;transform:translate(-50%,-50%);cursor:nwse-resize;touch-action:none;z-index:5;display:flex;align-items:center;justify-content:center}
+.crop-handle-hit[data-dir="ne"], .crop-handle-hit[data-dir="sw"]{cursor:nesw-resize}
+.crop-bottombar{padding:12px 14px 16px;background:#0f172a;border-top:1px solid #1e293b;display:flex;flex-direction:column;gap:8px}
+.crop-btn-row2{display:flex;gap:10px}
+.crop-btn-row2 button{flex:1}
+.crop-status-line{text-align:center;font-size:12px;color:#86efac;min-height:16px;line-height:1.35}
+
 </style>
 <style id="wq-modern-ui">
 /* 现代化清爽错题本布局（不影响 PDF 导出专用样式） */
@@ -2093,31 +2146,233 @@ body.wq-selecting-body { padding-bottom: 140px !important; }
     return Math.max(5.5, Math.min(80, rows * rowH + (rows > 1 ? (rows - 1) * 2.2 : 0)));
   }
 
-  function estimateSolutionTextSpaceMm(solMd, ansMd, spaceMode) {
-    const sol = String(solMd == null ? '' : solMd).trim();
-    const ans = String(ansMd == null ? '' : ansMd).trim();
-    const text = sol || ans;
-    if (!text) return 0;
-    const dHeights = [];
-    const dispRe = /\$\$([\s\S]*?)\$\$|\\\[([\s\S]*?)\\\]/g;
-    let m;
-    while ((m = dispRe.exec(text))) {
-      dHeights.push(estimateDisplayMmFromLatex(m[1] || m[2] || ''));
+  // ==================== 手写留白物理模型（按 answer_md 考场得分步骤估算人手写所需毫米高度） ====================
+  // 标准：文字每行约 24 个汉字当量、每行手写高 8.5mm；独立公式按分式层数/矩阵行数/超宽折行估算。
+
+  function stripAnswerHeadLine(md) {
+    const lines = String(md || '').replace(/\r\n?/g, '\n').split('\n');
+    const kept = lines.filter(function (ln, idx) {
+      const t = ln.replace(/[*_\s]/g, '');
+      if (idx < 3 && /^答案[:：]/.test(t) && ln.replace(/\$[^$]*\$/g, '').length < 18) return false;
+      return true;
+    });
+    return kept.join('\n').trim() || String(md || '').trim();
+  }
+
+  function latexReadGroup(str, pos) {
+    while (pos < str.length && str[pos] === ' ') pos++;
+    if (str[pos] === '{') {
+      let depth = 0;
+      for (let j = pos; j < str.length; j++) {
+        if (str[j] === '{') depth++;
+        else if (str[j] === '}') { depth--; if (depth === 0) return { body: str.slice(pos + 1, j), next: j + 1 }; }
+      }
+      return { body: str.slice(pos + 1), next: str.length };
     }
-    const rest = text.replace(dispRe, '\n').replace(/\$([^$\n]+)\$/g, function (_, inner) {
-      const vis = String(inner || '').replace(/\\[a-zA-Z]+/g, 'M').replace(/[{}\\]/g, '');
-      return ' ' + vis + ' ';
+    return { body: str[pos] || '', next: pos + 1 };
+  }
+
+  function latexPlainWidthUnits(str) {
+    let total = 0;
+    const t = String(str || '').replace(/[{}]/g, '');
+    for (let k = 0; k < t.length; k++) {
+      const ch = t[k];
+      if (/[一-龥α-ωΑ-Ω]/.test(ch)) total += 1.0;
+      else if (/\s/.test(ch)) { continue; }
+      else if (/[A-Za-z0-9]/.test(ch)) total += 0.40;
+      else total += 0.50;
+    }
+    return total;
+  }
+
+  function latexToHandUnits(tex) {
+    let s = String(tex || '');
+    s = s.replace(/\\(?:left|right|displaystyle|limits|nolimits|big|Big|bigg|Bigg|quad|qquad)(?![a-zA-Z])/g, ' ');
+    s = s.replace(/\\[!,;:]/g, ' ');
+
+    const envRe = /\\begin\{([a-zA-Z]+)\}([\s\S]*?)\\end\{\1\}/g;
+    let em = envRe.exec(s);
+    if (em) {
+      const before = s.slice(0, em.index);
+      const after = s.slice(envRe.lastIndex);
+      const rowsTxt = em[2].split(/\\\\/).map(function (r) {
+        return Math.max.apply(null, r.split('&').map(function (cell) { return latexToHandUnits(cell); }).concat([0]));
+      });
+      const maxRowW = rowsTxt.length ? Math.max.apply(null, rowsTxt) : 0;
+      return latexToHandUnits(before) + maxRowW + 1.5 + latexToHandUnits(after);
+    }
+
+    let total = 0, i = 0;
+    let buf = '';
+    function flushBuf() {
+      if (buf) { total += latexPlainWidthUnits(buf); buf = ''; }
+    }
+    while (i < s.length) {
+      const ch = s[i];
+      if (ch === '\\') {
+        const m = s.slice(i).match(/^\\([a-zA-Z]+|.)/);
+        const cmd = m ? m[1] : '';
+        i += m ? m[0].length : 1;
+        if (cmd === 'frac' || cmd === 'dfrac' || cmd === 'tfrac') {
+          flushBuf();
+          const a = latexReadGroup(s, i); i = a.next;
+          const b = latexReadGroup(s, i); i = b.next;
+          total += Math.max(latexToHandUnits(a.body), latexToHandUnits(b.body)) * 0.85 + 0.5;
+        } else if (cmd === 'sqrt') {
+          flushBuf();
+          const a = latexReadGroup(s, i); i = a.next;
+          total += latexToHandUnits(a.body) + 0.5;
+        } else if (cmd === 'text' || cmd === 'mathrm' || cmd === 'mathbf' || cmd === 'operatorname' || cmd === 'mbox') {
+          flushBuf();
+          const a = latexReadGroup(s, i); i = a.next;
+          total += latexPlainWidthUnits(a.body);
+        } else if (/^(sin|cos|tan|cot|sec|csc|ln|log|lim|max|min|sup|inf|exp|arcsin|arctan)$/.test(cmd)) {
+          flushBuf();
+          total += cmd.length * 0.46 + 0.5;
+        } else if (['times', 'cdot', 'div', 'le', 'leq', 'ge', 'geq', 'ne', 'neq', 'approx', 'sim', 'to', 'Rightarrow', 'iff', 'equiv'].indexOf(cmd) >= 0) {
+          flushBuf();
+          total += 1.2;
+        } else if (cmd === 'infty') {
+          flushBuf(); total += 0.9;
+        } else if (/^(alpha|beta|gamma|delta|theta|lambda|mu|nu|pi|rho|sigma|tau|phi|psi|omega|varepsilon|xi|Delta|Sigma)$/.test(cmd)) {
+          flushBuf(); total += 0.9;
+        } else {
+          flushBuf(); total += 0.7;
+        }
+        continue;
+      }
+      if (ch === '^' || ch === '_') {
+        flushBuf();
+        const g = latexReadGroup(s, i + 1);
+        i = g.next;
+        total += latexToHandUnits(g.body) * 0.45;
+        continue;
+      }
+      buf += ch;
+      i++;
+    }
+    flushBuf();
+    return total;
+  }
+
+  function estimateHandDisplayMm(tex) {
+    const rawTex = String(tex || '').trim();
+    if (!rawTex) return 0;
+    const rows = rawTex.split(/\\\\/).map(function (r) { return r.trim(); }).filter(Boolean);
+    const effRows = rows.length ? rows : [rawTex];
+    let sumH = 0;
+    effRows.forEach(function (rowTex, idx) {
+      const fracCnt = (rowTex.match(/\\(?:d|t)?frac\b/g) || []).length;
+      const hasLimInt = /\\(?:lim|int|iint|sum|prod)\b/.test(rowTex);
+      const rowW = latexToHandUnits(rowTex);
+      const perRowH = fracCnt > 0 ? 12.5 : (hasLimInt ? 11.0 : 9.5);
+      const wrapRows = Math.max(1, Math.ceil(rowW / 28));
+      sumH += wrapRows * perRowH;
     });
-    let textLines = 0;
-    rest.split(/\n+/).forEach(function (line) {
-      const t = line.replace(/[#>*_`~-]/g, ' ').trim();
-      if (!t) return;
-      const cjk = (t.match(/[一-龥]/g) || []).length;
-      const other = t.length - cjk;
-      const visUnits = cjk + other * 0.55;
-      textLines += Math.max(1, Math.ceil(visUnits / 47));
-    });
-    return computeHandSpaceFromParts(dHeights, textLines, spaceMode);
+    return Math.max(10, sumH + 2.0);
+  }
+
+  // 计算一行混排文本（含汉字、中文标点、裸 LaTeX 或 $...$ 公式）的手写宽度当量
+  function mixedLineHandUnits(l) {
+    const s = String(l || '');
+    const cjk = (s.match(/[一-龥]/g) || []).length;
+    const cjkPunct = (s.match(/[，。：；、（）《》“”！？]/g) || []).length;
+    const rest = s.replace(/[一-龥，。：；、（）《》“”！？]/g, ' ').replace(/\$/g, ' ');
+    return cjk * 1.0 + cjkPunct * 0.8 + latexToHandUnits(rest);
+  }
+
+  // 连续手写流模型：模拟学生拿笔在纸上从头写到尾的自然排版（短公式接着文字连写，不机械按 Markdown 换行另起段）
+  function handBlockMmOfText(blockMd) {
+    const text = String(blockMd || '').trim();
+    if (!text) return 0;
+    const dispRe = /\$\$([\s\S]*?)\$\$|\\\[([\s\S]*?)\\\]/g;
+    const blocks = [];
+    let last = 0, m;
+    while ((m = dispRe.exec(text))) {
+      const before = text.slice(last, m.index);
+      if (before.trim()) blocks.push({ type: 'text', content: before });
+      const tex = (m[1] || m[2] || '').trim();
+      // 只有矩阵/分段函数/多行对齐等必须竖排书写的结构才单独成块；其余短公式融入句子连写
+      const isTallBlock = /\\begin\{(?:[a-z]*matrix|cases|array|aligned|gathered)\}/.test(tex) || (tex.match(/\\\\/g) || []).length >= 1;
+      if (isTallBlock) {
+        blocks.push({ type: 'disp', content: tex });
+      } else {
+        blocks.push({ type: 'text', content: ' ' + tex + ' ' });
+      }
+      last = m.index + m[0].length;
+    }
+    const tail = text.slice(last);
+    if (tail.trim()) blocks.push({ type: 'text', content: tail });
+
+    let totalRows = 0, paraCount = 0, tallMm = 0, mergedText = '';
+    function flushText() {
+      const txt = mergedText;
+      mergedText = '';
+      if (!txt.trim()) return;
+      txt.split(/\n+/).forEach(function (ln) {
+        const l = ln.replace(/[*_`]/g, '').replace(/^\s*(?:#+|>|[-•])\s*/, '').trim();
+        if (!l) return;
+        const units = mixedLineHandUnits(l);
+        totalRows += Math.max(1, Math.ceil(units / 30));
+        paraCount++;
+      });
+    }
+    for (let i = 0; i < blocks.length; i++) {
+      const b = blocks[i];
+      if (b.type === 'text') mergedText += '\n' + b.content + '\n';
+      else { flushText(); tallMm += estimateHandDisplayMm(b.content); }
+    }
+    flushText();
+
+    const rowMm = totalRows * 7.2;
+    const gapMm = Math.min(20, Math.max(0, paraCount - 1) * 2.0);
+    return rowMm + tallMm + gapMm + 3.0;
+  }
+
+  function applySpaceModeFactor(rawMm, spaceMode, isSub) {
+    const factor = spaceMode === 'large' ? 1.22 : (spaceMode === 'compact' ? 0.80 : 1.0);
+    let mm = rawMm * factor;
+    const minMm = spaceMode === 'large' ? (isSub ? 26 : 32) : (spaceMode === 'compact' ? (isSub ? 15 : 20) : (isSub ? 20 : 26));
+    const maxMm = spaceMode === 'large' ? (isSub ? 92 : 135) : (spaceMode === 'compact' ? (isSub ? 58 : 85) : (isSub ? 75 : 105));
+    return Math.round(Math.max(minMm, Math.min(maxMm, mm)) * 10) / 10;
+  }
+
+  function estimateHandSpaceForItem(src, questionMd, spaceMode) {
+    if (spaceMode === 'none') return { totalMm: 0, subMmList: null };
+    const ans = String((src && src.answer_md) || '').trim();
+    const sol = String((src && src.solution_md) || '').trim();
+    const basisMd = ans || sol;
+    if (!basisMd) {
+      const defMm = spaceMode === 'large' ? 72 : (spaceMode === 'compact' ? 36 : 50);
+      return { totalMm: defMm, subMmList: null };
+    }
+    const cleanMd = stripAnswerHeadLine(basisMd);
+    const rawTotal = handBlockMmOfText(cleanMd);
+    const qSplit = String(questionMd || '').trim() ? splitSubquestions(questionMd) : { isMulti: false, subs: [] };
+
+    if (qSplit.isMulti && qSplit.subs.length) {
+      const n = qSplit.subs.length;
+      const aSplit = splitSubquestions(cleanMd);
+      let subRawList = null;
+      if (aSplit.isMulti && aSplit.subs.length === n) {
+        subRawList = aSplit.subs.map(function (s) { return handBlockMmOfText(s.md); });
+      } else {
+        const ws = qSplit.subs.map(function (s) { return subComplexityWeight(s.md); });
+        const sumW = ws.reduce(function (a, b) { return a + b; }, 0) || 1;
+        subRawList = ws.map(function (w) { return rawTotal * (w / sumW); });
+      }
+      const subMmList = subRawList.map(function (r) { return applySpaceModeFactor(r, spaceMode, true); });
+      const totalMm = Math.round(subMmList.reduce(function (a, b) { return a + b; }, 0) * 10) / 10;
+      return { totalMm: totalMm, subMmList: subMmList };
+    }
+
+    const totalMm = applySpaceModeFactor(rawTotal, spaceMode, false);
+    return { totalMm: totalMm, subMmList: null };
+  }
+
+  function estimateSolutionTextSpaceMm(ansMd, solMd, spaceMode) {
+    const est = estimateHandSpaceForItem({ answer_md: ansMd, solution_md: solMd }, '', spaceMode);
+    return est.totalMm;
   }
 
   // 共享条目收集：保证练习卷模型与原始题目 1:1 同序对应
@@ -2169,7 +2424,7 @@ body.wq-selecting-body { padding-bottom: 140px !important; }
       } else if (spaceKey === 'none') {
         spaceMm = 0; spaceBasis = sol || ans ? 'solution' : 'question';
       } else if (sol || ans) {
-        spaceMm = estimateSolutionTextSpaceMm(ans, sol, spaceKey);
+        spaceMm = estimateHandSpaceForItem(it, en.qmd, spaceKey).totalMm;
         spaceBasis = 'solution';
         subCount = estimateAnswerSpaceMm(en.qmd, en.optsArr, 'auto').subCount || 1;
       } else {
@@ -4339,20 +4594,22 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
     const items = model.items || [];
     if (!items.length) return '';
     const solCnt = items.filter(function (x) { return x.spaceBasis === 'solution'; }).length;
-    const multiCnt = items.filter(function (x) { return (x.subCount || 1) > 1; }).length;
-    const perSlots = [];
-    items.forEach(function (x) {
-      const k = Math.max(1, Number(x.subCount) || 1);
-      if ((x.spaceMm || 0) > 0) perSlots.push((x.spaceMm || 0) / k);
-    });
-    const minCm = perSlots.length ? (Math.min.apply(null, perSlots) / 10).toFixed(1) : '0';
-    const maxCm = perSlots.length ? (Math.max.apply(null, perSlots) / 10).toFixed(1) : '0';
-    const rangeTxt = minCm === maxCm ? ('约 ' + minCm + ' cm（各问再按自身考场作答篇幅增减）') : ('约 ' + minCm + '～' + maxCm + ' cm（各小问互不相同）');
-    const headLine = multiCnt > 0
-      ? '<strong>小问之间逐问留白：各小问下方' + rangeTxt + '</strong>'
-      : '<strong>每题留白不统一：预计约 ' + minCm + '～' + maxCm + ' cm/题</strong>';
+    const multiItems = items.filter(function (x) { return (x.subCount || 1) > 1; });
+    const singleItems = items.filter(function (x) { return (x.subCount || 1) <= 1; });
+    const parts = [];
+    if (singleItems.length) {
+      const vals = singleItems.map(function (x) { return x.spaceMm || 0; });
+      const lo = (Math.min.apply(null, vals) / 10).toFixed(1);
+      const hi = (Math.max.apply(null, vals) / 10).toFixed(1);
+      parts.push('单题下方留白约 ' + (lo === hi ? lo : lo + '～' + hi) + ' cm');
+    }
+    if (multiItems.length) {
+      parts.push(multiItems.length + ' 道多小问按各小问作答步骤逐问单独留白（同一小问不跨页）');
+    }
+    const headLine = '<strong>答题留白：' + (parts.join('；') || '按作答篇幅预留') + '</strong>';
     return '<div class="notice notice-blue mt8" style="font-size:12.5px;line-height:1.6">' + headLine + '<br>' +
-      '<span class="small">' + solCnt + ' 道题已有解析，先按考场作答版答案排版，再按作答版的公式与行数留白；' + (multiCnt ? (multiCnt + ' 道多小问会在 (1)(2)(3) 各小问之间分别留空白，') : '') + '同一小问的题目与答题区不跨页拆开，页数按实际排布自动生成。</span></div>';
+      '<span class="small">' + solCnt + ' 道题按考场作答版答案的得分步骤估算人手写所需空间（标准约 7.2mm/行），可在上方切换「宽裕 / 紧凑」档位。' +
+      '</span></div>';
   }
 
   function renderExportModal() {
@@ -4422,9 +4679,9 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
       }
     }
     const spaces = [
-      { k: 'auto', t: '按作答留白', sub: '推荐 · 长短随答案' },
-      { k: 'large', t: '宽裕多留白', sub: '作答篇幅基础上放宽' },
-      { k: 'compact', t: '紧凑省纸', sub: '按比例略收紧' }
+      { k: 'auto', t: '标准手写留白', sub: '推荐 · 按考场手写行距' },
+      { k: 'large', t: '宽裕手写留白', sub: '字写得大 · 空间放宽' },
+      { k: 'compact', t: '紧凑省纸留白', sub: '字写得小 · 适当收紧' }
     ];
     const spaceHtml = '<label class="field">题目间距与答题留白</label><div class="exp-radio-3">' +
       spaces.map(function (s) {
@@ -4528,35 +4785,28 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
   // 页眉：kind 为 practice（练习卷）或 answer（答案册）
   function makeHeaderCanvas(kind, count, scopeLabel) {
     const c = document.createElement('canvas');
-    c.width = 1400; c.height = 200;
+    c.width = 1400; c.height = 100;
     const ctx = c.getContext('2d');
     ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, c.width, c.height);
     const isAns = kind === 'answer';
     ctx.fillStyle = '#111827';
-    ctx.font = 'bold 42px -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
     ctx.textBaseline = 'alphabetic';
-    ctx.fillText(isAns ? '错题答案册（有答案订正版）' : '错题练习卷（纯题目无答案）', 12, 64);
-    if (scopeLabel) {
-      ctx.save();
-      ctx.textAlign = 'right';
-      ctx.fillStyle = '#1d4ed8';
-      ctx.font = 'bold 30px -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
-      ctx.fillText('范围：' + String(scopeLabel).slice(0, 18), 1388, 64);
-      ctx.restore();
-    }
-    ctx.fillStyle = '#4b5563';
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 40px -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
+    ctx.fillText(isAns ? '错题参考答案' : '错题练习卷', c.width / 2, 46);
     ctx.font = '25px -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
+    ctx.fillStyle = '#374151';
+    const scopeTxt = scopeLabel ? String(scopeLabel).slice(0, 22) : '';
     if (isAns) {
-      ctx.fillText('共 ' + count + ' 题      题号与练习卷一一对应（第 N 题对第 N 题）', 12, 128);
-      ctx.fillStyle = '#9ca3af';
-      ctx.font = '22px -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
-      ctx.fillText('说明：本册为考场规范作答版答案（精炼考场作答步骤），与练习卷各小问留白一一对应。', 12, 172);
+      ctx.fillText((scopeTxt ? scopeTxt + '    ' : '') + '共 ' + count + ' 题（题号与练习卷一一对应）', c.width / 2, 86);
     } else {
-      ctx.fillText('日期：______年____月____日      姓名：______________      共 ' + count + ' 题', 12, 128);
-      ctx.fillStyle = '#9ca3af';
-      ctx.font = '22px -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
-      ctx.fillText('说明：不含答案。题下留白按配套答案册的考场作答篇幅分配，做完对照答案册订正。', 12, 172);
+      ctx.textAlign = 'left';
+      ctx.fillText((scopeTxt ? scopeTxt + '  ' : '') + '共 ' + count + ' 题', 6, 86);
+      ctx.textAlign = 'right';
+      ctx.fillText('姓名：__________    日期：__________', c.width - 6, 86);
     }
+    ctx.strokeStyle = '#111827'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(0, 97); ctx.lineTo(c.width, 97); ctx.stroke();
     return c;
   }
 
@@ -4665,13 +4915,127 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
     if (document.fonts && document.fonts.ready) { try { await document.fonts.ready; } catch (e) {} }
   }
 
+  let inlineKatexCssPromise = null;
+  function getInlineKatexCssText() {
+    if (inlineKatexCssPromise) return inlineKatexCssPromise;
+    inlineKatexCssPromise = (async function () {
+      const urls = [
+        'https://fastly.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css',
+        'https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css',
+        'https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css'
+      ];
+      let cssText = '';
+      for (const u of urls) {
+        try {
+          const r = await fetch(u, { cache: 'force-cache' });
+          if (r.ok) { cssText = await r.text(); break; }
+        } catch (e) {}
+      }
+      const layoutCss = cssText ? cssText.replace(/@font-face\s*\{[^}]*\}/g, '') : '';
+      const fontFaceCss = await buildKatexFontCss();
+      return (layoutCss || '') + '\n' + (fontFaceCss || '');
+    })();
+    return inlineKatexCssPromise;
+  }
+
+  let pageInlineCssCache = null;
+  function collectPageInlineCss() {
+    if (pageInlineCssCache) return pageInlineCssCache;
+    let out = '';
+    document.querySelectorAll('style').forEach(function (st) {
+      if (st.id === 'katex-css') return;
+      out += '\n' + (st.textContent || '');
+    });
+    pageInlineCssCache = out;
+    return out;
+  }
+
+  async function inlineImgsToDataUrlInBox(box) {
+    const imgs = Array.prototype.slice.call(box.querySelectorAll('img'));
+    await Promise.all(imgs.map(async function (img) {
+      const src = img.getAttribute('src') || '';
+      if (!src || src.indexOf('data:') === 0) return;
+      try {
+        const r = await fetch(src);
+        if (!r.ok) return;
+        const blob = await r.blob();
+        const b64 = await new Promise(function (res) {
+          const fr = new FileReader();
+          fr.onload = function () { res(fr.result); };
+          fr.readAsDataURL(blob);
+        });
+        img.setAttribute('src', b64);
+      } catch (e) {}
+    }));
+  }
+
+  async function foreignObjectToCanvas(box) {
+    await inlineImgsToDataUrlInBox(box);
+    const parentCls = (box.parentElement && box.parentElement.className) ? box.parentElement.className : 'exp-canvas-root';
+    const w = Math.max(10, Math.ceil(box.offsetWidth || 642.5));
+    const clone = box.cloneNode(true);
+    clone.style.width = w + 'px';
+    clone.style.margin = '0';
+    clone.style.boxSizing = 'border-box';
+
+    // 在相同祖先类环境中测量真实排版高度
+    const meas = document.createElement('div');
+    meas.className = parentCls;
+    meas.style.cssText = 'position:fixed;left:-12000px;top:0;z-index:-1;pointer-events:none;';
+    meas.appendChild(clone);
+    document.body.appendChild(meas);
+    let h = 0;
+    try {
+      h = Math.ceil(Math.max(clone.getBoundingClientRect().height, clone.scrollHeight));
+    } finally {
+      document.body.removeChild(meas);
+    }
+    h = Math.max(4, h);
+
+    clone.querySelectorAll('script, link, iframe, video, audio, object, embed').forEach(function (n) { if (n.parentNode) n.parentNode.removeChild(n); });
+    clone.querySelectorAll('a[href]').forEach(function (a) { a.setAttribute('href', '#'); });
+    const innerXhtml = new XMLSerializer().serializeToString(clone);
+    const rawCss = (await getInlineKatexCssText()) + '\n' + collectPageInlineCss();
+    const cssText = rawCss
+      .replace(/@import\s+[^;]+;/gi, '')
+      .replace(/url\(\s*['"]?(?!data:)[^)'"]*['"]?\s*\)/gi, 'none');
+    const svgStr = '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '">' +
+      '<style type="text/css">' + (cssText + '.exp-canvas-root{position:static !important;left:0 !important;top:0 !important;transform:none !important;overflow:visible !important;}').replace(/<\/?style[^>]*>/gi, '').replace(/</g, '\\3c ') + '</style>' +
+      '<foreignObject x="0" y="0" width="' + w + '" height="' + h + '">' +
+      '<div xmlns="http://www.w3.org/1999/xhtml" class="' + parentCls.replace(/"/g, '') + '" style="position:static !important;left:0 !important;top:0 !important;transform:none !important;visibility:visible !important;opacity:1 !important;margin:0 !important;padding:0 !important;background:#ffffff;color:#111827;width:' + w + 'px;">' +
+      innerXhtml +
+      '</div></foreignObject></svg>';
+
+    const url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgStr);
+    try {
+      const img = await new Promise(function (res, rej) {
+        const im = new Image();
+        im.onload = function () { res(im); };
+        im.onerror = function () { rej(new Error('foreignObject-svg-load-failed')); };
+        im.src = url;
+      });
+      const scale = 3;
+      const canvas = document.createElement('canvas');
+      canvas.width = w * scale; canvas.height = h * scale;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, w * scale, h * scale);
+      try { canvas.toDataURL('image/png'); } catch (e) { throw new Error('canvas-tainted'); }
+      return canvas;
+    } finally {}
+  }
+
   async function renderBoxToCanvas(box) {
+    try {
+      return await foreignObjectToCanvas(box);
+    } catch (e) {}
     if (window.modernScreenshot && typeof window.modernScreenshot.domToCanvas === 'function') {
       try {
         const fontCss = await buildKatexFontCss();
         const opts = {
           scale: 3, backgroundColor: '#ffffff',
-          style: { position: 'static', left: 'auto', top: 'auto', transform: 'none', width: '700px' },
+          style: { position: 'static', left: 'auto', top: 'auto', transform: 'none', width: (box.offsetWidth || 642.5) + 'px' },
           drawImageInterval: 60
         };
         if (fontCss) opts.font = { cssText: fontCss };
@@ -4719,29 +5083,30 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
   }
 
   // 构建练习卷用的纯题 DOM（不含答案，不含空白高度块，高度由矢量坐标精确控制）
+  const PDF_DOM_W = 642.5;
+
   async function buildPracticeQuestionDom(it) {
     const box = document.createElement('div');
     box.className = 'exp-item';
-
-    const head = document.createElement('div');
-    head.className = 'exp-item-head';
-    const numEl = document.createElement('span');
-    numEl.className = 'exp-item-num';
-    numEl.textContent = '第 ' + it.num + ' 题';
-    head.appendChild(numEl);
     if (it.metaLabel) {
-      const metaEl = document.createElement('span');
-      metaEl.className = 'exp-item-meta';
+      const metaEl = document.createElement('div');
+      metaEl.className = 'exp-item-meta-line';
       metaEl.textContent = it.metaLabel;
-      head.appendChild(metaEl);
+      box.appendChild(metaEl);
     }
-    box.appendChild(head);
-
+    const row = document.createElement('div');
+    row.className = 'exp-q-row';
+    const numEl = document.createElement('div');
+    numEl.className = 'exp-q-num';
+    numEl.textContent = it.num + '.';
+    row.appendChild(numEl);
+    const body = document.createElement('div');
+    body.className = 'exp-q-body';
     if (it.mode === 'text') {
       const qDiv = document.createElement('div');
       qDiv.className = 'rich exp-q';
       renderRich(qDiv, it.question_md);
-      box.appendChild(qDiv);
+      body.appendChild(qDiv);
       if (it.options && it.options.length) {
         const shortAll = it.options.every(function (s) { return s.replace(/\$+/g, '').length <= 14; });
         const wrap = document.createElement('div');
@@ -4754,7 +5119,7 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
           renderRich(od, hasPrefix ? opt : (letters[idx] || String(idx + 1)) + '. ' + opt);
           wrap.appendChild(od);
         });
-        box.appendChild(wrap);
+        body.appendChild(wrap);
       }
     } else if (it.mode === 'image' && it.image_path && state.client) {
       try {
@@ -4764,7 +5129,7 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
         const img = document.createElement('img');
         img.src = url;
         wrap.appendChild(img);
-        box.appendChild(wrap);
+        body.appendChild(wrap);
         await new Promise(function (resolve) {
           if (img.complete && img.naturalWidth > 0) return resolve();
           img.onload = function () { resolve(); };
@@ -4772,6 +5137,8 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
         });
       } catch (e) {}
     }
+    row.appendChild(body);
+    box.appendChild(row);
     box.querySelectorAll('.katex-mathml').forEach(function (m) { m.style.display = 'none'; });
     return box;
   }
@@ -4910,27 +5277,29 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
   function buildPracticePartDom(it, mdText, withHead, withOptions) {
     const box = document.createElement('div');
     box.className = 'exp-item';
-    if (!withHead) box.style.padding = '1px 6px 2px 6px';
+    if (withHead && it.metaLabel) {
+      const metaEl = document.createElement('div');
+      metaEl.className = 'exp-item-meta-line';
+      metaEl.textContent = it.metaLabel;
+      box.appendChild(metaEl);
+    }
+    const row = document.createElement('div');
+    row.className = 'exp-q-row';
+    const body = document.createElement('div');
+    body.className = 'exp-q-body';
     if (withHead) {
-      const head = document.createElement('div');
-      head.className = 'exp-item-head';
-      const numEl = document.createElement('span');
-      numEl.className = 'exp-item-num';
-      numEl.textContent = '第 ' + it.num + ' 题';
-      head.appendChild(numEl);
-      if (it.metaLabel) {
-        const metaEl = document.createElement('span');
-        metaEl.className = 'exp-item-meta';
-        metaEl.textContent = it.metaLabel;
-        head.appendChild(metaEl);
-      }
-      box.appendChild(head);
+      const numEl = document.createElement('div');
+      numEl.className = 'exp-q-num';
+      numEl.textContent = it.num + '.';
+      row.appendChild(numEl);
+    } else {
+      box.style.setProperty('padding-left', '8.5mm', 'important');
     }
     if (mdText && String(mdText).trim()) {
       const qDiv = document.createElement('div');
       qDiv.className = 'rich exp-q';
       renderRich(qDiv, String(mdText));
-      box.appendChild(qDiv);
+      body.appendChild(qDiv);
     }
     if (withOptions && it.options && it.options.length) {
       const shortAll = it.options.every(function (s) { return String(s).replace(/\$+/g, '').length <= 14; });
@@ -4944,8 +5313,10 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
         renderRich(od, hasPrefix ? opt : (letters[idx] || String(idx + 1)) + '. ' + opt);
         wrap.appendChild(od);
       });
-      box.appendChild(wrap);
+      body.appendChild(wrap);
     }
+    row.appendChild(body);
+    box.appendChild(row);
     box.querySelectorAll('.katex-mathml').forEach(function (m) { m.style.display = 'none'; });
     return box;
   }
@@ -5125,7 +5496,8 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
     const mainMd = ans || sol;
     if (mainMd) {
       const ab = mkRichBox(mainMd, false, 'exam-main-ans');
-      prependStrongLabel(ab.rich, '答案：');
+      const alreadyHasLbl = /^\s*(?:\*\*)?(?:答案|解|证明)\s*[:：]/.test(mainMd);
+      if (!alreadyHasLbl) prependStrongLabel(ab.rich, '解：');
       const ansAtoms = collectRichAtoms(ab.rich);
       const keepTogetherShort = ansAtoms.length <= 5;
       ansAtoms.forEach(function (at, idx) {
@@ -5139,7 +5511,7 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
           at.nodes.forEach(function (n) { r.appendChild(n.cloneNode(true)); });
           b.appendChild(r);
         }
-        units.push({ box: b, keepNext: at.keepNext || (idx === 0 && keepTogetherShort), gapAfter: idx === ansAtoms.length - 1 ? 2.0 : 0.6 });
+        units.push({ box: b, keepNext: at.keepNext || (idx === 0 && keepTogetherShort), gapAfter: idx === ansAtoms.length - 1 ? 2.4 : 1.4 });
       });
     }
 
@@ -5169,7 +5541,7 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
       return { src: it, mode: it.mode || 'text' };
     });
 
-    const L = 13, T = 12, CW = 184, yMax = 281;
+    const L = 20, T = 18, CW = 170, yMax = 278;
     const root = document.createElement('div');
     root.className = 'exp-canvas-root';
     document.body.appendChild(root);
@@ -5212,24 +5584,25 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
         root.removeChild(el);
         return { url: url, can: can, hmm: hmm };
       }
-      const introPart = await renderPartDom(buildPracticePartDom(it, sq.intro, true, true));
+      const introPart = sq.intro && sq.intro.trim()
+        ? await renderPartDom(buildPracticePartDom(it, sq.intro, true, true))
+        : null;
       const subParts = [];
       for (let j = 0; j < sq.subs.length; j++) {
-        const part = await renderPartDom(buildPracticePartDom(it, sq.subs[j].md, false, false));
-        const maxSpaceHere = Math.max(24, Math.min(130, yMax - (T + 3) - part.hmm - 14));
-        const sp = spaceMode === 'none' ? 0 : Math.max(spaceMode === 'compact' ? 20 : 28, Math.min(maxSpaceHere, Number(subSpacesMm[j]) || 40));
+        const part = await renderPartDom(buildPracticePartDom(it, sq.subs[j].md, false, j === sq.subs.length - 1));
+        const sp = Math.max(0, Number(subSpacesMm[j]) || 0);
         subParts.push({ part: part, spaceMm: Math.round(sp * 10) / 10 });
       }
       subPlanCache[i] = { intro: introPart, subs: subParts, subSpacesMm: subParts.map(function (x) { return x.spaceMm; }) };
       model.items[i].subSpacesMm = subParts.map(function (x) { return x.spaceMm; });
-      model.items[i].spaceMm = subParts.reduce(function (a, x) { return a + x.spaceMm; }, 0);
+      model.items[i].spaceMm = Math.round(subParts.reduce(function (a, x) { return a + x.spaceMm; }, 0) * 10) / 10;
     }
 
     function computeFallbackSubSpaces(totalMm, subsMd, mode) {
       if (mode === 'none') return subsMd.map(function () { return 0; });
       const ws = subsMd.map(subComplexityWeight);
       const sumW = ws.reduce(function (a, b) { return a + b; }, 0) || 1;
-      const minSub = mode === 'compact' ? 22 : (mode === 'large' ? 38 : 28);
+      const minSub = mode === 'compact' ? 20 : (mode === 'large' ? 34 : 26);
       return ws.map(function (w) {
         const raw = Math.max(minSub, (Number(totalMm) || 60) * w / sumW);
         return Math.round(raw);
@@ -5240,36 +5613,24 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
       const it = model.items[i];
       const src = entries[i].src || {};
       const clean = buildCleanAnswerUnits(src);
-      const wrap = document.createElement('div');
-      wrap.style.width = '700px';
-      wrap.style.padding = '0';
-      wrap.appendChild(clean.totalMeasureBox);
-      if (clean.subMeasureBoxes) clean.subMeasureBoxes.forEach(function (b) { wrap.appendChild(b); });
-      root.appendChild(wrap);
-      await new Promise(function (r) { setTimeout(r, 14); });
-      if (document.fonts && document.fonts.ready) { try { await document.fonts.ready; } catch (e) {} }
-
       let measuredTotal = it.spaceMm;
-      if (hasSolArr[i] || model.items[i].mode !== 'image') {
-        measuredTotal = measureAnswerDomToSpaceMm(clean.totalMeasureBox, it.spaceMm, spaceMode, hasSolArr[i]);
+      if (it.mode === 'text' && spaceMode !== 'none') {
+        const est = estimateHandSpaceForItem(src, it.question_md, spaceMode);
+        measuredTotal = est.totalMm;
+        it.spaceBasis = 'handwriting';
+        if (est.subMmList && est.subMmList.length) {
+          it.spaceMm = measuredTotal;
+          return { clean: clean, subSpaces: est.subMmList };
+        }
       }
       if (spaceMode === 'none') measuredTotal = 0;
       it.spaceMm = measuredTotal;
-      if (hasSolArr[i]) it.spaceBasis = 'solution';
 
       const qSplit = model.items[i].mode === 'text' ? splitSubquestions(it.question_md) : { isMulti: false, subs: [] };
       let subSpaces = null;
       if (qSplit.isMulti && spaceMode !== 'none') {
-        if (clean.subMeasureBoxes && clean.subMeasureBoxes.length === qSplit.subs.length && hasSolArr[i]) {
-          subSpaces = clean.subMeasureBoxes.map(function (sb, j) {
-            const raw = measureAnswerDomToSpaceMm(sb, measuredTotal / qSplit.subs.length, spaceMode, true);
-            return Math.round(Math.max(spaceMode === 'compact' ? 22 : 28, Math.min(130, raw)));
-          });
-        } else {
-          subSpaces = computeFallbackSubSpaces(measuredTotal, qSplit.subs.map(function (s) { return s.md; }), spaceMode);
-        }
+        subSpaces = computeFallbackSubSpaces(measuredTotal, qSplit.subs.map(function (s) { return s.md; }), spaceMode);
       }
-      root.removeChild(wrap);
       return { clean: clean, subSpaces: subSpaces };
     }
 
@@ -5284,8 +5645,8 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
     function drawPageRef(doc, ansPage, wsBottom) {
       if (!withAnswers || !showPageRef || !ansPage) return;
       const rc = makePageRefCanvas(ansPage);
-      const rh = 5.2, rw = rh * (rc.width / rc.height);
-      doc.addImage(rc.toDataURL('image/png'), 'PNG', L + CW - rw - 1, wsBottom - rh - 1.2, rw, rh);
+      const rh = 4.4, rw = rh * (rc.width / rc.height);
+      doc.addImage(rc.toDataURL('image/png'), 'PNG', L + CW - rw - 1, wsBottom + 0.5, rw, rh);
     }
 
     let answerBlob = null, answerPages = 0;
@@ -5312,8 +5673,8 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
         const aHead = makeHeaderCanvas('answer', model.items.length, model.scopeLabel || '');
         const aHeadH = aHead.height * (CW / aHead.width);
         ansDoc.addImage(aHead.toDataURL('image/png'), 'PNG', L, T, CW, aHeadH);
-        const freshY = T + 3;
-        const firstPageTopY = T + aHeadH + 6;
+        const freshY = T + 1.5;
+        const firstPageTopY = T + aHeadH + 4;
         const fullFreshH = yMax - freshY;
         const bundleCapH = Math.min(fullFreshH - 10, yMax - firstPageTopY - 4);
         const freshCap = yMax - freshY - 2;
@@ -5341,6 +5702,8 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
           const units = cleanList[i].units;
           for (let u = 0; u < units.length; u++) {
             const box = units[u].box;
+            box.style.paddingLeft = '8.5mm';
+            box.style.width = '642.5px';
             root.appendChild(box);
             await new Promise(function (r) { setTimeout(r, 4); });
             const can = await renderBoxToCanvas(box);
@@ -5440,8 +5803,8 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
           }
 
           ansPageByNum[it.num] = qFirstPage || ansDoc.getNumberOfPages();
-          if (ay + 5 < yMax) drawDottedLine(ansDoc, ay + 1, true);
-          ay += 7;
+          if (ay + 5 < yMax) drawDottedLine(ansDoc, ay + 1.2, true);
+          ay += 5.5;
           placedOnPage = true;
         }
         const aTotal = ansDoc.getNumberOfPages();
@@ -5449,7 +5812,7 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
           ansDoc.setPage(p);
           const fc = makeFooterCanvas(p, aTotal, '答案册');
           const fh = fc.height * (CW / fc.width);
-          ansDoc.addImage(fc.toDataURL('image/png'), 'PNG', L, 286.5, CW, fh);
+          ansDoc.addImage(fc.toDataURL('image/png'), 'PNG', L, 284.5, CW, fh);
         }
         answerBlob = ansDoc.output('blob');
         answerPages = aTotal;
@@ -5461,8 +5824,8 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
       const pHead = makeHeaderCanvas('practice', model.items.length, model.scopeLabel || '');
       const pHeadH = pHead.height * (CW / pHead.width);
       pracDoc.addImage(pHead.toDataURL('image/png'), 'PNG', L, T, CW, pHeadH);
-      let py = T + pHeadH + 6, pCurPage = 1, pPlacedOnPage = false;
-      const pFreshY = T + 3;
+      let py = T + pHeadH + 4, pCurPage = 1, pPlacedOnPage = false;
+      const pFreshY = T + 1.5;
       const pFreshFullH = yMax - pFreshY;
       const ansPageArr = [];
 
@@ -5474,57 +5837,50 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
 
         const plan = subPlanCache[i];
         if (plan && plan.subs.length) {
-          const firstNeed = plan.intro.hmm + plan.subs[0].part.hmm + Math.min(plan.subs[0].spaceMm, 28) + 12;
-          if (pPlacedOnPage && py + firstNeed > yMax) {
+          const introH = plan.intro ? plan.intro.hmm + 1.2 : 0;
+          const sub0 = plan.subs[0];
+          const sp0Mm = Math.max(0, Number(sub0.spaceMm) || 0);
+          const sp0Tail = plan.subs.length === 1 ? 7.5 : 5.5;
+          // intro（题干总起）与第 (1) 小问的题目+完整手写留白绑定为不可拆整体，杜绝孤行挂页尾
+          const introBundleNeed = introH + sub0.part.hmm + (sp0Mm > 0 ? sp0Mm : 1.5) + sp0Tail;
+          if (pPlacedOnPage && py + introBundleNeed > yMax) {
             pracDoc.addPage(); pCurPage++; py = pFreshY; pPlacedOnPage = false;
           }
-          pracDoc.addImage(plan.intro.url, 'PNG', L, py, CW, plan.intro.hmm);
-          py += plan.intro.hmm + 1.5;
+          if (plan.intro) {
+            pracDoc.addImage(plan.intro.url, 'PNG', L, py, CW, plan.intro.hmm);
+            py += plan.intro.hmm + 1.2;
+          }
           pPlacedOnPage = true;
 
           for (let j = 0; j < plan.subs.length; j++) {
             const sp = plan.subs[j];
-            const spaceH = sp.spaceMm > 0 ? 2.5 + sp.spaceMm : 1.5;
-            const needH = sp.part.hmm + spaceH + 9;
+            const spaceMm = Math.max(0, Number(sp.spaceMm) || 0);
+            const tailGap = (j === plan.subs.length - 1) ? 7.5 : 5.5;
+            const needH = sp.part.hmm + (spaceMm > 0 ? spaceMm : 1.5) + tailGap;
             if (pPlacedOnPage && py + needH > yMax) {
               pracDoc.addPage(); pCurPage++; py = pFreshY; pPlacedOnPage = false;
             }
             pracDoc.addImage(sp.part.url, 'PNG', L, py, CW, sp.part.hmm);
             py += sp.part.hmm;
-            // 纯空白作答区：不画虚线分隔，具体写到什么位置由使用者自己决定
-            const wsBottom = Math.min(yMax - 2, py + spaceH);
+            const wsBottom = Math.min(yMax - 1, py + (spaceMm > 0 ? spaceMm : 1.5));
             if (j === plan.subs.length - 1) drawPageRef(pracDoc, ansPageArr[i], wsBottom);
-            py = wsBottom + (sp.spaceMm > 0 ? 9 : 5);
+            py = wsBottom + tailGap;
             pPlacedOnPage = true;
           }
-          py += 4;
           continue;
         }
 
         const wantSpace = spaceMode === 'none' ? 0 : Math.max(0, Number(it.spaceMm) || 0);
-        let kQ = 1;
-        if (qMmCache[i] + Math.min(wantSpace, 50) + 14 > pFreshFullH) {
-          kQ = Math.max(0.42, (pFreshFullH - Math.min(wantSpace, 50) - 14) / qMmCache[i]);
-        }
-        let dw = CW * kQ, dh = qMmCache[i] * kQ;
-        let effSpace = wantSpace;
-        if (pPlacedOnPage && (py + dh + effSpace + 11 > yMax)) {
+        const dh = qMmCache[i], dw = CW;
+        if (pPlacedOnPage && (py + dh + wantSpace + 6 > yMax)) {
           pracDoc.addPage(); pCurPage++;
           py = pFreshY; pPlacedOnPage = false;
         }
-        const availNow = yMax - py;
-        if (dh + effSpace + 11 > availNow) {
-          effSpace = Math.max(20, availNow - dh - 11);
-          if (dh + effSpace + 11 > availNow) {
-            kQ = Math.max(0.35, (availNow - effSpace - 12) / qMmCache[i]);
-            dw = CW * kQ; dh = qMmCache[i] * kQ;
-          }
-        }
-
-        pracDoc.addImage(qUrlCache[i], 'PNG', L + (CW - dw) / 2, py, dw, dh);
-        const wsBottom = py + dh + (effSpace > 0 ? 2.5 + effSpace : 1.5);
-        drawPageRef(pracDoc, ansPageArr[i], wsBottom);
-        py = wsBottom + 11;
+        pracDoc.addImage(qUrlCache[i], 'PNG', L, py, dw, dh);
+        py += dh;
+        const wsBottom = py + (wantSpace > 0 ? wantSpace : 1.5);
+        drawPageRef(pracDoc, ansPageArr[i], Math.min(yMax, wsBottom));
+        py = wsBottom + (wantSpace > 0 ? 7.0 : 5);
         pPlacedOnPage = true;
       }
 
@@ -5533,7 +5889,7 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
         pracDoc.setPage(p);
         const fc = makeFooterCanvas(p, pTotal, '练习卷');
         const fh = fc.height * (CW / fc.width);
-        pracDoc.addImage(fc.toDataURL('image/png'), 'PNG', L, 286.5, CW, fh);
+        pracDoc.addImage(fc.toDataURL('image/png'), 'PNG', L, 284.5, CW, fh);
       }
       if (onProgress) onProgress(model.items.length * 2, model.items.length * 2, '正在封装 PDF 文件…');
       const practiceBlob = pracDoc.output('blob');
@@ -5633,7 +5989,7 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
     let w = drawable.width || drawable.naturalWidth;
     let h = drawable.height || drawable.naturalHeight;
     if (!w || !h) throw new Error('图片尺寸异常，请换一张图片');
-    const maxSide = 2400;
+    const maxSide = 1600;
     const scale = Math.min(1, maxSide / Math.max(w, h));
     w = Math.round(w * scale); h = Math.round(h * scale);
     const canvas = document.createElement('canvas');
@@ -5642,7 +5998,7 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
     ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h);
     ctx.drawImage(drawable, 0, 0, w, h);
     if (drawable.close) try { drawable.close(); } catch (e) {}
-    const blob = await new Promise(function (resolve) { canvas.toBlob(function (b) { resolve(b); }, 'image/jpeg', 0.86); });
+    const blob = await new Promise(function (resolve) { canvas.toBlob(function (b) { resolve(b); }, 'image/jpeg', 0.80); });
     if (!blob) throw new Error('图片压缩失败');
     return { blob: blob, width: w, height: h, origSize: file.size, previewUrl: URL.createObjectURL(blob) };
   }
@@ -5685,8 +6041,9 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
       return '<div class="draft-item"><img src="' + d.previewUrl + '" alt="预览">' +
         '<div class="draft-info">' + d.width + '×' + d.height + '<br>' + Math.max(1, Math.round(d.blob.size / 1024)) + ' KB</div>' +
         '<div class="draft-btns">' +
-        '<button type="button" data-act="rotate-draft" data-idx="' + i + '" ' + (state.uploading ? 'disabled' : '') + '>旋转</button>' +
-        '<button type="button" data-act="remove-draft" data-idx="' + i + '" ' + (state.uploading ? 'disabled' : '') + '>移除</button>' +
+        '<button type="button" class="act-crop" data-act="crop-draft" data-idx="' + i + '" ' + (state.uploading ? 'disabled' : '') + '>框选</button>' +
+        '<button type="button" class="act-rotate" data-act="rotate-draft" data-idx="' + i + '" ' + (state.uploading ? 'disabled' : '') + '>旋转</button>' +
+        '<button type="button" class="act-remove" data-act="remove-draft" data-idx="' + i + '" ' + (state.uploading ? 'disabled' : '') + '>移除</button>' +
         '</div></div>';
     }).join('');
 
@@ -5695,11 +6052,11 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
     root.innerHTML =
       '<div class="overlay" data-act="overlay-upload"><div class="sheet" id="upload-sheet">' +
       '<div class="sheet-head">' +
-      '<div class="up-tip">拍完直接上传即可：<strong>AI 自动识别科目、章节题型并完成解答</strong>，会自动分进数学、数据结构、计算机组成原理、操作系统、计算机网络、政治对应科目。电脑端也支持直接把图片拖进窗口或 Ctrl+V 粘贴。</div><h2 style="margin:0">拍照 / 存题</h2>' +
+      '<div class="up-tip">照片已自动压缩（最长边 1600px），上传快更省空间。<strong>AI 自动识别科目、章节题型并完成解答</strong>。一张图里有多道题？点图片下方「<strong>框选</strong>」只框要录的那道题。</div><h2 style="margin:0">拍照 / 存题</h2>' +
       '<button class="btn btn-ghost btn-sm" data-act="close-upload" ' + (state.uploading ? 'disabled' : '') + '>关闭</button></div>' +
       (state.mode === 'demo' ? '<div class="notice notice-amber">演示模式：可以体验选图和压缩预览，但不会真正上传到 GitHub。</div>' : '') +
       '<div id="draft-processing" class="small muted mb8"></div>' +
-      (state.drafts.length ? '<div class="draft-grid">' + draftHtml + '</div>' :
+      (state.drafts.length ? '<div class="draft-tip-box">提示：点每张图片下方的「框选」，在图上框出要录入的那一道题。可以连续从同一张原图框出多道题，框完后把多余的整页原图点「移除」即可。</div><div class="draft-grid">' + draftHtml + '</div>' :
         '<div class="empty" style="padding:24px 14px">还没有选照片，点下方“拍照”或“相册”添加</div>') +
       '<div class="btn-row mt12">' +
       '<button class="btn btn-soft btn-sm" data-act="camera-more" ' + (state.uploading ? 'disabled' : '') + '>' + iconSvg('camera') + ' 继续拍照</button>' +
@@ -5717,7 +6074,7 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
       '<p class="small muted mt8" id="up-status-text">准备上传…</p></div>' +
       '<button class="btn btn-primary btn-block mt16" id="btn-confirm-upload" data-act="confirm-upload" ' + (!state.drafts.length || state.uploading ? 'disabled' : '') + '>' +
       (state.uploading ? '正在上传到私有仓库…' : ('确认存入题库（' + groupCount + ' 道题 · 约 ' + totalKB + ' KB）')) + '</button>' +
-      '<p class="small muted mt8">上传后的几秒钟请不要锁屏或切到微信；看到“已存入”提示后再切走。压缩后的题目会存入私有仓库 inbox/，网页立即显示“待解答”，并自动排队解答。</p>' +
+      '<p class="small muted mt8">提示：按「每张照片一道题」上传时，每张草稿（或框选裁出的图）对应一道独立错题，只识别该图内容。上传后的几秒钟请不要锁屏或切到微信。</p>' +
       '</div></div>';
 
     document.querySelectorAll('input[name="up-mode"]').forEach(function (r) {
@@ -5741,12 +6098,281 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
     ctx.translate(w / 2, h / 2); ctx.rotate(Math.PI / 2);
     ctx.drawImage(drawable, -h / 2, -w / 2);
     if (drawable.close) try { drawable.close(); } catch (e) {}
-    const blob = await new Promise(function (resolve) { canvas.toBlob(function (b) { resolve(b); }, 'image/jpeg', 0.88); });
+    const blob = await new Promise(function (resolve) { canvas.toBlob(function (b) { resolve(b); }, 'image/jpeg', 0.80); });
     // 异步旋转期间用户可能已经关闭弹窗、移除或再次旋转了该草稿
     if (state.modalOpen === 'upload' && state.drafts[idx] === d && blob) {
       URL.revokeObjectURL(d.previewUrl);
       state.drafts[idx] = { blob: blob, width: w, height: h, origSize: d.origSize, previewUrl: URL.createObjectURL(blob) };
       renderUploadModal();
+    }
+  }
+
+  // ==================== 图片框选编辑器（触屏 + 鼠标，连续框多题） ====================
+  const cropEditorState = {
+    active: false, draftIdx: -1, sourceBlob: null, sourceW: 0, sourceH: 0, sourceUrl: '',
+    drawable: null, box: { x: 0.06, y: 0.06, w: 0.88, h: 0.36 }, savedCount: 0, busy: false
+  };
+
+  function openCropEditor(idx) {
+    const d = state.drafts[idx];
+    if (!d || state.uploading) return;
+    closeCropEditor(false);
+    const st = cropEditorState;
+    st.active = true; st.draftIdx = idx; st.sourceBlob = d.blob; st.sourceW = d.width; st.sourceH = d.height;
+    st.sourceUrl = d.previewUrl; st.savedCount = 0; st.busy = false;
+    st.box = null;
+
+    const rootDiv = document.createElement('div');
+    rootDiv.id = 'wq-crop-overlay';
+    rootDiv.className = 'crop-full-overlay';
+    rootDiv.innerHTML =
+      '<div class="crop-topbar">' +
+        '<div class="crop-title"><span>框选题目区域</span><span id="crop-saved-badge" class="crop-saved-badge" style="display:none"></span></div>' +
+        '<button type="button" class="btn btn-sm" style="background:#e2e8f0;color:#0f172a;font-weight:700;padding:6px 16px" id="crop-done-btn">完成</button>' +
+      '</div>' +
+      '<div class="crop-stage-tip">在图上按住拖动即可框出题目；拖动蓝框可移动，拖动四角圆点可调大小</div>' +
+      '<div class="crop-stage" id="crop-stage">' +
+        '<div class="crop-img-wrap" id="crop-img-wrap">' +
+          '<img id="crop-img" src="' + st.sourceUrl + '" alt="原图">' +
+          '<div class="crop-box" id="crop-box">' +
+            '<div class="crop-grid-line" style="left:33.33%;top:0;bottom:0;width:1px"></div>' +
+            '<div class="crop-grid-line" style="left:66.66%;top:0;bottom:0;width:1px"></div>' +
+            '<div class="crop-grid-line" style="top:33.33%;left:0;right:0;height:1px"></div>' +
+            '<div class="crop-grid-line" style="top:66.66%;left:0;right:0;height:1px"></div>' +
+          '</div>' +
+          ['nw', 'ne', 'sw', 'se'].map(function (dir) {
+            return '<div class="crop-handle-hit" data-dir="' + dir + '"><div class="crop-handle" style="position:static"></div></div>';
+          }).join('') +
+        '</div>' +
+      '</div>' +
+      '<div class="crop-bottombar">' +
+        '<div class="crop-status-line" id="crop-status-line">请用手指（或鼠标）在题目上按住拖出一个框，完整框住这一道题</div>' +
+        '<div class="crop-btn-row2">' +
+          '<button type="button" class="btn btn-ghost" id="crop-reset-btn" style="background:#1e293b;color:#e2e8f0;border:1px solid #334155">清空重画</button>' +
+          '<button type="button" class="btn btn-soft" id="crop-replace-btn" style="font-weight:600">替换当前这张图</button>' +
+        '</div>' +
+        '<button type="button" class="btn btn-primary btn-block" id="crop-save-next-btn" style="padding:12px;font-size:15px;font-weight:700">存下框内这一题，继续框下一题</button>' +
+      '</div>';
+    document.body.appendChild(rootDiv);
+
+    loadDrawable(st.sourceBlob).then(function (dr) {
+      st.drawable = dr;
+      layoutCropStage();
+    }).catch(function () {});
+
+    layoutCropStage();
+    window.addEventListener('resize', layoutCropStage);
+
+    document.getElementById('crop-done-btn').addEventListener('click', function () { closeCropEditor(true); });
+    document.getElementById('crop-reset-btn').addEventListener('click', function () {
+      cropEditorState.box = null;
+      positionCropBoxDom();
+      const el = document.getElementById('crop-status-line');
+      if (el) el.textContent = '已清空选框，请在图上按住拖动重新框选';
+    });
+    document.getElementById('crop-replace-btn').addEventListener('click', async function () {
+      if (cropEditorState.busy) return;
+      if (!cropEditorState.box) { toast('请先拖动框出要保留的题目区域', true); return; }
+      cropEditorState.busy = true;
+      try {
+        const cropped = await cropCurrentBoxBlob();
+        const i = cropEditorState.draftIdx;
+        if (state.drafts[i] && cropped) {
+          const old = state.drafts[i];
+          // 保留原图大小记录仅用于参考，替换后尺寸为裁剪图
+          state.drafts[i] = { blob: cropped.blob, width: cropped.width, height: cropped.height, origSize: cropped.blob.size, previewUrl: cropped.previewUrl };
+          try { URL.revokeObjectURL(old.previewUrl); } catch (e) {}
+          closeCropEditor(true);
+          renderUploadModal();
+          toast('已用框选部分替换当前图片');
+        }
+      } catch (e) {
+        toast(e.message || '裁剪失败', true);
+      } finally {
+        cropEditorState.busy = false;
+      }
+    });
+    document.getElementById('crop-save-next-btn').addEventListener('click', async function () {
+      if (cropEditorState.busy) return;
+      const box = cropEditorState.box;
+      if (!box) { toast('请先在图上按住拖动框住一道题', true); return; }
+      if (box.w < 0.03 || box.h < 0.02) { toast('选框太小了，请框住完整的一道题', true); return; }
+      cropEditorState.busy = true;
+      const statusEl = document.getElementById('crop-status-line');
+      try {
+        if (statusEl) statusEl.textContent = '正在裁出这道题…';
+        const cropped = await cropCurrentBoxBlob();
+        const st2 = cropEditorState;
+        const insertAt = Math.min(state.drafts.length, st2.draftIdx + 1 + st2.savedCount);
+        state.drafts.splice(insertAt, 0, { blob: cropped.blob, width: cropped.width, height: cropped.height, origSize: cropped.blob.size, previewUrl: cropped.previewUrl });
+        st2.savedCount++;
+        const badge = document.getElementById('crop-saved-badge');
+        if (badge) { badge.style.display = ''; badge.textContent = '已框出 ' + st2.savedCount + ' 道新题'; }
+        if (statusEl) statusEl.textContent = '已存下 ' + st2.savedCount + ' 道（裁后约 ' + Math.round(cropped.blob.size / 1024) + ' KB）。可继续框下一题，或点右上角「完成」返回';
+        // 清空选框，方便用户直接在下一道题上拖出新框
+        st2.box = null;
+        positionCropBoxDom();
+      } catch (e) {
+        toast(e.message || '裁剪失败', true);
+        if (statusEl) statusEl.textContent = '裁剪失败，请重新框选';
+      } finally {
+        cropEditorState.busy = false;
+      }
+    });
+
+    // 指针事件：画框 / 移框 / 缩放手柄
+    const wrapEl = document.getElementById('crop-img-wrap');
+    let dragMode = null, dragDir = '', startPt = null, startBox = null, activePid = null;
+
+    wrapEl.addEventListener('pointerdown', function (e) {
+      if (cropEditorState.busy) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const rect = wrapEl.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const px = (e.clientX - rect.left) / rect.width;
+      const py = (e.clientY - rect.top) / rect.height;
+      startPt = { x: px, y: py };
+      startBox = Object.assign({}, cropEditorState.box);
+      const hitEl = e.target.closest ? e.target.closest('.crop-handle-hit') : null;
+      if (hitEl) {
+        dragMode = 'resize';
+        dragDir = hitEl.dataset.dir || 'se';
+      } else if (cropEditorState.box && e.target.closest && e.target.closest('#crop-box')) {
+        dragMode = 'move';
+      } else {
+        dragMode = 'draw';
+        cropEditorState.box = { x: Math.max(0, Math.min(1, px)), y: Math.max(0, Math.min(1, py)), w: 0, h: 0 };
+      }
+      activePid = e.pointerId;
+      try { wrapEl.setPointerCapture(e.pointerId); } catch (err) {}
+      positionCropBoxDom();
+    });
+
+    wrapEl.addEventListener('pointermove', function (e) {
+      if (!dragMode || e.pointerId !== activePid || !startPt) return;
+      e.preventDefault();
+      const rect = wrapEl.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const cx = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      const cy = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+      const b = cropEditorState.box;
+      if (dragMode === 'draw') {
+        const x0 = Math.min(startPt.x, cx), y0 = Math.min(startPt.y, cy);
+        b.x = Math.max(0, x0); b.y = Math.max(0, y0);
+        b.w = Math.min(1 - b.x, Math.abs(cx - startPt.x));
+        b.h = Math.min(1 - b.y, Math.abs(cy - startPt.y));
+      } else if (dragMode === 'move') {
+        const dx = cx - startPt.x, dy = cy - startPt.y;
+        b.x = Math.max(0, Math.min(1 - startBox.w, startBox.x + dx));
+        b.y = Math.max(0, Math.min(1 - startBox.h, startBox.y + dy));
+      } else if (dragMode === 'resize') {
+        const minW = 0.03, minH = 0.02;
+        let left = startBox.x, right = startBox.x + startBox.w;
+        let top = startBox.y, bottom = startBox.y + startBox.h;
+        if (dragDir.indexOf('w') >= 0) left = Math.max(0, Math.min(right - minW, cx));
+        if (dragDir.indexOf('e') >= 0) right = Math.min(1, Math.max(left + minW, cx));
+        if (dragDir.indexOf('n') >= 0) top = Math.max(0, Math.min(bottom - minH, cy));
+        if (dragDir.indexOf('s') >= 0) bottom = Math.min(1, Math.max(top + minH, cy));
+        b.x = left; b.y = top; b.w = right - left; b.h = bottom - top;
+      }
+      positionCropBoxDom();
+    });
+
+    function endDrag(e) {
+      if (!dragMode || (e && e.pointerId !== activePid)) return;
+      if (dragMode === 'draw' && (cropEditorState.box.w < 0.025 || cropEditorState.box.h < 0.015)) {
+        // 只是轻点了一下空白：恢复小默认框在点击处，避免产生不可见微框
+        const b = cropEditorState.box;
+        b.w = Math.min(0.5, 1 - b.x); b.h = Math.min(0.2, 1 - b.y);
+      }
+      try { if (activePid != null) wrapEl.releasePointerCapture(activePid); } catch (err) {}
+      dragMode = null; startPt = null; activePid = null;
+      positionCropBoxDom();
+    }
+    wrapEl.addEventListener('pointerup', endDrag);
+    wrapEl.addEventListener('pointercancel', endDrag);
+  }
+
+  function layoutCropStage() {
+    if (!cropEditorState.active) return;
+    const stage = document.getElementById('crop-stage');
+    const wrap = document.getElementById('crop-img-wrap');
+    if (!stage || !wrap) return;
+    const availW = Math.max(120, stage.clientWidth - 20);
+    const availH = Math.max(120, stage.clientHeight - 20);
+    const imgAspect = (cropEditorState.sourceW || 1) / (cropEditorState.sourceH || 1);
+    let dispW = availW, dispH = dispW / imgAspect;
+    if (dispH > availH) { dispH = availH; dispW = dispH * imgAspect; }
+    wrap.style.width = Math.round(dispW) + 'px';
+    wrap.style.height = Math.round(dispH) + 'px';
+    positionCropBoxDom();
+  }
+
+  function positionCropBoxDom() {
+    const wrap = document.getElementById('crop-img-wrap');
+    const boxEl = document.getElementById('crop-box');
+    if (!wrap || !boxEl) return;
+    const W = wrap.clientWidth || 1, H = wrap.clientHeight || 1;
+    const b = cropEditorState.box;
+    const hits = wrap.querySelectorAll('.crop-handle-hit');
+    if (!b) {
+      boxEl.style.display = 'none';
+      hits.forEach(function (h) { h.style.display = 'none'; });
+      return;
+    }
+    boxEl.style.display = 'block';
+    hits.forEach(function (h) { h.style.display = 'flex'; });
+    boxEl.style.left = (b.x * W) + 'px';
+    boxEl.style.top = (b.y * H) + 'px';
+    boxEl.style.width = (b.w * W) + 'px';
+    boxEl.style.height = (b.h * H) + 'px';
+    const posMap = {
+      nw: [b.x * W, b.y * H], ne: [(b.x + b.w) * W, b.y * H],
+      sw: [b.x * W, (b.y + b.h) * H], se: [(b.x + b.w) * W, (b.y + b.h) * H]
+    };
+    hits.forEach(function (h) {
+      const p = posMap[h.dataset.dir] || [0, 0];
+      h.style.left = p[0] + 'px';
+      h.style.top = p[1] + 'px';
+    });
+  }
+
+  async function cropCurrentBoxBlob() {
+    const st = cropEditorState;
+    if (!st.sourceBlob) throw new Error('原图不存在');
+    const drawable = st.drawable || await loadDrawable(st.sourceBlob);
+    const fullW = drawable.width || st.sourceW, fullH = drawable.height || st.sourceH;
+    let sx = Math.round(st.box.x * fullW), sy = Math.round(st.box.y * fullH);
+    let sw = Math.round(st.box.w * fullW), sh = Math.round(st.box.h * fullH);
+    sx = Math.max(0, Math.min(fullW - 10, sx)); sy = Math.max(0, Math.min(fullH - 10, sy));
+    sw = Math.max(10, Math.min(fullW - sx, sw)); sh = Math.max(10, Math.min(fullH - sy, sh));
+
+    const scale = Math.min(1, 1600 / Math.max(sw, sh));
+    const cw = Math.max(1, Math.round(sw * scale)), ch = Math.max(1, Math.round(sh * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = cw; canvas.height = ch;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, cw, ch);
+    ctx.drawImage(drawable, sx, sy, sw, sh, 0, 0, cw, ch);
+    const blob = await new Promise(function (resolve) { canvas.toBlob(function (b) { resolve(b); }, 'image/jpeg', 0.80); });
+    if (!blob) throw new Error('图片裁剪压缩失败');
+    return { blob: blob, width: cw, height: ch, previewUrl: URL.createObjectURL(blob) };
+  }
+
+  function closeCropEditor(showSummary) {
+    const st = cropEditorState;
+    if (!st.active) return;
+    const hadSaved = st.savedCount;
+    st.active = false;
+    window.removeEventListener('resize', layoutCropStage);
+    if (st.drawable && st.drawable.close) { try { st.drawable.close(); } catch (e) {} }
+    st.drawable = null; st.sourceBlob = null;
+    const ov = document.getElementById('wq-crop-overlay');
+    if (ov && ov.parentNode) ov.parentNode.removeChild(ov);
+    if (state.modalOpen === 'upload') renderUploadModal();
+    if (showSummary && hadSaved > 0) {
+      toast('已框出 ' + hadSaved + ' 道独立题目！如不再需要最开始的整页原图，点它的「移除」即可');
     }
   }
 
@@ -6023,9 +6649,10 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
       if (act === 'album') return document.getElementById('input-album').click();
       if (act === 'camera-more') { state.uploadNote = (document.getElementById('upload-note') && document.getElementById('upload-note').value) || state.uploadNote; return document.getElementById('input-camera').click(); }
       if (act === 'album-more') { state.uploadNote = (document.getElementById('upload-note') && document.getElementById('upload-note').value) || state.uploadNote; return document.getElementById('input-album').click(); }
-      if (act === 'close-upload') { if (!state.uploading) { clearDrafts(); closeModal(); } return; }
+      if (act === 'close-upload') { if (cropEditorState.active) closeCropEditor(false); if (!state.uploading) { clearDrafts(); closeModal(); } return; }
       if (act === 'overlay-upload') { if (e.target === t && !state.uploading) { clearDrafts(); closeModal(); } return; }
       if (act === 'rotate-draft') return rotateDraft(Number(t.dataset.idx));
+      if (act === 'crop-draft') { if (!state.uploading) openCropEditor(Number(t.dataset.idx)); return; }
       if (act === 'remove-draft') {
         if (state.uploading) return;
         const idx = Number(t.dataset.idx);
@@ -7801,7 +8428,7 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
       var url = URL.createObjectURL(file);
       var img = new Image();
       img.onload = function () {
-        var max = 2000, w = img.width, h = img.height;
+        var max = 1700, w = img.width, h = img.height;
         if (Math.max(w, h) > max) {
           var s = max / Math.max(w, h);
           w = Math.round(w * s);
@@ -7813,7 +8440,7 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
         c.toBlob(function (b) {
           URL.revokeObjectURL(url);
           resolve(b || file);
-        }, 'image/jpeg', 0.88);
+        }, 'image/jpeg', 0.80);
       };
       img.onerror = function () { URL.revokeObjectURL(url); resolve(file); };
       img.src = url;

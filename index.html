@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="wq-version" content="v8.4.4-photo-crop-compact-pdf">
+<meta name="wq-version" content="v8.4.5-crop-replace-dl2-grade-fix">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f4f6fb">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -202,7 +202,7 @@ details.help summary{cursor:pointer;font-weight:600;color:#334155}
   .section-box{break-inside:avoid}
 }
 
-/* ===== v8.4.4 真实试卷比例 PDF 排版（96DPI 物理映射：1pt 纸面 = 1pt CSS）===== */
+/* ===== v8.4.5 真实试卷比例 PDF 排版（96DPI 物理映射：1pt 纸面 = 1pt CSS）===== */
 .exp-canvas-root{position:fixed;left:-12000px;top:0;width:642.5px;background:#ffffff;z-index:-1;pointer-events:none}
 .exp-canvas-root .exp-item{width:642.5px;background:#ffffff;padding:0;color:#111827;font-size:11pt;line-height:1.45;box-sizing:border-box}
 .exp-canvas-root .exp-q-row{display:flex;align-items:flex-start;width:100%}
@@ -227,7 +227,7 @@ details.help summary{cursor:pointer;font-weight:600;color:#334155}
 .exp-canvas-root .exp-paper-item.exam-main-ans .rich .katex-display, .exp-canvas-root .exp-paper-item .katex-display{margin:2.5pt 0 !important;padding:0 !important;text-align:left !important;overflow:visible !important}
 .exp-canvas-root .exp-ans-indent{padding-left:8.5mm;box-sizing:border-box}
 
-/* ===== v8.4.4 草稿卡片与图片框选器样式 ===== */
+/* ===== v8.4.5 草稿卡片与图片框选器样式 ===== */
 .draft-item .draft-btns{flex-wrap:wrap}
 .draft-item .draft-btns button{flex:1 1 33%;min-width:0;padding:7px 1px;font-size:11px;color:#2563eb;white-space:nowrap}
 .draft-item .draft-btns button.act-rotate{color:#475569}
@@ -4701,24 +4701,21 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
     let resultHtml = '';
     if (state.lastExport) {
       const le = state.lastExport;
-      const pracPart =
-        '<div class="exp-pair-card practice">' +
-        '<strong>① 无答案练习卷</strong> <span class="small muted">（' + le.practicePages + ' 页 · 拿去打印做题）</span>' +
-        '<a class="btn btn-primary btn-block mt8" id="exp-btn-preview" href="' + escHtml(le.practiceUrl) + '" target="_blank" rel="noopener">打开无答案练习卷打印</a>' +
-        '<a class="btn btn-ghost btn-block mt8" id="exp-btn-download" href="' + escHtml(le.practiceUrl) + '" download="' + escHtml(le.practiceName) + '">下载无答案练习卷 PDF</a>' +
-        '</div>';
-      const ansPart = le.withAnswers && le.answerUrl
-        ? '<div class="exp-pair-card answer">' +
-          '<strong>② 有答案订正版</strong> <span class="small muted">（' + le.answerPages + ' 页 · 做完对答案）</span>' +
-          '<a class="btn btn-ghost btn-block mt8" id="exp-btn-ans-preview" href="' + escHtml(le.answerUrl) + '" target="_blank" rel="noopener" style="border-color:#10b981;color:#047857;font-weight:700">打开有答案订正版核对</a>' +
-          '<a class="btn btn-ghost btn-block mt8" id="exp-btn-ans-download" href="' + escHtml(le.answerUrl) + '" download="' + escHtml(le.answerName) + '">下载有答案订正版 PDF</a>' +
-          '</div>'
+      const btnBase = 'display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 18px;border-radius:14px;color:#ffffff;text-decoration:none;font-weight:700;font-size:16px;line-height:1.35;box-shadow:0 4px 14px rgba(37,99,235,0.22);margin-top:12px;';
+      const pracBtn =
+        '<a id="exp-btn-download" href="' + escHtml(le.practiceUrl) + '" download="' + escHtml(le.practiceName) + '" style="' + btnBase + 'background:linear-gradient(135deg,#2563eb,#1d4ed8)">' +
+          '<span>下载文件 1：错题练习卷 PDF<br><span style="font-size:12px;font-weight:400;opacity:0.92">无答案纯题目 · ' + le.practicePages + ' 页 · 直接打印做题</span></span>' +
+          '<span style="font-size:22px">⬇</span></a>';
+      const ansBtn = (le.withAnswers && le.answerUrl)
+        ? ('<a id="exp-btn-ans-download" href="' + escHtml(le.answerUrl) + '" download="' + escHtml(le.answerName) + '" style="' + btnBase + 'background:linear-gradient(135deg,#10b981,#059669);box-shadow:0 4px 14px rgba(16,185,129,0.22)">' +
+          '<span>下载文件 2：参考答案 PDF<br><span style="font-size:12px;font-weight:400;opacity:0.92">有答案订正版 · ' + le.answerPages + ' 页 · 做完核对</span></span>' +
+          '<span style="font-size:22px">⬇</span></a>')
         : '';
-      resultHtml = '<div class="notice notice-green mt12"><strong>已生成 ' + le.count + ' 题的配套 PDF</strong>' +
+      resultHtml = '<div id="exp-result-box" style="margin-top:14px">' +
+        '<div class="notice notice-green" style="margin-top:0"><strong>✅ 两个 PDF 已在你手机本地生成完毕</strong>' +
         (le.skipped > 0 ? '<br><span class="small">另有 ' + le.skipped + ' 道暂无文字题干的题未导出。</span>' : '') +
-        '<br><span class="small">已尝试自动保存到下载目录；若没有保存或要直接打印，点下面按钮即可。</span></div>' +
-        pracPart + ansPart +
-        '<p class="small muted mt8">iPhone 打印/保存方法：点上方<strong>“打开…”</strong>预览 → 右上角<strong>分享按钮（方框向上箭头）</strong> → 选<strong>打印</strong>（AirPrint）或<strong>存储到文件</strong>。</p>';
+        '<br><span class="small">分别点下面按钮下载保存即可，不会再自动跳转或弹出预览页。</span></div>' +
+        pracBtn + ansBtn + '</div>';
     }
 
     root.innerHTML =
@@ -5944,17 +5941,10 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
       state.exporting = false;
       renderExportModal();
 
-      // 自动触发下载（先练习卷，稍隔片刻再下载答案册，兼容移动端多文件下载）
-      const triggerDownload = function (href, name) {
-        const a = document.createElement('a');
-        a.href = href; a.download = name;
-        document.body.appendChild(a); a.click(); a.remove();
-      };
-      triggerDownload(practiceUrl, practiceName);
-      if (answerUrl) setTimeout(function () { triggerDownload(answerUrl, answerName); }, 450);
-      toast(answerUrl
-        ? ('已生成练习卷（' + res.practicePages + ' 页）与订正答案册（' + res.answerPages + ' 页）')
-        : ('无答案练习卷已生成（' + res.practicePages + ' 页）'));
+      // 不自动下载、不跳转任何页面：停留在当前弹窗，由用户手动点击两个下载按钮
+      const rb = document.getElementById('exp-result-box');
+      if (rb && rb.scrollIntoView) { try { rb.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {} }
+      toast(answerUrl ? '两个 PDF 已生成，点下方按钮分别下载' : '练习卷 PDF 已生成，点下方按钮下载');
     } catch (err) {
       state.exporting = false;
       renderExportModal();
@@ -6008,18 +5998,33 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
     const files = Array.from(fileList || []).filter(Boolean);
     if (!files.length) return;
     openUploadModal();
-    const statusEl = document.getElementById('draft-processing');
+    let statusEl = document.getElementById('draft-processing');
+    const newObjs = [];
     for (const f of files) {
       try {
-        if (statusEl) statusEl.textContent = '正在压缩处理照片（剩余约 ' + files.length + ' 张）…';
+        statusEl = document.getElementById('draft-processing');
+        if (statusEl) statusEl.textContent = '正在压缩照片（剩余 ' + (files.length - newObjs.length) + ' 张）…';
         const p = await compressPhoto(f);
         state.drafts.push(p);
+        newObjs.push(p);
       } catch (e) {
         toast(e.message || '某张图片处理失败', true);
       }
     }
-    if (statusEl) statusEl.textContent = '';
+    // 框选产生的独立题目图，必须按「每张照片一道题」独立入库，避免被合并成一道
+    state.uploadMode = 'each';
     renderUploadModal();
+    if (newObjs.length && !state.uploading) {
+      if (cropEditorState.active) {
+        // 若正在框选上一批，排队等它完成后由用户手动点列表中的「框选」
+        toast('照片已加入列表，可点图片下方「框选」框题');
+      } else {
+        // 拍完照/选完图第一时间弹出框选器
+        setTimeout(function () {
+          if (!cropEditorState.active && !state.uploading) startCropQueue(newObjs);
+        }, 120);
+      }
+    }
   }
 
   function openUploadModal() {
@@ -6057,7 +6062,7 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
       '<div class="up-tip" style="margin:8px 0 10px">照片已自动压缩省空间（最长边 1600px）；AI 自动识别科目、题型并完成解答。</div>' +
       (state.mode === 'demo' ? '<div class="notice notice-amber">演示模式：可以体验选图和压缩预览，但不会真正上传到 GitHub。</div>' : '') +
       '<div id="draft-processing" class="small muted mb8"></div>' +
-      (state.drafts.length ? '<div class="draft-tip-box">一张图拍了多道题？点图片下方「框选」只框其中一道（可连续框多道），再把多余的整页原图点「移除」即可。</div><div class="draft-grid">' + draftHtml + '</div>' :
+      (state.drafts.length ? '<div class="draft-tip-box">每张图只保留你要的题：点「框选」保存后，裁出的题目照片会直接替换掉这张原照片。拍完照会自动弹出框选。</div><div class="draft-grid">' + draftHtml + '</div>' :
         '<div class="empty" style="padding:24px 14px">还没有选照片，点下方“拍照”或“相册”添加</div>') +
       '<div class="btn-row mt12">' +
       '<button class="btn btn-soft btn-sm" data-act="camera-more" ' + (state.uploading ? 'disabled' : '') + '>' + iconSvg('camera') + ' 继续拍照</button>' +
@@ -6108,30 +6113,65 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
     }
   }
 
-  // ==================== 图片框选编辑器（触屏 + 鼠标，连续框多题） ====================
+  // ==================== 图片框选编辑器（拍完即框 · 只保留框选题替换原图） ====================
   const cropEditorState = {
     active: false, draftIdx: -1, sourceBlob: null, sourceW: 0, sourceH: 0, sourceUrl: '',
-    drawable: null, box: { x: 0.06, y: 0.06, w: 0.88, h: 0.36 }, savedCount: 0, busy: false
+    drawable: null, box: null, savedCount: 0, busy: false,
+    draftObj: null, queue: [], collected: []
   };
+
+  function startCropQueue(objList) {
+    const valid = (objList || []).filter(function (o) { return state.drafts.indexOf(o) !== -1; });
+    if (!valid.length) { renderUploadModal(); return; }
+    openCropEditorForObj(valid[0], valid.slice(1));
+  }
 
   function openCropEditor(idx) {
     const d = state.drafts[idx];
     if (!d || state.uploading) return;
-    closeCropEditor(false);
+    openCropEditorForObj(d, []);
+  }
+
+  function renderCropCollectedStrip() {
+    const strip = document.getElementById('crop-collected-strip');
+    if (!strip) return;
+    const arr = cropEditorState.collected || [];
+    if (!arr.length) {
+      strip.style.display = 'none';
+      strip.innerHTML = '';
+    } else {
+      strip.style.display = 'flex';
+      strip.innerHTML = '<div class="crop-strip-imgs">' + arr.map(function (c) {
+        return '<img src="' + c.previewUrl + '" alt="已框题目">';
+      }).join('') + '</div><div class="crop-strip-label">已框好 ' + arr.length + ' 道</div>';
+    }
+    layoutCropStage();
+  }
+
+  function openCropEditorForObj(draftObj, restQueue) {
+    if (!draftObj || state.uploading) return;
+    teardownCropDom(false);
     const st = cropEditorState;
-    st.active = true; st.draftIdx = idx; st.sourceBlob = d.blob; st.sourceW = d.width; st.sourceH = d.height;
-    st.sourceUrl = d.previewUrl; st.savedCount = 0; st.busy = false;
-    st.box = null;
+    st.active = true; st.draftObj = draftObj;
+    st.draftIdx = state.drafts.indexOf(draftObj);
+    st.sourceBlob = draftObj.blob; st.sourceW = draftObj.width; st.sourceH = draftObj.height;
+    st.sourceUrl = draftObj.previewUrl; st.savedCount = 0; st.busy = false;
+    st.box = null; st.collected = []; st.queue = (restQueue || []).slice();
+
+    const batchTip = st.queue.length ? ('（这一批还有 ' + st.queue.length + ' 张待框）') : '';
 
     const rootDiv = document.createElement('div');
     rootDiv.id = 'wq-crop-overlay';
     rootDiv.className = 'crop-full-overlay';
     rootDiv.innerHTML =
+      '<style>.crop-collected-strip{display:flex;align-items:center;gap:8px;padding:6px 8px;background:#1e293b;border-radius:10px;overflow-x:auto;max-height:56px}' +
+      '.crop-strip-imgs{display:flex;gap:6px;flex:1;overflow-x:auto}.crop-strip-imgs img{height:36px;width:auto;border-radius:5px;border:1.5px solid #3b82f6;background:#fff;flex:none}' +
+      '.crop-strip-label{font-size:12px;color:#93c5fd;font-weight:700;white-space:nowrap}</style>' +
       '<div class="crop-topbar">' +
-        '<div class="crop-title"><span>框选题目区域</span><span id="crop-saved-badge" class="crop-saved-badge" style="display:none"></span></div>' +
-        '<button type="button" class="btn btn-sm" style="background:#e2e8f0;color:#0f172a;font-weight:700;padding:6px 16px" id="crop-done-btn">完成</button>' +
+        '<div class="crop-title" style="font-weight:700;font-size:16px"><span>框选题目</span><span id="crop-saved-badge" class="crop-saved-badge" style="display:none"></span></div>' +
+        '<button type="button" class="btn btn-sm" style="background:#e2e8f0;color:#0f172a;font-weight:700;padding:6px 14px;white-space:nowrap" id="crop-skip-btn">不框，用原图</button>' +
       '</div>' +
-      '<div class="crop-stage-tip">在图上按住拖动即可框出题目；拖动蓝框可移动，拖动四角圆点可调大小</div>' +
+      '<div class="crop-stage-tip">手指在题目上按住拖动画框（拖蓝框移动、拖圆点调大小）<br>完成后列表里<strong>只保留框出的题目照片</strong>，原照片会被替换</div>' +
       '<div class="crop-stage" id="crop-stage">' +
         '<div class="crop-img-wrap" id="crop-img-wrap">' +
           '<img id="crop-img" src="' + st.sourceUrl + '" alt="原图">' +
@@ -6147,12 +6187,13 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
         '</div>' +
       '</div>' +
       '<div class="crop-bottombar">' +
-        '<div class="crop-status-line" id="crop-status-line">请用手指（或鼠标）在题目上按住拖出一个框，完整框住这一道题</div>' +
+        '<div id="crop-collected-strip" class="crop-collected-strip" style="display:none"></div>' +
+        '<div class="crop-status-line" id="crop-status-line">' + (batchTip || '请先在题目上按住拖动，框出一道题') + '</div>' +
         '<div class="crop-btn-row2">' +
-          '<button type="button" class="btn btn-ghost" id="crop-reset-btn" style="background:#1e293b;color:#e2e8f0;border:1px solid #334155">清空重画</button>' +
-          '<button type="button" class="btn btn-soft" id="crop-replace-btn" style="font-weight:600">替换当前这张图</button>' +
+          '<button type="button" class="btn btn-ghost" id="crop-reset-btn" style="background:#1e293b;color:#e2e8f0;border:1px solid #334155;padding:10px">清空重画</button>' +
+          '<button type="button" class="btn btn-soft" id="crop-add-more-btn" style="font-weight:600;padding:10px">暂存这道，再框下一题</button>' +
         '</div>' +
-        '<button type="button" class="btn btn-primary btn-block" id="crop-save-next-btn" style="padding:12px;font-size:15px;font-weight:700">存下框内这一题，继续框下一题</button>' +
+        '<button type="button" class="btn btn-primary btn-block" id="crop-finish-btn" style="padding:13px;font-size:15px;font-weight:700">完成框选，只保留框出的题目</button>' +
       '</div>';
     document.body.appendChild(rootDiv);
 
@@ -6164,61 +6205,50 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
     layoutCropStage();
     window.addEventListener('resize', layoutCropStage);
 
-    document.getElementById('crop-done-btn').addEventListener('click', function () { closeCropEditor(true); });
     document.getElementById('crop-reset-btn').addEventListener('click', function () {
+      if (cropEditorState.busy) return;
       cropEditorState.box = null;
       positionCropBoxDom();
       const el = document.getElementById('crop-status-line');
       if (el) el.textContent = '已清空选框，请在图上按住拖动重新框选';
     });
-    document.getElementById('crop-replace-btn').addEventListener('click', async function () {
-      if (cropEditorState.busy) return;
-      if (!cropEditorState.box) { toast('请先拖动框出要保留的题目区域', true); return; }
-      cropEditorState.busy = true;
-      try {
-        const cropped = await cropCurrentBoxBlob();
-        const i = cropEditorState.draftIdx;
-        if (state.drafts[i] && cropped) {
-          const old = state.drafts[i];
-          // 保留原图大小记录仅用于参考，替换后尺寸为裁剪图
-          state.drafts[i] = { blob: cropped.blob, width: cropped.width, height: cropped.height, origSize: cropped.blob.size, previewUrl: cropped.previewUrl };
-          try { URL.revokeObjectURL(old.previewUrl); } catch (e) {}
-          closeCropEditor(true);
-          renderUploadModal();
-          toast('已用框选部分替换当前图片');
-        }
-      } catch (e) {
-        toast(e.message || '裁剪失败', true);
-      } finally {
-        cropEditorState.busy = false;
+
+    document.getElementById('crop-add-more-btn').addEventListener('click', async function () {
+      const st2 = cropEditorState;
+      if (st2.busy) return;
+      if (!st2.box || st2.box.w < 0.03 || st2.box.h < 0.02) {
+        toast('请先在图上按住拖出一个框，再点暂存', true);
+        return;
       }
-    });
-    document.getElementById('crop-save-next-btn').addEventListener('click', async function () {
-      if (cropEditorState.busy) return;
-      const box = cropEditorState.box;
-      if (!box) { toast('请先在图上按住拖动框住一道题', true); return; }
-      if (box.w < 0.03 || box.h < 0.02) { toast('选框太小了，请框住完整的一道题', true); return; }
-      cropEditorState.busy = true;
+      st2.busy = true;
       const statusEl = document.getElementById('crop-status-line');
       try {
-        if (statusEl) statusEl.textContent = '正在裁出这道题…';
-        const cropped = await cropCurrentBoxBlob();
-        const st2 = cropEditorState;
-        const insertAt = Math.min(state.drafts.length, st2.draftIdx + 1 + st2.savedCount);
-        state.drafts.splice(insertAt, 0, { blob: cropped.blob, width: cropped.width, height: cropped.height, origSize: cropped.blob.size, previewUrl: cropped.previewUrl });
-        st2.savedCount++;
-        const badge = document.getElementById('crop-saved-badge');
-        if (badge) { badge.style.display = ''; badge.textContent = '已框出 ' + st2.savedCount + ' 道新题'; }
-        if (statusEl) statusEl.textContent = '已存下 ' + st2.savedCount + ' 道（裁后约 ' + Math.round(cropped.blob.size / 1024) + ' KB）。可继续框下一题，或点右上角「完成」返回';
-        // 清空选框，方便用户直接在下一道题上拖出新框
+        if (statusEl) statusEl.textContent = '正在裁下这道题…';
+        const c = await cropCurrentBoxBlob();
+        st2.collected.push(c);
         st2.box = null;
         positionCropBoxDom();
+        renderCropCollectedStrip();
+        const badge = document.getElementById('crop-saved-badge');
+        if (badge) { badge.style.display = ''; badge.textContent = '已存 ' + st2.collected.length + ' 道'; }
+        if (statusEl) statusEl.textContent = '已暂存第 ' + st2.collected.length + ' 道！继续框下一道题，或点下方蓝色按钮完成';
       } catch (e) {
         toast(e.message || '裁剪失败', true);
         if (statusEl) statusEl.textContent = '裁剪失败，请重新框选';
       } finally {
         cropEditorState.busy = false;
       }
+    });
+
+    document.getElementById('crop-finish-btn').addEventListener('click', async function () {
+      await finishCurrentCropToDrafts();
+    });
+
+    document.getElementById('crop-skip-btn').addEventListener('click', function () {
+      // 明确选择「不框，用原图」：释放未提交的暂存图，保留原草稿不动，继续队列下一张
+      (cropEditorState.collected || []).forEach(function (c) { try { URL.revokeObjectURL(c.previewUrl); } catch (e) {} });
+      cropEditorState.collected = [];
+      advanceQueueOrFinish(0, true);
     });
 
     // 指针事件：画框 / 移框 / 缩放手柄
@@ -6295,6 +6325,44 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
     wrapEl.addEventListener('pointercancel', endDrag);
   }
 
+  async function finishCurrentCropToDrafts() {
+    const st = cropEditorState;
+    if (st.busy) return;
+    const hasCurrentBox = st.box && st.box.w >= 0.03 && st.box.h >= 0.02;
+    if (!st.collected.length && !hasCurrentBox) {
+      toast('请先拖动框出题目，或点右上角「不框，用原图」', true);
+      const el = document.getElementById('crop-status-line');
+      if (el) el.textContent = '还没框到题目：请在题目上按住拖出一个蓝框';
+      return;
+    }
+    st.busy = true;
+    const statusEl = document.getElementById('crop-status-line');
+    try {
+      const list = st.collected.slice();
+      if (hasCurrentBox) {
+        if (statusEl) statusEl.textContent = '正在裁出当前框选题目…';
+        const lastOne = await cropCurrentBoxBlob();
+        list.push(lastOne);
+      }
+      // 生成新草稿对象替换原草稿对象：原图彻底移除，列表里只保留框选出的题目
+      const replacements = list.map(function (c) {
+        return { blob: c.blob, width: c.width, height: c.height, origSize: c.blob.size, previewUrl: c.previewUrl, fromCrop: true };
+      });
+      const idx = state.drafts.indexOf(st.draftObj);
+      if (idx !== -1) {
+        state.drafts.splice(idx, 1, ...replacements);
+        try { URL.revokeObjectURL(st.draftObj.previewUrl); } catch (e) {}
+      }
+      st.collected = []; // 所有权已移交给 replacements，切勿 revoke 这些 previewUrl
+      state.uploadMode = 'each';
+      advanceQueueOrFinish(list.length, false);
+    } catch (e) {
+      st.busy = false;
+      toast(e.message || '裁剪失败', true);
+      if (statusEl) statusEl.textContent = '裁剪失败，请重试';
+    }
+  }
+
   function layoutCropStage() {
     if (!cropEditorState.active) return;
     const stage = document.getElementById('crop-stage');
@@ -6361,20 +6429,42 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
     return { blob: blob, width: cw, height: ch, previewUrl: URL.createObjectURL(blob) };
   }
 
-  function closeCropEditor(showSummary) {
+  function teardownCropDom(rerenderModal) {
     const st = cropEditorState;
-    if (!st.active) return;
-    const hadSaved = st.savedCount;
     st.active = false;
+    st.busy = false;
     window.removeEventListener('resize', layoutCropStage);
     if (st.drawable && st.drawable.close) { try { st.drawable.close(); } catch (e) {} }
     st.drawable = null; st.sourceBlob = null;
     const ov = document.getElementById('wq-crop-overlay');
     if (ov && ov.parentNode) ov.parentNode.removeChild(ov);
-    if (state.modalOpen === 'upload') renderUploadModal();
-    if (showSummary && hadSaved > 0) {
-      toast('已框出 ' + hadSaved + ' 道独立题目！如不再需要最开始的整页原图，点它的「移除」即可');
+    if (rerenderModal && state.modalOpen === 'upload') renderUploadModal();
+  }
+
+  function advanceQueueOrFinish(replacedCount, skipped) {
+    const rest = (cropEditorState.queue || []).filter(function (o) { return state.drafts.indexOf(o) !== -1; });
+    teardownCropDom(false);
+    if (rest.length) {
+      if (!skipped) toast('已替换为 ' + replacedCount + ' 道框选题，接着框下一张');
+      openCropEditorForObj(rest[0], rest.slice(1));
+    } else {
+      if (state.modalOpen === 'upload') renderUploadModal();
+      if (replacedCount > 0) toast('已只保留框出的 ' + replacedCount + ' 道题（原照片已移除）');
+      else if (skipped) toast('已保留原照片，可直接确认存入');
     }
+  }
+
+  function closeCropEditor(showSummary) {
+    const st = cropEditorState;
+    if (!st.active) return;
+    // 用户直接点「完成」关闭但未点保存时：若有已暂存或当前画框，自动帮忙替换，绝不丢框
+    if (showSummary && (st.collected.length || (st.box && st.box.w >= 0.03 && st.box.h >= 0.02))) {
+      finishCurrentCropToDrafts();
+      return;
+    }
+    (st.collected || []).forEach(function (c) { try { URL.revokeObjectURL(c.previewUrl); } catch (e) {} });
+    st.collected = [];
+    teardownCropDom(true);
   }
 
   function clearDrafts() {
@@ -8339,6 +8429,46 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
     else el.textContent = text == null ? '' : text;
   }
 
+  var __qCropCache = {};
+  function cropQuestionDataUrl(fullUrl, bbox) {
+    var key = fullUrl + '|' + JSON.stringify(bbox || null);
+    if (__qCropCache[key]) return Promise.resolve(__qCropCache[key]);
+    return new Promise(function (resolve) {
+      if (!Array.isArray(bbox) || bbox.length !== 4) { resolve(fullUrl); return; }
+      var ymin = Number(bbox[0]), xmin = Number(bbox[1]), ymax = Number(bbox[2]), xmax = Number(bbox[3]);
+      if (!(ymax > ymin && xmax > xmin)) { resolve(fullUrl); return; }
+      var wRatio = (xmax - xmin) / 1000, hRatio = (ymax - ymin) / 1000;
+      // 如果 bbox 几乎覆盖整页（如未标注具体范围），直接展示原图即可
+      if (wRatio > 0.96 && hRatio > 0.96) { resolve(fullUrl); return; }
+      var im = new Image();
+      if (typeof fullUrl === 'string' && fullUrl.indexOf('http') === 0) im.crossOrigin = 'anonymous';
+      im.onerror = function () { resolve(fullUrl); };
+      im.onload = function () {
+        try {
+          var W = im.naturalWidth, H = im.naturalHeight;
+          var padX = 10, padY = 8; // 千分比外扩留白，防止裁掉边缘笔迹
+          var x0 = Math.max(0, Math.floor((xmin - padX) / 1000 * W));
+          var y0 = Math.max(0, Math.floor((ymin - padY) / 1000 * H));
+          var x1 = Math.min(W, Math.ceil((xmax + padX) / 1000 * W));
+          var y1 = Math.min(H, Math.ceil((ymax + padY) / 1000 * H));
+          var cw = Math.max(20, x1 - x0), ch = Math.max(20, y1 - y0);
+          var cv = document.createElement('canvas');
+          cv.width = cw; cv.height = ch;
+          var ctx = cv.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, cw, ch);
+          ctx.drawImage(im, x0, y0, cw, ch, 0, 0, cw, ch);
+          var out = cv.toDataURL('image/jpeg', 0.92);
+          if (Object.keys(__qCropCache).length > 60) __qCropCache = {};
+          __qCropCache[key] = out;
+          resolve(out);
+        } catch (e) { resolve(fullUrl); }
+      };
+      im.onerror = function () { resolve(fullUrl); };
+      im.src = fullUrl;
+    });
+  }
+
   function uuid4() {
     if (global.crypto && crypto.randomUUID) return crypto.randomUUID();
     return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
@@ -8360,6 +8490,7 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
   }
 
   function blobToBase64(blob) {
+    /* 必须一次性对完整字节序列 btoa，严禁分块分别 btoa 再拼接（32768 非 3 的倍数会产生 '=' 填充符截断后续全部字节） */
     return blob.arrayBuffer().then(function (ab) {
       var bytes = new Uint8Array(ab);
       var CHUNK = 0x8000;
@@ -8368,9 +8499,9 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
         var slice = bytes.subarray(i, i + CHUNK);
         var bin = '';
         for (var j = 0; j < slice.length; j++) bin += String.fromCharCode(slice[j]);
-        parts.push(btoa(bin));
+        parts.push(bin);
       }
-      return parts.join('');
+      return btoa(parts.join(''));
     });
   }
 
@@ -8419,9 +8550,9 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
       var slice = bytes.subarray(i, i + CHUNK);
       var bin = '';
       for (var j = 0; j < slice.length; j++) bin += String.fromCharCode(slice[j]);
-      parts.push(btoa(bin));
+      parts.push(bin);
     }
-    return parts.join('');
+    return btoa(parts.join(''));
   }
 
   function compressImage(file) {
@@ -8505,6 +8636,7 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
       '  <div class="wqg-thumbs" id="wqg-thumbs"></div>' +
       '  <button type="button" class="wqg-btn wqg-btn-primary wqg-btn-block" id="wqg-start" data-act="start">开始整页 AI 批改</button>' +
       '</div>' +
+      (state.lastError ? '<div class="wqg-card" style="border:1px solid #fca5a5;background:#fef2f2"><div style="font-size:14px;font-weight:700;color:#b91c1c;margin-bottom:6px">提交/触发遇到问题</div><div style="font-size:13px;color:#7f1d1d;line-height:1.6">' + esc(state.lastError) + '</div>' + (state.uploaded && state.batchId ? '<button type="button" class="wqg-btn wqg-btn-primary" style="margin-top:10px;width:100%" id="wqg-err-retry">重试触发（照片已传，免重传）</button>' : '') + '</div>' : '') +
       '<div class="wqg-card">' +
       '  <div class="wqg-card-title">历史批改记录</div>' +
       '  <div id="wqg-history"><div class="wqg-empty">加载中…</div></div>' +
@@ -8512,10 +8644,28 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
 
     c.querySelector('[data-act="camera"]').addEventListener('click', function () { $('wqg-file-camera').click(); });
     c.querySelector('[data-act="album"]').addEventListener('click', function () { $('wqg-file-album').click(); });
-    c.querySelector('[data-act="start"]').addEventListener('click', startGrading);
+    c.querySelector('[data-act="start"]').addEventListener('click', function () { startGrading(false); });
+    var erb = $('wqg-err-retry');
+    if (erb) erb.addEventListener('click', function () { startGrading(true); });
 
     renderThumbs();
+    renderPendingBanner();
     loadHistory();
+  }
+
+  function renderPendingBanner() {
+    var pend = loadPendingBatch();
+    if (!pend || !pend.batchId) return;
+    var c = $('wqg-container');
+    if (!c || $('wqg-pending-banner')) return;
+    var div = document.createElement('div');
+    div.id = 'wqg-pending-banner';
+    div.className = 'wqg-card';
+    div.style.cssText = 'border:1.5px solid #60a5fa;background:#eff6ff;cursor:pointer';
+    div.innerHTML = '<div style="font-weight:700;color:#1d4ed8;font-size:14.5px">⏳ 你有一笔批改正在进行中（点击查看实时进度）</div>' +
+      '<div style="font-size:12.5px;color:#1e40af;margin-top:4px">提交于 ' + fmtElapsed(Date.now() - pend.startedAt) + ' 前 · 批次号 ' + esc(pend.batchId) + '</div>';
+    div.addEventListener('click', function () { openBatch(pend.batchId); });
+    c.insertBefore(div, c.children[1] || null);
   }
 
   function renderThumbs() {
@@ -8571,8 +8721,8 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
       var item = document.createElement('div');
       item.className = 'wqg-history-item';
       var s = row.summary || {};
-      var scoreText = row.status === 'done' && row.total_score != null
-        ? '得分 ' + row.total_score + ' / ' + (row.full_score || '—') : '';
+      var scoreText = row.status === 'done' && row.summary && row.summary.total_score != null
+        ? '得分 ' + row.summary.total_score + ' / ' + (row.summary.full_score || '—') : '';
       item.innerHTML =
         '<div class="wqg-history-head">' +
         '  <span class="wqg-history-time">' + esc(fmtTime(row.finished_at || row.created_at)) + '</span>' +
@@ -8607,66 +8757,286 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
     }).catch(function () { box.innerHTML = '<div class="wqg-empty">暂无批改记录</div>'; });
   }
 
-  /* ---------- 上传触发 ---------- */
+  var LS_PENDING_KEY = 'wqg_pending_batch_v1';
 
-  function startGrading() {
-    if (state.uploading) return;
-    if (!state.thumbs.length) { toast('请先选择作业照片', true); return; }
-    var batchId = genBatchId();
-    state.batchId = batchId;
-    state.uploading = true;
-    var btn = $('wqg-start');
+  function loadPendingBatch() {
+    try { return JSON.parse(localStorage.getItem(LS_PENDING_KEY) || 'null'); } catch (e) { return null; }
+  }
+  function savePendingBatch(info) {
+    try { localStorage.setItem(LS_PENDING_KEY, JSON.stringify(info)); } catch (e) {}
+  }
+  function clearPendingBatch() {
+    try { localStorage.removeItem(LS_PENDING_KEY); } catch (e) {}
+  }
+  function fmtElapsed(ms) {
+    var sec = Math.max(0, Math.floor(ms / 1000));
+    var m = Math.floor(sec / 60), s = sec % 60;
+    return (m < 10 ? '0' + m : m) + ':' + (s < 10 ? '0' + s : s);
+  }
+
+  function initSelection() {
+    state.selected = {};
+    state.archived = {};
+    state.items.forEach(function (it, i) {
+      state.archived[i] = !!it.archived;
+      state.selected[i] = !it.archived && (it.verdict === 'wrong' || it.verdict === 'partial');
+    });
+  }
+
+  /* 原子批量上传作业照片：全部图片合并为 1 个 commit，避免逐张 PUT 建 N 个 commit 触发 N 次工作流 */
+  function uploadGradingImagesAtomic(batchId, thumbs, onStep) {
     var p = repoPath();
-
+    var blobs = [];
     var chain = Promise.resolve();
-    state.thumbs.forEach(function (t, i) {
+    thumbs.forEach(function (t, i) {
       chain = chain.then(function () {
-        btn.textContent = '正在上传第 ' + (i + 1) + ' / ' + state.thumbs.length + ' 张…';
+        if (onStep) onStep('正在上传照片 ' + (i + 1) + ' / ' + thumbs.length + '…');
         return blobToBase64(t.blob).then(function (b64) {
-          var fname = String(i + 1).padStart(2, '0') + '.jpg';
-          return client().request(p + '/contents/grading_images/' + batchId + '/' + fname, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ message: 'chore: upload homework for grading', content: b64 })
+          return client().requestJson(p + '/git/blobs', {
+            method: 'POST', json: { content: b64, encoding: 'base64' }, timeoutMs: 90000
           });
         }).then(function (r) {
-          if (!r.ok && r.status !== 201) throw new Error('图片上传失败 (' + r.status + ')');
+          blobs.push({ path: 'grading_images/' + batchId + '/' + String(i + 1).padStart(2, '0') + '.jpg', sha: r.data.sha });
         });
       });
     });
 
-    chain.then(function () {
-      return client().request(p + '/actions/workflows/grade-homework.yml/dispatches', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ref: 'main', inputs: { batch_id: batchId } })
+    function buildTreeAndCommit(attempt) {
+      if (onStep) onStep('正在提交照片批次（单次提交）…');
+      var baseCommitSha, baseTreeSha, newTreeSha;
+      return client().requestJson(p + '/git/ref/heads/main', { method: 'GET' }).then(function (r) {
+        baseCommitSha = r.data.object.sha;
+        return client().requestJson(p + '/git/commits/' + baseCommitSha, { method: 'GET' });
+      }).then(function (r) {
+        baseTreeSha = r.data.tree.sha;
+        return client().requestJson(p + '/git/trees', {
+          method: 'POST',
+          json: { base_tree: baseTreeSha, tree: blobs.map(function (b) { return { path: b.path, mode: '100644', type: 'blob', sha: b.sha }; }) }
+        });
+      }).then(function (r) {
+        newTreeSha = r.data.sha;
+        return client().requestJson(p + '/git/commits', {
+          method: 'POST',
+          json: { message: 'chore: upload homework batch for grading', tree: newTreeSha, parents: [baseCommitSha] }
+        });
+      }).then(function (r) {
+        var newCommitSha = r.data.sha;
+        return client().requestJson(p + '/git/refs/heads/main', {
+          method: 'PATCH', json: { sha: newCommitSha, force: false }
+        });
+      }).catch(function (err) {
+        // 并发写入冲突（ref 已被其他任务推进）时自动基于最新 main 重算提交，最多重试 3 次
+        if ((err && (err.status === 422 || err.status === 409)) && attempt < 3) {
+          return sleep(1200 * attempt).then(function () { return buildTreeAndCommit(attempt + 1); });
+        }
+        throw err;
       });
+    }
+    return chain.then(function () { return buildTreeAndCommit(1); });
+  }
+
+  function triggerGradeDispatch(batchId) {
+    return client().request(repoPath() + '/actions/workflows/grade-homework.yml/dispatches', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ref: 'main', inputs: { batch_id: batchId } })
     }).then(function (r) {
-      if (r.status === 404 || r.status === 422) throw new Error('云端批改工作流未就绪');
-      state.uploading = false;
-      state.view = 'detail';
-      renderDetailShell();
-      startPolling();
-    }).catch(function (err) {
-      state.uploading = false;
-      btn.textContent = '开始整页 AI 批改';
-      toast(err.message || '上传失败', true);
+      if (r.status === 204 || r.ok) return true;
+      return r.json().catch(function () { return null; }).then(function (j) {
+        var msg = j && j.message ? j.message : ('HTTP ' + r.status);
+        var extra = (r.status === 403) ? '（GitHub 令牌缺少 Actions 权限或仓库权限不足）' :
+                    (r.status === 404 || r.status === 422) ? '（云端批改工作流未就绪或分支不匹配）' : '';
+        throw new Error('云端批改触发失败（' + msg + '）' + extra);
+      });
     });
   }
 
-  /* ---------- 视图 2：进度 / 成绩单 ---------- */
+  function startGrading(reuseUploaded) {
+    if (state.uploading) return;
+    state.lastError = '';
+    if (!reuseUploaded || !state.batchId) {
+      if (!state.thumbs.length) { toast('请先选择作业照片', true); return; }
+      state.batchId = genBatchId();
+      state.uploaded = false;
+    }
+    state.uploading = true;
+    state.view = 'detail';
+    renderDetailShell('准备提交作业照片…');
+    var btn = $('wqg-start');
+    if (btn) btn.disabled = true;
 
-  function openBatch(batchId) {
+    var upPromise = state.uploaded ? Promise.resolve() : uploadGradingImagesAtomic(state.batchId, state.thumbs, function (txt) {
+      var st = $('wqg-elapsed-hint');
+      if (st) st.textContent = txt;
+    });
+
+    upPromise.then(function () {
+      state.uploaded = true;
+      var st = $('wqg-elapsed-hint');
+      if (st) st.textContent = '照片上传完成，正在触发云端批改工作流…';
+      return triggerGradeDispatch(state.batchId);
+    }).then(function () {
+      state.uploading = false;
+      state.startedAt = Date.now();
+      state.lastPollErr = '';
+      savePendingBatch({ batchId: state.batchId, startedAt: state.startedAt, uploaded: true });
+      renderDetailShell('已提交云端，开始实时查询结果…');
+      startPolling();
+    }).catch(function (err) {
+      state.uploading = false;
+      state.lastError = (err && err.message) ? err.message : String(err);
+      clearPendingBatch();
+      state.view = 'home';
+      renderHome();
+      toast(state.lastError, true);
+    });
+  }
+
+  function manualRetriggerCurrent() {
+    if (state.uploading || !state.batchId) return;
+    state.uploading = true;
+    state.lastError = '';
+    var st = $('wqg-stage-hint');
+    if (st) st.textContent = '正在重新触发云端批改（沿用已上传的照片，无需重传）…';
+    triggerGradeDispatch(state.batchId).then(function () {
+      state.uploading = false;
+      state.startedAt = Date.now();
+      state.lastPollErr = '';
+      savePendingBatch({ batchId: state.batchId, startedAt: state.startedAt, uploaded: true });
+      renderDetailShell('已重新触发，正在查询结果…');
+      startPolling();
+      toast('已重新触发云端批改');
+    }).catch(function (err) {
+      state.uploading = false;
+      var msg = (err && err.message) ? err.message : String(err);
+      toast(msg, true);
+      if (st) st.textContent = '重试触发失败：' + msg;
+    });
+  }
+
+  function openBatch(batchId, skipPrecheck) {
     state.batchId = batchId;
+    if (!skipPrecheck) {
+      apiGet(repoPath() + '/contents/grading_batches/' + encodeURIComponent(batchId) + '.json?ref=main')
+        .then(function (res) { return res.ok ? decodeContents(res) : null; })
+        .then(function (data) {
+          if (state.batchId !== batchId) return;
+          if (data && data.status === 'done') {
+            state.data = data;
+            stopPolling();
+            if (state.elapsedTimer) { clearInterval(state.elapsedTimer); state.elapsedTimer = null; }
+            clearPendingBatch();
+            state.items = data.items || [];
+            initSelection();
+            renderDetail();
+            return;
+          }
+          if (data && data.status === 'failed') {
+            stopPolling();
+            clearPendingBatch();
+            renderFailed(data);
+            return;
+          }
+          openBatch(batchId, true);
+        })
+        .catch(function () { if (state.batchId === batchId) openBatch(batchId, true); });
+      return;
+    }
+    var pend = loadPendingBatch();
+    state.startedAt = (pend && pend.batchId === batchId && pend.startedAt) ? pend.startedAt : Date.now();
+    state.batchStartTs = state.startedAt;
     state.view = 'detail';
     renderDetailShell();
     startPolling();
   }
 
-  function renderDetailShell() {
+  function renderDetailShell(initialHint) {
+    stopPolling();
+    if (state.elapsedTimer) clearInterval(state.elapsedTimer);
     var c = $('wqg-container');
-    c.innerHTML = '<div class="wqg-empty">正在等待云端批改结果…</div>';
+    var thumbUrls = state.thumbs.map(function (t) { return t.url; });
+    c.innerHTML =
+      '<div class="wqg-card">' +
+      '  <div class="wqg-card-title">☁️ 云端正在批改你的作业</div>' +
+      '  <div style="margin:10px 0;padding:12px;background:#eff6ff;border-radius:12px;text-align:center">' +
+      '    <div style="font-size:28px;font-weight:800;color:#1d4ed8;font-variant-numeric:tabular-nums" id="wqg-elapsed">已等待 00:00</div>' +
+      '    <div style="font-size:13px;color:#1e40af;margin-top:4px" id="wqg-stage-hint">' + esc(initialHint || '云端工作流运行中…') + '</div>' +
+      '  </div>' +
+      '  <div style="font-size:12.5px;color:#475569;line-height:1.8;background:#f8fafc;border-radius:10px;padding:10px 12px">' +
+      '    <div>① 识别题目与学生手写作答</div>' +
+      '    <div>② 相似题检索与独立双解核对</div>' +
+      '    <div>③ 对照手写过程逐步判分给分</div>' +
+      '    <div>④ 防误判二审并生成成绩单</div>' +
+      '  </div>' +
+      '  <p style="font-size:12px;color:#64748b;margin:10px 0 0;line-height:1.6">实测约 <strong>1～3 分钟</strong>出结果。你可以切出去回微信或锁屏，批改在云端照常进行，<strong>完成后回来或重新点「批改作业」会自动恢复显示成绩单</strong>。</p>' +
+      (thumbUrls.length ? '<div class="wqg-thumbs" style="margin-top:10px">' + thumbUrls.map(function (u) { return '<div class="wqg-thumb"><img src="' + u + '" alt="作业图"></div>'; }).join('') + '</div>' : '') +
+      '<div id="wqg-cloud-thumbs"></div>' +
+      '<div id="wqg-warn-box" style="display:none;margin-top:10px;padding:10px;background:#fef2f2;color:#b91c1c;border-radius:10px;font-size:12.5px;line-height:1.5"></div>' +
+      '  <div class="wqg-btn-row" style="margin-top:14px">' +
+      '    <button type="button" class="wqg-btn wqg-btn-secondary" id="wqg-manual-refresh">立即刷新</button>' +
+      '    <button type="button" class="wqg-btn wqg-btn-secondary" id="wqg-retrigger">重新触发（免重传图）</button>' +
+      '  </div>' +
+      '  <button type="button" class="wqg-btn wqg-btn-secondary wqg-btn-block" style="margin-top:8px" id="wqg-back-home">返回批改首页</button>' +
+      '</div>';
     $('wqg-actionbar').hidden = true;
+
+    function tick() {
+      var el = $('wqg-elapsed');
+      if (el && state.startedAt) {
+        var sec = Math.floor((Date.now() - state.startedAt) / 1000);
+        el.textContent = '已等待 ' + fmtElapsed(Date.now() - state.startedAt);
+        var hint = $('wqg-stage-hint');
+        if (hint && !state.uploading) {
+          if (sec < 25) hint.textContent = '云端工作流已启动，正在准备环境与依赖…';
+          else if (sec < 60) hint.textContent = '正在识别作业题目与手写作答（工序 1）…';
+          else if (sec < 110) hint.textContent = '正在独立解答与交叉核对答案（工序 2）…';
+          else if (sec < 165) hint.textContent = '正在对照你的手写步骤判分（工序 3）…';
+          else hint.textContent = '正在做防误判复查并回写成绩单（工序 4）…';
+        }
+      }
+    }
+    tick();
+    state.elapsedTimer = setInterval(tick, 1000);
+    state.batchStartTs = state.startedAt || Date.now();
+
+    $('wqg-manual-refresh').addEventListener('click', function () { pollOnce(); toast('已手动刷新查询'); });
+    $('wqg-retrigger').addEventListener('click', manualRetriggerCurrent);
+    $('wqg-back-home').addEventListener('click', function () {
+      stopPolling();
+      if (state.elapsedTimer) { clearInterval(state.elapsedTimer); state.elapsedTimer = null; }
+      state.view = 'home';
+      renderHome();
+    });
+
+    // 若从后台重进本批次，尝试拉取作业图片列表展示预览
+    if (!thumbUrls.length) {
+      apiGet(repoPath() + '/contents/grading_images/' + encodeURIComponent(state.batchId) + '?ref=main').then(function (res) {
+        if (!res.ok) return null;
+        return res.json().then(function (arr) {
+          if (!Array.isArray(arr) || !arr.length) return;
+          if (state._cloudThumbsLoaded || state.thumbs.length) return;
+          var box = $('wqg-cloud-thumbs');
+          if (!box || box.children.length) return;
+          state._cloudThumbsLoaded = true;
+          var files = arr.filter(function (f) { return /\.(jpg|jpeg|png)$/i.test(f.name); }).slice(0, 6);
+          box.style.marginTop = '10px';
+          box.className = 'wqg-thumbs';
+          files.forEach(function (f) {
+            var cell = document.createElement('div');
+            cell.className = 'wqg-thumb';
+            var im = document.createElement('img');
+            im.alt = '已上传的作业图';
+            cell.appendChild(im);
+            box.appendChild(cell);
+            client().getImageUrl('grading_images/' + state.batchId + '/' + f.name).then(function (u) {
+              im.src = u;
+            }).catch(function () {
+              cell.style.display = 'none';
+            });
+          });
+        });
+      }).catch(function () {});
+    }
   }
 
   function startPolling() {
@@ -8679,48 +9049,73 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
   }
 
   function pollOnce() {
+    if (!state.batchId) return;
     apiGet(repoPath() + '/contents/grading_batches/' + encodeURIComponent(state.batchId) + '.json?ref=main')
       .then(function (res) {
-      if (!res.ok) return;
-      decodeContents(res).then(function (data) {
-        if (!data) return;
-        state.data = data;
-        if (data.status === 'done') {
-          stopPolling();
-          state.items = data.items || [];
-          initSelection();
-          renderDetail();
-          toast('批改完成');
-        } else if (data.status === 'failed') {
-          stopPolling();
-          renderFailed(data);
+        if (!res.ok) {
+          // 结果 JSON 还没生成：若等待超过 50 秒，周期性检查 workflow 是否已异常结束，避免无限白屏死等
+          var waited = Date.now() - (state.batchStartTs || Date.now());
+          var now = Date.now();
+          if (waited > 50000 && (!state.lastWfCheck || now - state.lastWfCheck > 30000)) {
+            state.lastWfCheck = now;
+            client().request(repoPath() + '/actions/workflows/grade-homework.yml/runs?per_page=2', { method: 'GET' })
+              .then(function (r) { return r.ok ? r.json() : null; })
+              .then(function (j) {
+                if (!j || !j.workflow_runs || !j.workflow_runs.length) return;
+                var run = j.workflow_runs[0];
+                if (run && run.status === 'completed' && run.conclusion !== 'success' && run.run_attempt >= 1) {
+                  // 给 push 结果文件留 6 秒缓冲后再查一次结果 JSON
+                  setTimeout(function () {
+                    apiGet(repoPath() + '/contents/grading_batches/' + encodeURIComponent(state.batchId) + '.json?ref=main').then(function (r2) {
+                      if (r2.ok) { pollOnce(); return; }
+                      var wb = $('wqg-warn-box');
+                      if (wb) {
+                        wb.style.display = 'block';
+                        wb.innerHTML = '<strong>云端批改任务已异常结束（结论：' + esc(run.conclusion || 'failure') + '），未生成成绩单。</strong><br>可能原因：模型接口临时限流/超时或云端网络波动。你的照片已存在仓库中，可直接点击下方「重新触发（免重传图）」再试一次。';
+                      }
+                      stopPolling();
+                    });
+                  }, 6000);
+                }
+              }).catch(function () {});
+          }
+          return;
         }
-      }).catch(function (e) { if (window.console) console.warn('grading poll decode err', e); });
-    }).catch(function (e) { if (window.console) console.warn('grading poll err', e); });
-  }
-
-  function initSelection() {
-    state.selected = {};
-    state.archived = {};
-    state.items.forEach(function (it, i) {
-      state.archived[i] = !!it.archived;
-      state.selected[i] = !it.archived && (it.verdict === 'wrong' || it.verdict === 'partial');
-    });
+        decodeContents(res).then(function (data) {
+          if (!data) return;
+          state.data = data;
+          if (data.status === 'done') {
+            stopPolling();
+            if (state.elapsedTimer) { clearInterval(state.elapsedTimer); state.elapsedTimer = null; }
+            clearPendingBatch();
+            state.items = data.items || [];
+            initSelection();
+            renderDetail();
+            toast('批改完成');
+          } else if (data.status === 'failed') {
+            stopPolling();
+            if (state.elapsedTimer) { clearInterval(state.elapsedTimer); state.elapsedTimer = null; }
+            clearPendingBatch();
+            renderFailed(data);
+          }
+        }).catch(function (e) { if (window.console) console.warn('grading poll decode err', e); });
+      }).catch(function (e) { if (window.console) console.warn('grading poll err', e); });
   }
 
   function renderFailed(data) {
     var c = $('wqg-container');
     c.innerHTML =
       '<div class="wqg-failed-box">' +
-      '<div style="font-size:16px;font-weight:700;margin-bottom:6px;">批改失败</div>' +
-      '<div>' + esc((data && data.error) || '云端批改过程中出现异常，请返回重新上传。') + '</div>' +
-      '<div class="wqg-btn-row" style="justify-content:center;margin-top:14px;">' +
-      '  <button type="button" class="wqg-btn wqg-btn-secondary" data-act="retry">返回重新上传</button>' +
+      '<div style="font-size:16px;font-weight:700;margin-bottom:6px;">本次云端批改未成功</div>' +
+      '<div style="line-height:1.6;font-size:13.5px">' + esc((data && data.error) || '云端批改过程中出现异常，可点击下方按钮重试（已上传照片无需重传）。') + '</div>' +
+      '<div class="wqg-btn-row" style="justify-content:center;margin-top:14px">' +
+      '  <button type="button" class="wqg-btn wqg-btn-primary" id="wqg-fail-retry">重试批改（免重传照片）</button>' +
+      '  <button type="button" class="wqg-btn wqg-btn-secondary" id="wqg-fail-back">返回重新上传</button>' +
       '</div></div>';
-    c.querySelector('[data-act="retry"]').addEventListener('click', function () {
-      state.view = 'home';
-      renderHome();
-    });
+    var rb = $('wqg-fail-retry');
+    if (rb) rb.addEventListener('click', manualRetriggerCurrent);
+    var bb = $('wqg-fail-back');
+    if (bb) bb.addEventListener('click', function () { state.view = 'home'; renderHome(); });
   }
 
   function filteredItems() {
@@ -8829,18 +9224,29 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
     var main = document.createElement('div');
     main.className = 'wqg-item-main';
 
-    var imgPath = (state.data && state.data.image_paths || [])[(it.page || 1) - 1];
-    var thumb = null;
-    if (imgPath) {
-      thumb = document.createElement('div');
-      thumb.className = 'wqg-item-thumb';
-      var img = document.createElement('img');
-      thumb.appendChild(img);
-      if (bridge().getImageUrl) {
-        bridge().getImageUrl(imgPath).then(function (url) { img.src = url; }).catch(function () { thumb.style.display = 'none'; });
-      }
-      thumb.addEventListener('click', function () {
-        if (img.src) openLightbox(img.src);
+    var imgPath = it.image_path || ((state.data && state.data.image_paths || [])[(it.page || 1) - 1]);
+    if (imgPath && bridge() && bridge().getImageUrl) {
+      var qImgBox = document.createElement('div');
+      qImgBox.className = 'wqg-qimg-box';
+      qImgBox.style.cssText = 'margin:2px 0 10px;border:1px solid #e8edf5;border-radius:10px;overflow:hidden;background:#ffffff;display:none';
+      var qImgCap = document.createElement('div');
+      qImgCap.style.cssText = 'font-size:11.5px;color:#64748b;padding:6px 10px 4px;background:#f8fafc;border-bottom:1px solid #f1f5f9';
+      qImgCap.textContent = '原卷定位图（已按本题范围裁出，点击可放大核对）';
+      var qImg = document.createElement('img');
+      qImg.alt = '第 ' + (it.no || '') + ' 题原卷定位图';
+      qImg.style.cssText = 'width:100%;height:auto;max-height:360px;object-fit:contain;display:block;cursor:zoom-in;background:#fff';
+      qImgBox.appendChild(qImgCap);
+      qImgBox.appendChild(qImg);
+      main.appendChild(qImgBox);
+      bridge().getImageUrl(imgPath).then(function (fullUrl) {
+        return cropQuestionDataUrl(fullUrl, it.bbox);
+      }).then(function (u) {
+        if (!u) return;
+        qImg.src = u;
+        qImgBox.style.display = 'block';
+      }).catch(function () { qImgBox.style.display = 'none'; });
+      qImg.addEventListener('click', function () {
+        if (qImg.src) openLightbox(qImg.src);
       });
     }
 
@@ -8896,6 +9302,12 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
       fillCommentRich(step, '出错步骤：' + it.error_step);
       comment.appendChild(step);
     }
+    if (it.error_reason && String(it.error_reason) !== String(it.error_step || '')) {
+      var er = document.createElement('div');
+      er.className = 'wqg-step';
+      fillCommentRich(er, '错因分析：' + it.error_reason);
+      comment.appendChild(er);
+    }
     main.appendChild(comment);
 
     // 参考答案
@@ -8924,7 +9336,6 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
     main.appendChild(details);
 
     body.appendChild(main);
-    if (thumb) body.appendChild(thumb);
     card.appendChild(body);
     return card;
   }
@@ -9092,6 +9503,7 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
   /* ---------- 开关 ---------- */
 
   function open(batchId) {
+    var prevPoll = state.pollTimer;
     close();
     var b = bridge();
     ensureRoot();
@@ -9099,8 +9511,14 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
       $('wqg-container').innerHTML = '<div class="wqg-empty">请先在主页面用密码 668899 解锁后再使用此功能</div>';
       return;
     }
-    if (batchId) {
-      openBatch(batchId);
+    var targetBatch = batchId || null;
+    if (!targetBatch) {
+      var pend = loadPendingBatch();
+      if (pend && pend.batchId) targetBatch = pend.batchId;
+    }
+    if (targetBatch) {
+      openBatch(targetBatch);
+      toast('已为你恢复正在进行的批改任务');
     } else {
       state.view = 'home';
       renderHome();
@@ -9109,6 +9527,7 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
 
   function close() {
     stopPolling();
+    if (state.elapsedTimer) { clearInterval(state.elapsedTimer); state.elapsedTimer = null; }
     if (root && root.parentNode) root.parentNode.removeChild(root);
     root = null;
     state.view = 'home';
@@ -9121,6 +9540,7 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
     state.archiveBusy = false;
     state.thumbs.forEach(function (t) { URL.revokeObjectURL(t.url); });
     state.thumbs = [];
+    state._cloudThumbsLoaded = false;
   }
 
   global.WQGrading = { open: open, close: close };

@@ -6927,6 +6927,17 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
     });
 
     chain.then(function () {
+      targets.forEach(function (x) { if (state.data && state.data.items && state.data.items[x.i]) state.data.items[x.i].archived = true; });
+      return apiGet(p + '/contents/grading_batches/' + encodeURIComponent(state.batchId) + '.json?ref=main')
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+          return client().request(p + '/contents/grading_batches/' + encodeURIComponent(state.batchId) + '.json', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ message: 'chore: mark archived items in ' + state.batchId, content: utf8Base64(JSON.stringify(state.data)), sha: j.sha })
+          });
+        }).catch(function () { return null; });
+    }).then(function () {
       return client().request(p + '/actions/workflows/auto-solve.yml/dispatches', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

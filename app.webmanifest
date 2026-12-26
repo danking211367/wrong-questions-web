@@ -4,11 +4,11 @@
   "short_name": "错题整理",
   "lang": "zh-CN",
   "display": "standalone",
-  "start_url": "./?v=v11.1.0-study",
+  "start_url": "./?v=v11.2.0-study",
   "scope": "./",
   "background_color": "#f6f8f5",
   "theme_color": "#106a53",
-  "shortcuts": [{"name":"番茄钟","short_name":"专注","url":"./#focus","icons":[{"src":"./icon-192.png","sizes":"192x192","type":"image/png"}]}],
+  "shortcuts": [{"name":"番茄钟","short_name":"专注","url":"./?v=v11.2.0-study#focus-sync","icons":[{"src":"./icon-192.png","sizes":"192x192","type":"image/png"}]}],
   "icons": [
     {
       "src": "./icon-192.png",

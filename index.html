@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="wq-version" content="v11.8.0-study">
+<meta name="wq-version" content="v11.9.0-study">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f6f8f5">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -2522,6 +2522,84 @@ body.wq-selecting-body #cards-wrap{padding-bottom:calc(140px + env(safe-area-ins
   .wqn-act-tile b{font-size:14px}
   .wqn-srs-grid{gap:5px}
   .wqn-srs-btn{font-size:12px}
+}
+
+
+/* ---- 手写笔记目录与原页定位阅读器 ---- */
+.wqn-hp-seg{display:flex;gap:6px;background:#e7efea;border-radius:12px;padding:4px;margin:0 0 12px}
+.wqn-hp-seg-btn{flex:1;border:0;background:transparent;padding:9px 8px;border-radius:9px;font-size:13.5px;font-weight:700;color:#4a6357;cursor:pointer}
+.wqn-hp-seg-btn.active{background:#fff;color:#1d4a37;box-shadow:0 1px 4px rgba(20,50,35,.1)}
+.wqn-hp-hero{background:linear-gradient(135deg,#ffffff,#eef6f1);border:1px solid #dce9e1;border-radius:16px;padding:14px 14px 12px;margin-bottom:12px;box-shadow:0 2px 10px rgba(24,60,40,.04)}
+.wqn-hp-kicker{font-size:12px;font-weight:700;color:#2c7a52;letter-spacing:.4px;margin-bottom:4px}
+.wqn-hp-title{font-size:19px;font-weight:800;color:#123023;line-height:1.3}
+.wqn-hp-sub{font-size:12.5px;color:#5b7468;margin-top:5px}
+.wqn-hp-hero-btns{display:flex;gap:8px;margin-top:11px;flex-wrap:wrap}
+.wqn-hp-hero-btns .wqn-btn{flex:1;min-width:130px}
+.wqn-hp-search{margin-top:11px;width:100%;box-sizing:border-box;border:1px solid #d3e2d9;background:#fff;border-radius:10px;padding:9px 11px;font-size:14px;color:#1b3528}
+.wqn-hp-pstrip{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.wqn-hp-pstrip::-webkit-scrollbar{display:none}
+.wqn-hp-pchip{flex:none;border:1px solid #d5e3da;background:#fff;color:#2b4d3c;font-size:12px;font-weight:600;padding:6px 10px;border-radius:999px;cursor:pointer}
+.wqn-hp-mod{background:#fff;border:1px solid #e0ece5;border-radius:14px;margin-bottom:11px;overflow:hidden;box-shadow:0 1px 4px rgba(20,50,35,.03)}
+.wqn-hp-mod-head{display:flex;align-items:stretch;background:#f7fbf9;border-bottom:1px solid #edf4ef}
+.wqn-hp-mod-toggle{flex:1;display:flex;align-items:center;gap:9px;border:0;background:transparent;padding:11px 12px;text-align:left;cursor:pointer;min-width:0}
+.wqn-hp-mod-badge{flex:none;width:26px;height:26px;border-radius:8px;background:#1f5c40;color:#fff;font-size:13px;font-weight:800;display:inline-flex;align-items:center;justify-content:center}
+.wqn-hp-mod-name{font-size:15px;font-weight:800;color:#16392a;flex:1;min-width:0}
+.wqn-hp-mod-cnt{font-size:11.5px;color:#6d8579;flex:none}
+.wqn-hp-mod-arrow{font-size:12px;color:#6d8579;flex:none;transition:transform .15s}
+.wqn-hp-mod-map{flex:none;border:0;border-left:1px solid #e6f0eb;background:#f7fbf9;color:#256d49;font-size:12px;font-weight:700;padding:0 11px;cursor:pointer}
+.wqn-hp-mod-body{padding:3px 6px 6px}
+.wqn-hp-mod.collapsed .wqn-hp-mod-body{display:none}
+.wqn-hp-mod.collapsed .wqn-hp-mod-arrow{transform:rotate(-90deg)}
+.wqn-hp-item{width:100%;display:flex;align-items:center;gap:10px;border:0;border-bottom:1px solid #f1f5f3;background:#fff;padding:11px 8px;text-align:left;cursor:pointer;border-radius:8px}
+.wqn-hp-item:last-child{border-bottom:0}
+.wqn-hp-item:active{background:#f2f8f5}
+.wqn-hp-no{flex:none;min-width:32px;height:24px;padding:0 5px;border-radius:7px;background:#edf5f0;color:#256d49;font-size:12px;font-weight:800;display:inline-flex;align-items:center;justify-content:center}
+.wqn-hp-it-main{flex:1;min-width:0;display:block}
+.wqn-hp-it-t{display:block;font-size:14.5px;font-weight:700;color:#18382a;line-height:1.32;word-break:break-word}
+.wqn-hp-it-s{display:block;font-size:12px;color:#74897e;margin-top:3px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wqn-hp-it-pg{flex:none;font-size:11px;font-weight:700;color:#527366;background:#f1f6f3;border-radius:6px;padding:4px 6px;white-space:nowrap}
+.wqn-hp-it-go{flex:none;font-size:16px;color:#8aa497;font-weight:700}
+.wqn-hp-jump-btn{margin:8px 0 4px;width:100%;font-size:14.5px}
+.wqn-hp-tip{font-size:12px;color:#6d8579;text-align:center;padding:6px 0 10px;line-height:1.6}
+
+/* 阅读器 */
+.wqn-hv{position:fixed;inset:0;z-index:10560;background:#e9e7e0;display:flex;flex-direction:column;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.wqn-hv-top{flex:none;display:flex;align-items:center;gap:8px;background:#fff;border-bottom:1px solid #dde3de;padding:calc(7px + env(safe-area-inset-top,0px)) 10px 7px;z-index:5}
+.wqn-hv-btn{flex:none;border:1px solid #d5e2da;background:#f6faf8;color:#1d4a37;font-size:13px;font-weight:700;padding:7px 10px;border-radius:9px;cursor:pointer;white-space:nowrap}
+.wqn-hv-btn:active{background:#e6f2eb}
+.wqn-hv-tit{flex:1;min-width:0;text-align:center}
+.wqn-hv-t1{font-size:14px;font-weight:800;color:#152e22;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wqn-hv-t2{font-size:11px;color:#6c8277;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wqn-hv-strip{flex:none;display:flex;align-items:center;gap:6px;overflow-x:auto;background:#fff;border-bottom:1px solid #e5ebe7;padding:6px 10px;scrollbar-width:none}
+.wqn-hv-strip::-webkit-scrollbar{display:none}
+.wqn-hv-pbtn{flex:none;border:1px solid #dce6df;background:#f7faf8;color:#385847;font-size:12px;font-weight:700;padding:5px 9px;border-radius:999px;cursor:pointer}
+.wqn-hv-pbtn.active{background:#1f5c40;color:#fff;border-color:#1f5c40}
+.wqn-hv-sep{flex:none;width:1px;height:18px;background:#e3ebe6;margin:0 2px}
+.wqn-hv-spbtn{flex:none;border:1px dashed #b9d4c4;background:#f4f9f6;color:#2a6347;font-size:12px;font-weight:700;padding:5px 9px;border-radius:999px;cursor:pointer}
+.wqn-hv-spbtn.active{border-style:solid;background:#ff3b30;color:#fff;border-color:#ff3b30}
+.wqn-hv-vp{flex:1;min-height:0;position:relative;overflow:hidden;touch-action:none;background:#dfddd5}
+.wqn-hv-stage{position:absolute;left:0;top:0;transform-origin:0 0;background:#fff;box-shadow:0 2px 18px rgba(0,0,0,.16);will-change:transform}
+.wqn-hv-img{display:block;width:100%;height:100%;pointer-events:none;-webkit-user-drag:none;user-select:none}
+.wqn-hv-boxes{position:absolute;inset:0;pointer-events:none;overflow:visible}
+.wqn-hv-box{position:absolute;box-sizing:border-box;border-radius:14px}
+.wqn-hv-box.active{border:7px solid rgba(255,59,48,.94);background:rgba(255,59,48,.05);box-shadow:0 0 0 4px rgba(255,255,255,.65),0 6px 24px rgba(255,59,48,.22);z-index:3}
+.wqn-hv-box.other{border:4px dashed rgba(31,92,64,.5);background:rgba(255,255,255,0);z-index:2}
+.wqn-hv-box-tag{position:absolute;left:-7px;top:-38px;background:#ff3b30;color:#fff;font-size:20px;font-weight:800;line-height:1;padding:8px 12px;border-radius:10px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.18)}
+.wqn-hv-box-tag.other-tag{left:-4px;top:-34px;background:rgba(31,92,64,.88);font-size:18px;padding:7px 10px;box-shadow:none}
+.wqn-hv-loading{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(255,255,255,.94);color:#244c39;font-size:14px;font-weight:700;padding:12px 18px;border-radius:12px;box-shadow:0 4px 20px rgba(0,0,0,.12);pointer-events:none;max-width:80%;text-align:center}
+.wqn-hv-foot{flex:none;background:#fff;border-top:1px solid #dde5e0;padding:7px 10px calc(8px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:6px;z-index:5}
+.wqn-hv-chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.wqn-hv-chips::-webkit-scrollbar{display:none}
+.wqn-hv-chip{flex:none;border:1px solid #d7e5dc;background:#f6faf8;color:#28533e;font-size:12px;font-weight:600;padding:5px 9px;border-radius:8px;max-width:220px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.wqn-hv-chip.active{background:#e4f3ea;border-color:#2c7a52;color:#175234;font-weight:800}
+.wqn-hv-foot-row{display:flex;align-items:center;gap:7px}
+.wqn-hv-foot-row .wqn-hv-btn{flex:1;padding:8px 6px;font-size:13px;text-align:center}
+.wqn-hv-foot-row.compact .wqn-hv-btn{flex:none;padding:6px 10px;font-size:12.5px}
+.wqn-hv-foot-row.compact .grow{flex:1;text-align:center;font-size:12px;font-weight:700;color:#4b6b5b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:380px){
+  .wqn-hv-it-t{font-size:14px}
+  .wqn-hp-it-t{font-size:14px}
+  .wqn-hp-it-pg{display:none}
 }
 
 </style>
@@ -16410,6 +16488,7 @@ const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&
 
   function renderHome() {
     var subj = state.subject;
+    if (subj === '英语' && (state.handTab || 'catalog') === 'catalog') { renderHandCatalog(); return; }
     var pool = subjectItems(subj);
     var now = Date.now();
     var dueCount = pool.filter(function (x) { return (x.dueAt || 0) <= now; }).length;
@@ -16430,6 +16509,7 @@ const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&
         var cnt = subjectItems(s).length;
         return '<button class="wqn-subj-tab' + (s === subj ? ' active' : '') + '" data-wqn="switch-subj" data-subj="' + s + '">' + s + '笔记 <span class="badge">' + cnt + '</span></button>';
       }).join('') + '</div>';
+    if (subj === '英语') html += handSegBarHtml(subj);
 
     html += '<div class="wqn-stats">' +
       '<div class="wqn-stat"><b>' + pool.length + '</b><span>已积累知识点</span></div>' +
@@ -16544,6 +16624,660 @@ const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&
   }
 
 
+  /* ---------- 手写笔记目录 → PDF 原页原迹定位（10.11 下午上岸） ---------- */
+  var HP_IMG_DIR = 'grading_images/notes-1011pm';
+  var HP_DOC_EMBED = {"id": "hand-1011pm", "title": "10.11 下午上岸 · 英语手写笔记", "subtitle": "题型作文 · 2004 Text 3 精读 · 语法骨架与词群", "subject": "英语", "imgDir": "grading_images/notes-1011pm", "pages": [1, 2, 3, 5, 7, 9, 11], "modules": [{"name": "题型分值与备考规划", "items": ["m1a", "m1b", "m1c"]}, {"name": "句子骨架与基本句型", "items": ["m2a", "m2b"]}, {"name": "从句辨析", "items": ["m3a", "m3b", "m3c"]}, {"name": "非谓语与谓语动词", "items": ["m4a", "m4b", "m4c", "m4d"]}, {"name": "指代、比较与数量词", "items": ["m5a", "m5b", "m5c"]}, {"name": "写作句式与图表表达", "items": ["m6a", "m6b", "m6c"]}, {"name": "经济主题与核心词群", "items": ["m7a", "m7b", "m7c", "m7d"]}, {"name": "构词、熟词僻义与习语专名", "items": ["m8a", "m8b", "m8c", "m8d", "m8e", "m8f"]}], "items": {"m1a": {"t": "考研英语题型与分值总表", "s": "完形10 · 阅读40+10 · 翻译10/15", "spots": [{"p": 1, "b": [0.015, 0.044, 0.485, 0.291]}]}, "m1b": {"t": "作文题型与分值（图画/图表/书信）", "s": "大作文图画/图表 · 小作文书信/通知/纪要", "spots": [{"p": 1, "b": [0.008, 0.293, 0.995, 0.408]}]}, "m1c": {"t": "阅读能力目标与全年三阶段规划", "s": "5500词+五大语法 · 基础/强化/冲刺 · 单词7轮", "spots": [{"p": 1, "b": [0.548, 0.048, 1.0, 0.234]}, {"p": 2, "b": [0.004, 0.03, 0.53, 0.185]}, {"p": 2, "b": [0.46, 0.06, 0.94, 0.42]}]}, "m2a": {"t": "动词分类与五大简单句（含系动词）", "s": "主谓/主谓宾/双宾/宾补/主系表 · 系动词四类", "spots": [{"p": 5, "b": [0.008, 0.578, 0.42, 0.691]}, {"p": 3, "b": [0.028, 0.56, 0.606, 0.703]}]}, "m2b": {"t": "并列句与三大从句总框架", "s": "and/but 并列 · 定从/名词性从句/状从", "spots": [{"p": 5, "b": [0.03, 0.692, 0.55, 0.784]}]}, "m3a": {"t": "定语从句：先行词、关系词与省略 that", "s": "that/which/who/whose · when/where/why", "spots": [{"p": 5, "b": [0.05, 0.786, 0.69, 0.825]}, {"p": 7, "b": [0.22, 0.038, 0.81, 0.114]}]}, "m3b": {"t": "n. + that：同位语从句还是定语从句", "s": "三步判断：看完整 → 看抽象名词 → 定成分", "spots": [{"p": 5, "b": [0.06, 0.826, 0.82, 0.918]}, {"p": 7, "b": [0.22, 0.546, 0.76, 0.604]}]}, "m3c": {"t": "名词性从句嵌套长句与 whether/if", "s": "argued that… when… · whether/if 表是否", "spots": [{"p": 7, "b": [0.008, 0.46, 0.576, 0.55]}, {"p": 9, "b": [0.0, 0.59, 0.406, 0.663]}]}, "m4a": {"t": "非谓语三形态与谓语四特征", "s": "doing/done/to do · 时态/语态/情态/否定", "spots": [{"p": 7, "b": [0.03, 0.098, 0.84, 0.356]}]}, "m4b": {"t": "非谓语能作什么成分", "s": "主/宾/表 · 定语（短语）· 状语", "spots": [{"p": 9, "b": [0.04, 0.32, 0.51, 0.418]}]}, "m4c": {"t": "后置定语三种形式（真题三句）", "s": "chaired by · using… · to run…", "spots": [{"p": 9, "b": [0.008, 0.414, 0.456, 0.477]}, {"p": 9, "b": [0.008, 0.473, 0.506, 0.594]}]}, "m4d": {"t": "分词作状语（句⑦ downscaling…）", "s": "shopping at… 伴随 · 介词短语作后置定语", "spots": [{"p": 7, "b": [0.03, 0.8, 0.68, 0.878]}]}, "m5a": {"t": "比较结构：as…as 与 those who 比较句", "s": "A as +adj. as B · had been told 过去完成被动", "spots": [{"p": 5, "b": [0.008, 0.174, 0.31, 0.197]}, {"p": 7, "b": [0.0, 0.339, 0.446, 0.464]}]}, "m5b": {"t": "代词替代与 the + n 回指上文", "s": "some=some people · those/she/they 指上文", "spots": [{"p": 1, "b": [0.008, 0.71, 0.466, 0.787]}, {"p": 3, "b": [0.018, 0.815, 0.366, 0.86]}]}, "m5c": {"t": "few / a few 与 little / a little", "s": "few/little 表否定 · slack 闲置（名词）", "spots": [{"p": 1, "b": [0.118, 0.78, 0.626, 0.859]}]}, "m6a": {"t": "When it comes to 与「观点不同」替换句", "s": "to 是介词接 n./doing · opinions differ", "spots": [{"p": 1, "b": [0.008, 0.404, 0.666, 0.59]}]}, "m6b": {"t": "观点段句式与观点动词（含 certain）", "s": "Some/Others/I · argue/claim/maintain · tend to", "spots": [{"p": 1, "b": [0.03, 0.592, 0.548, 0.712]}, {"p": 1, "b": [0.03, 0.838, 0.49, 0.964]}, {"p": 3, "b": [0.07, 0.036, 0.45, 0.116]}]}, "m6c": {"t": "图表占比句与频率词", "s": "percentage/proportion/share · weekly/annual", "spots": [{"p": 5, "b": [0.018, 0.296, 0.386, 0.404]}]}, "m7a": {"t": "经济放缓词群与 press/depress 家族", "s": "slowing/softening/recession · 大萧条/同辈压力", "spots": [{"p": 3, "b": [0.028, 0.106, 0.473, 0.203]}, {"p": 3, "b": [0.028, 0.199, 0.618, 0.334]}]}, "m7b": {"t": "五个「顾客」与「出现」词群", "s": "client/consumer… · show up/appear/emerge", "spots": [{"p": 5, "b": [0.008, 0.244, 0.392, 0.3]}, {"p": 5, "b": [0.018, 0.4, 0.386, 0.536]}]}, "m7c": {"t": "do without 与 concern 用法", "s": "do without 没有也行 · the department concerned", "spots": [{"p": 7, "b": [0.03, 0.633, 0.5, 0.677]}, {"p": 7, "b": [0.04, 0.69, 0.49, 0.812]}]}, "m7d": {"t": "scale 规模词族（downscale/upscale 等）", "s": "scale back 缩减 · intelligence 智力/情报", "spots": [{"p": 7, "b": [0.028, 0.861, 0.436, 0.961]}, {"p": 9, "b": [0.078, 0.028, 0.526, 0.201]}]}, "m8a": {"t": "表人后缀与 homo- 词根（跨页）", "s": "-ist/-or/-er/-ant · Homo sapiens/homicide", "spots": [{"p": 3, "b": [0.03, 0.858, 0.43, 0.916]}, {"p": 3, "b": [0.04, 0.91, 0.42, 0.978]}, {"p": 5, "b": [0.03, 0.036, 0.38, 0.093]}]}, "m8b": {"t": "admission/permit 与 -mit 词根家族", "s": "permissive · transmit/emit/transplant/transfer", "spots": [{"p": 9, "b": [0.04, 0.704, 0.355, 0.81]}]}, "m8c": {"t": "熟词僻义：file / polish / brow / store", "s": "file 打磨指甲 · polish 润色 · middle-brow · restore", "spots": [{"p": 5, "b": [0.03, 0.094, 0.41, 0.178]}, {"p": 9, "b": [0.04, 0.194, 0.4, 0.318]}]}, "m8d": {"t": "完形51题选项词组辨析", "s": "maintain / engaged in / grow out of / desperate", "spots": [{"p": 5, "b": [0.008, 0.193, 0.377, 0.248]}]}, "m8e": {"t": "习语与比喻（含 not…just yet）", "s": "bite nails · 祸不单行 · sink in · writing on wall", "spots": [{"p": 3, "b": [0.04, 0.466, 0.38, 0.58]}, {"p": 3, "b": [0.05, 0.7, 0.53, 0.755]}]}, "m8f": {"t": "真题高频人名音译对照", "s": "Spero / Greenspan / Gates / Darwin…", "spots": [{"p": 3, "b": [0.018, 0.324, 0.33, 0.468]}]}}};
+  var hpDocRemote = null;
+  var hpCollapsed = {};
+  var hpQuery = '';
+  var hpView = null;
+  var hpImgPromises = {};
+
+  function hpDoc() { return hpDocRemote || HP_DOC_EMBED; }
+  function hpNumMap(doc) {
+    doc = doc || hpDoc();
+    var map = {}, order = [];
+    (doc.modules || []).forEach(function (m, mi) {
+      (m.items || []).forEach(function (id, ii) {
+        map[id] = (mi + 1) + '.' + (ii + 1);
+        order.push(id);
+      });
+    });
+    return { map: map, order: order };
+  }
+  function hpPageSub(p) {
+    var m = { 1: '题型作文', 2: '词汇规划', 3: '词汇指代', 5: '语法骨架', 7: '精读长句', 9: '词组非谓语', 11: '备用句' };
+    return m[p] || '';
+  }
+  function handIdForLibItem(it) {
+    if (!it) return '';
+    var m = /^kp_([a-z0-9]+)_1011pm$/.exec(String(it.id || ''));
+    if (m && hpDoc().items[m[1]]) return m[1];
+    var t = String(it.head || '');
+    var items = hpDoc().items;
+    for (var k in items) { if (Object.prototype.hasOwnProperty.call(items, k) && items[k].t === t) return k; }
+    return '';
+  }
+  function handSegBarHtml(subj) {
+    if (subj !== '英语') return '';
+    var isCat = (state.handTab || 'catalog') === 'catalog';
+    return '<div class="wqn-hp-seg">' +
+      '<button type="button" class="wqn-hp-seg-btn' + (isCat ? ' active' : '') + '" data-wqn="hand-tab" data-tab="catalog">📖 手写目录定位</button>' +
+      '<button type="button" class="wqn-hp-seg-btn' + (!isCat ? ' active' : '') + '" data-wqn="hand-tab" data-tab="cards">🔄 闪卡与自测</button>' +
+      '</div>';
+  }
+
+  function renderHandCatalog() {
+    var doc = hpDoc();
+    var items = doc.items || {};
+    var mods = doc.modules || [];
+    var nm = hpNumMap(doc);
+    var order = nm.order;
+
+    var html = '<div class="wqn-subj-tabs">' +
+      SUBJECTS.map(function (s) {
+        var cnt = s === '英语' ? order.length : subjectItems(s).length;
+        return '<button class="wqn-subj-tab' + (s === state.subject ? ' active' : '') + '" data-wqn="switch-subj" data-subj="' + s + '">' + s + '笔记 <span class="badge">' + cnt + '</span></button>';
+      }).join('') + '</div>';
+    html += handSegBarHtml('英语');
+
+    html += '<div class="wqn-hp-hero">' +
+      '<div class="wqn-hp-kicker">手写原迹直达 · 2004 Text 3 精读笔记</div>' +
+      '<div class="wqn-hp-title">题型作文 · 语法骨架与词群</div>' +
+      '<div class="wqn-hp-sub">' + mods.length + ' 个模块 · ' + order.length + ' 个归并知识点 · 点标题直接跳到 PDF 手写处</div>' +
+      '<div class="wqn-hp-hero-btns">' +
+      '<button type="button" class="wqn-btn primary" data-wqn="hp-open-page" data-page="' + (doc.pages[0] || 1) + '">📄 顺序翻手写原页</button>' +
+      '<button type="button" class="wqn-btn" data-wqn="hp-toggle-collapse">全部收起</button>' +
+      '</div>' +
+      '<input type="search" id="wqn-hp-search" class="wqn-hp-search" placeholder="🔍 搜标题或关键词（如 定语 / 比较）" value="' + esc(hpQuery) + '">' +
+      '</div>';
+
+    html += '<div class="wqn-hp-pstrip">';
+    (doc.pages || []).forEach(function (p) {
+      html += '<button type="button" class="wqn-hp-pchip" data-wqn="hp-open-page" data-page="' + p + '">P' + p + ' ' + esc(hpPageSub(p)) + '</button>';
+    });
+    html += '</div>';
+
+    var cnNums = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
+    mods.forEach(function (m, mi) {
+      var collapsed = hpCollapsed[mi] ? ' collapsed' : '';
+      var firstPage = null;
+      (m.items || []).some(function (id) {
+        var it = items[id];
+        if (it && it.spots && it.spots[0]) { firstPage = it.spots[0].p; return true; }
+        return false;
+      });
+      html += '<div class="wqn-hp-mod' + collapsed + '" data-mod="' + mi + '">' +
+        '<div class="wqn-hp-mod-head">' +
+        '<button type="button" class="wqn-hp-mod-toggle" data-wqn="hp-toggle-mod" data-mod="' + mi + '">' +
+        '<span class="wqn-hp-mod-badge">' + (cnNums[mi] || (mi + 1)) + '</span>' +
+        '<span class="wqn-hp-mod-name">' + esc(m.name) + '</span>' +
+        '<span class="wqn-hp-mod-cnt">' + m.items.length + ' 个</span>' +
+        '<span class="wqn-hp-mod-arrow">▾</span></button>' +
+        (firstPage ? '<button type="button" class="wqn-hp-mod-map" data-wqn="hp-open-page" data-page="' + firstPage + '" data-marks="1" title="在原页上浏览本模块全部标注">页览</button>' : '') +
+        '</div><div class="wqn-hp-mod-body">';
+      (m.items || []).forEach(function (id) {
+        var it = items[id];
+        if (!it) return;
+        var pgs = [], seen = {};
+        (it.spots || []).forEach(function (sp) { if (!seen[sp.p]) { seen[sp.p] = true; pgs.push(sp.p); } });
+        pgs.sort(function (a, b) { return a - b; });
+        var pgLabel = pgs.length > 1 ? ('P' + pgs.join('·P')) : ('P' + (pgs[0] || 1));
+        if (pgs.length === 1 && (it.spots || []).length > 1) pgLabel += '·' + it.spots.length + '处';
+        var search = (it.t + ' ' + (it.s || '') + ' ' + m.name).toLowerCase();
+        html += '<button type="button" class="wqn-hp-item" data-wqn="hp-open-item" data-hpid="' + esc(id) + '" data-search="' + esc(search) + '">' +
+          '<span class="wqn-hp-no">' + nm.map[id] + '</span>' +
+          '<span class="wqn-hp-it-main"><span class="wqn-hp-it-t">' + esc(it.t) + '</span>' +
+          (it.s ? '<span class="wqn-hp-it-s">' + esc(it.s) + '</span>' : '') + '</span>' +
+          '<span class="wqn-hp-it-pg">' + esc(pgLabel) + '</span>' +
+          '<span class="wqn-hp-it-go">›</span></button>';
+      });
+      html += '</div></div>';
+    });
+    html += '<div class="wqn-hp-tip">提示：定位后可单指拖动、双指放大，双击切换整页/局部；<br>阅读器底部可切「位置」与同页其他知识点。</div>';
+
+    bodyEl.innerHTML = '<div class="wqn-wrap wqn-hp-wrap">' + html + '</div>';
+    barEl.hidden = false;
+    barEl.innerHTML = '<div class="wqn-bar-in"><div class="wqn-bar-row">' +
+      '<button type="button" class="wqn-btn soft" data-wqn="hand-tab" data-tab="cards">🔄 精简闪卡自测</button>' +
+      '<button type="button" class="wqn-btn primary" data-wqn="hp-open-page" data-page="' + (doc.pages[0] || 1) + '">📖 翻手写原页</button>' +
+      '</div></div>';
+    if (hpQuery) hpApplySearch(hpQuery);
+  }
+
+  function hpApplySearch(q) {
+    hpQuery = String(q || '');
+    var needle = hpQuery.trim().toLowerCase();
+    if (!root) return;
+    root.querySelectorAll('.wqn-hp-item').forEach(function (row) {
+      var hay = row.getAttribute('data-search') || '';
+      row.hidden = needle.length > 0 && hay.indexOf(needle) < 0;
+    });
+    root.querySelectorAll('.wqn-hp-mod').forEach(function (mod) {
+      var any = false;
+      mod.querySelectorAll('.wqn-hp-item').forEach(function (r) { if (!r.hidden) any = true; });
+      mod.hidden = !any;
+    });
+  }
+
+  function hpLoadRemoteDoc() {
+    try {
+      if (!client()) return;
+      apiGet(repoPath() + '/contents/notes_study/hand_index.json?ref=main').then(function (res) {
+        if (!res || !res.ok) return;
+        return decodeContents(res).then(function (data) {
+          if (data && Array.isArray(data.docs)) {
+            var found = null;
+            data.docs.forEach(function (d) { if (d && d.id === 'hand-1011pm' && d.items) found = d; });
+            if (found) {
+              hpDocRemote = found;
+              if (root && state.view === 'home' && state.subject === '英语' && (state.handTab || 'catalog') === 'catalog' && !hpView) {
+                render({ resetScroll: false });
+              }
+            }
+          }
+        });
+      }).catch(function () {});
+    } catch (e) {}
+  }
+
+  /* ---------- 原页定位阅读器 ---------- */
+  function hpGetPageUrl(p) {
+    if (!hpImgPromises[p]) {
+      var path = HP_IMG_DIR + '/' + (p < 10 ? '0' + p : String(p)) + '.jpg';
+      hpImgPromises[p] = Promise.resolve(bridge().getImageUrl(path)).catch(function (err) {
+        delete hpImgPromises[p];
+        throw err;
+      });
+    }
+    return hpImgPromises[p];
+  }
+
+  function hpAllSpotsOnPage(v) {
+    var doc = v.doc, out = [];
+    var nm = hpNumMap(doc);
+    nm.order.forEach(function (id) {
+      var it = doc.items[id];
+      if (!it || !it.spots) return;
+      it.spots.forEach(function (sp, si) {
+        if (sp.p === v.page) out.push({ id: id, si: si, sp: sp, label: nm.map[id], title: it.t });
+      });
+    });
+    return out;
+  }
+
+  function hpOpenViewer(opts) {
+    opts = opts || {};
+    if (!root) return;
+    if (hpView) hpCloseViewer();
+    closeModals();
+
+    var doc = hpDoc();
+    var pages = (doc.pages && doc.pages.length) ? doc.pages.slice() : [1, 2, 3, 5, 7, 9, 11];
+    var el = document.createElement('div');
+    el.className = 'wqn-hv';
+    el.id = 'wqn-hv';
+    el.innerHTML =
+      '<div class="wqn-hv-top">' +
+      '<button type="button" class="wqn-hv-btn" data-wqn="hp-close">‹ 目录</button>' +
+      '<div class="wqn-hv-tit"><div class="wqn-hv-t1" id="wqn-hv-t1"></div><div class="wqn-hv-t2" id="wqn-hv-t2"></div></div>' +
+      '<button type="button" class="wqn-hv-btn" data-wqn="hp-toggle-fit" id="wqn-hv-fitbtn">整页</button>' +
+      '</div>' +
+      '<div class="wqn-hv-strip" id="wqn-hv-strip"></div>' +
+      '<div class="wqn-hv-vp" id="wqn-hv-vp">' +
+      '<div class="wqn-hv-stage" id="wqn-hv-stage"><img class="wqn-hv-img" id="wqn-hv-img" alt="手写笔记原页" draggable="false"><div class="wqn-hv-boxes" id="wqn-hv-boxes"></div></div>' +
+      '<div class="wqn-hv-loading" id="wqn-hv-loading">正在加载手写原页…</div>' +
+      '</div>' +
+      '<div class="wqn-hv-foot">' +
+      '<div class="wqn-hv-chips" id="wqn-hv-chips"></div>' +
+      '<div class="wqn-hv-foot-row" id="wqn-hv-row1"></div>' +
+      '<div class="wqn-hv-foot-row compact" id="wqn-hv-row2"></div>' +
+      '</div>';
+
+    root.appendChild(el);
+    var v = {
+      doc: doc, pages: pages, el: el,
+      vp: el.querySelector('#wqn-hv-vp'),
+      stage: el.querySelector('#wqn-hv-stage'),
+      img: el.querySelector('#wqn-hv-img'),
+      boxesEl: el.querySelector('#wqn-hv-boxes'),
+      loadingEl: el.querySelector('#wqn-hv-loading'),
+      page: opts.page || pages[0],
+      mode: opts.mode || 'page',
+      itemId: opts.itemId || null,
+      spotIdx: opts.spotIdx || 0,
+      showAll: opts.showAll !== false,
+      natW: 1821, natH: 2573,
+      tx: 0, ty: 0, s: 0.2,
+      pts: {}, pan: null, pinch: null, moved: false,
+      lastTapAt: 0, token: 0, downPos: null
+    };
+    v.stage.style.width = v.natW + 'px';
+    v.stage.style.height = v.natH + 'px';
+    hpView = v;
+
+    v.onDown = function (e) {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      try { v.vp.setPointerCapture(e.pointerId); } catch (err) {}
+      var r = v.vp.getBoundingClientRect();
+      v.pts[e.pointerId] = { x: e.clientX - r.left, y: e.clientY - r.top };
+      v.moved = false;
+      if (Object.keys(v.pts).length === 1) {
+        v.pan = { x: e.clientX - r.left, y: e.clientY - r.top };
+        v.pinch = null;
+      } else if (Object.keys(v.pts).length >= 2) {
+        hpStartPinch(v);
+      }
+    };
+    v.onMove = function (e) {
+      if (!hpView || !v.pts[e.pointerId]) return;
+      var r = v.vp.getBoundingClientRect();
+      var nx = e.clientX - r.left, ny = e.clientY - r.top;
+      v.pts[e.pointerId] = { x: nx, y: ny };
+      var keys = Object.keys(v.pts);
+      if (keys.length >= 2) {
+        if (!v.pinch) { hpStartPinch(v); return; }
+        v.moved = true;
+        var p1 = v.pts[keys[0]], p2 = v.pts[keys[1]];
+        var dx = p2.x - p1.x, dy = p2.y - p1.y;
+        var dist = Math.sqrt(dx * dx + dy * dy) || 1;
+        var mid = { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 };
+        hpZoomAround(v, v.pinch.s * dist / (v.pinch.d || 1), v.pinch.mid, mid);
+      } else if (keys.length === 1 && v.pan) {
+        var px = v.pan.x, py = v.pan.y;
+        if (Math.abs(nx - px) + Math.abs(ny - py) > 2) {
+          if (v.downPos && Math.abs(nx - v.downPos.x) + Math.abs(ny - v.downPos.y) > 7) v.moved = true;
+          v.tx += nx - px; v.ty += ny - py;
+          v.pan = { x: nx, y: ny };
+          hpApplyTransform(v);
+        }
+      }
+    };
+    v.onUp = function (e) {
+      if (!hpView) return;
+      var r = v.vp.getBoundingClientRect();
+      var lx = e.clientX - r.left, ly = e.clientY - r.top;
+      var wasSingle = Object.keys(v.pts).length === 1;
+      delete v.pts[e.pointerId];
+      var keys = Object.keys(v.pts);
+      if (keys.length === 1) {
+        var rem = v.pts[keys[0]];
+        v.pan = { x: rem.x, y: rem.y };
+        v.pinch = null;
+        v.moved = true;
+      } else if (keys.length === 0) {
+        if (!v.moved && wasSingle && e.type !== 'pointercancel') {
+          hpHandleTap(v, lx, ly);
+        }
+        v.pan = null; v.pinch = null;
+      }
+    };
+    v.onWheel = function (e) {
+      e.preventDefault();
+      if (!hpView) return;
+      var r = v.vp.getBoundingClientRect();
+      var mid = { x: e.clientX - r.left, y: e.clientY - r.top };
+      var factor = Math.exp(-(e.deltaY || 0) * (e.deltaMode === 1 ? 0.05 : 0.0016));
+      hpZoomFactor(v, factor, mid);
+    };
+    v.onKey = function (e) {
+      if (!hpView) return;
+      if (e.key === 'Escape') { e.preventDefault(); hpCloseViewer(); }
+      else if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+        if (v.mode === 'spot' && v.itemId) hpStepSpot(v, 1); else hpStepPage(v, 1);
+      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+        if (v.mode === 'spot' && v.itemId) hpStepSpot(v, -1); else hpStepPage(v, -1);
+      }
+    };
+    v.vp.addEventListener('pointerdown', v.onDown);
+    v.vp.addEventListener('pointermove', v.onMove);
+    v.vp.addEventListener('pointerup', v.onUp);
+    v.vp.addEventListener('pointercancel', v.onUp);
+    v.vp.addEventListener('wheel', v.onWheel, { passive: false });
+    document.addEventListener('keydown', v.onKey);
+
+    v.vp.addEventListener('pointerdown', function (e) {
+      var r = v.vp.getBoundingClientRect();
+      v.downPos = { x: e.clientX - r.left, y: e.clientY - r.top };
+    });
+
+    if (v.mode === 'spot' && v.itemId && v.doc.items[v.itemId]) {
+      hpRenderViewer(v, true);
+      hpFitSpot(v);
+    } else {
+      v.mode = 'page';
+      v.itemId = null;
+      hpRenderViewer(v, true);
+      hpFitWidth(v);
+    }
+  }
+
+  function hpCloseViewer() {
+    if (!hpView) return;
+    var v = hpView;
+    hpView = null;
+    try {
+      v.vp.removeEventListener('pointerdown', v.onDown);
+      v.vp.removeEventListener('pointermove', v.onMove);
+      v.vp.removeEventListener('pointerup', v.onUp);
+      v.vp.removeEventListener('pointercancel', v.onUp);
+      v.vp.removeEventListener('wheel', v.onWheel);
+      document.removeEventListener('keydown', v.onKey);
+    } catch (e) {}
+    if (v.el && v.el.parentNode) v.el.parentNode.removeChild(v.el);
+  }
+
+  function hpHandleTap(v, lx, ly) {
+    var now = Date.now();
+    if (now - v.lastTapAt < 320) {
+      v.lastTapAt = 0;
+      hpToggleFit(v);
+      return;
+    }
+    v.lastTapAt = now;
+    if (v.showAll) {
+      var ix = (lx - v.tx) / v.s, iy = (ly - v.ty) / v.s;
+      var spots = hpAllSpotsOnPage(v);
+      for (var i = 0; i < spots.length; i++) {
+        var o = spots[i], b = o.sp.b;
+        var x0 = b[0] * v.natW, x1 = b[2] * v.natW, y0 = b[1] * v.natH, y1 = b[3] * v.natH;
+        if (ix >= x0 && ix <= x1 && iy >= y0 && iy <= y1) {
+          if (!(v.mode === 'spot' && v.itemId === o.id && v.spotIdx === o.si)) {
+            v.mode = 'spot'; v.itemId = o.id; v.spotIdx = o.si;
+            hpRenderViewer(v, false);
+            hpFitSpot(v);
+          }
+          v.lastTapAt = 0;
+          return;
+        }
+      }
+    }
+  }
+
+  function hpStartPinch(v) {
+    var keys = Object.keys(v.pts);
+    if (keys.length < 2) return;
+    var p1 = v.pts[keys[0]], p2 = v.pts[keys[1]];
+    var dx = p2.x - p1.x, dy = p2.y - p1.y;
+    v.pinch = { d: Math.sqrt(dx * dx + dy * dy) || 1, mid: { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 }, s: v.s, tx: v.tx, ty: v.ty };
+  }
+
+  function hpMinScale(v) {
+    var vw = v.vp.clientWidth || 390, vh = v.vp.clientHeight || 600;
+    return Math.min(vw / v.natW, vh / v.natH) * 0.85;
+  }
+  function hpMaxScale(v) { return 7; }
+
+  function hpApplyTransform(v) {
+    v.stage.style.transform = 'translate(' + v.tx.toFixed(2) + 'px,' + v.ty.toFixed(2) + 'px) scale(' + v.s.toFixed(5) + ')';
+  }
+
+  function hpZoomAround(v, targetS, startMid, curMid) {
+    var ns = Math.max(hpMinScale(v), Math.min(hpMaxScale(v), targetS));
+    var ratio = ns / v.pinch.s;
+    v.s = ns;
+    v.tx = curMid.x - (v.pinch.mid.x - v.pinch.tx) * ratio;
+    v.ty = curMid.y - (v.pinch.mid.y - v.pinch.ty) * ratio;
+    hpApplyTransform(v);
+  }
+
+  function hpZoomFactor(v, factor, mid) {
+    var ns = Math.max(hpMinScale(v), Math.min(hpMaxScale(v), v.s * factor));
+    var k = ns / v.s;
+    v.tx = mid.x - (mid.x - v.tx) * k;
+    v.ty = mid.y - (mid.y - v.ty) * k;
+    v.s = ns;
+    hpApplyTransform(v);
+  }
+
+  function hpFitSpot(v) {
+    var it = v.itemId ? v.doc.items[v.itemId] : null;
+    var sp = it && it.spots && it.spots[v.spotIdx];
+    if (!sp) { hpFitWidth(v); return; }
+    var vw = v.vp.clientWidth || 390, vh = v.vp.clientHeight || 600;
+    var b = sp.b;
+    var bw = Math.max(20, (b[2] - b[0]) * v.natW), bh = Math.max(20, (b[3] - b[1]) * v.natH);
+    var s = Math.min((vw * 0.94) / bw, (vh * 0.85) / bh);
+    var floorS = Math.min(0.58, Math.max(0.44, vw / 800));
+    var wideStartLeft = false;
+    if (s < floorS && (vh * 0.90) / bh >= floorS) { s = floorS; wideStartLeft = true; }
+    s = Math.max(hpMinScale(v), Math.min(hpMaxScale(v), s));
+    var cx = (b[0] + b[2]) / 2 * v.natW, cy = (b[1] + b[3]) / 2 * v.natH;
+    v.s = s;
+    v.tx = wideStartLeft ? (vw * 0.03 - b[0] * v.natW * s) : (vw / 2 - cx * s);
+    v.ty = vh / 2 - cy * s;
+    hpApplyTransform(v);
+  }
+
+  function hpFitWidth(v) {
+    var vw = v.vp.clientWidth || 390;
+    v.s = vw / v.natW;
+    v.tx = 0;
+    v.ty = 6;
+    hpApplyTransform(v);
+  }
+
+  function hpFitWhole(v) {
+    var vw = v.vp.clientWidth || 390, vh = v.vp.clientHeight || 600;
+    var s = Math.min(vw / v.natW, vh / v.natH) * 0.98;
+    v.s = s;
+    v.tx = (vw - v.natW * s) / 2;
+    v.ty = (vh - v.natH * s) / 2;
+    hpApplyTransform(v);
+  }
+
+  function hpToggleFit(v) {
+    if (v.mode === 'spot' && v.itemId) {
+      v.mode = 'page';
+      hpRenderViewer(v, false);
+      hpFitWidth(v);
+    } else {
+      var pageSpots = hpAllSpotsOnPage(v);
+      if (!v.itemId && pageSpots.length) {
+        v.itemId = pageSpots[0].id;
+        v.spotIdx = pageSpots[0].si;
+      }
+      if (v.itemId && v.doc.items[v.itemId]) {
+        var spots = v.doc.items[v.itemId].spots || [];
+        if (v.spotIdx >= spots.length || (spots[v.spotIdx] && spots[v.spotIdx].p !== v.page)) {
+          var foundIdx = -1;
+          for (var i = 0; i < spots.length; i++) if (spots[i].p === v.page) { foundIdx = i; break; }
+          if (foundIdx >= 0) v.spotIdx = foundIdx;
+          else { v.mode = 'page'; hpRenderViewer(v, false); hpFitWidth(v); return; }
+        }
+        v.mode = 'spot';
+        hpRenderViewer(v, false);
+        hpFitSpot(v);
+      } else {
+        hpFitWhole(v);
+      }
+    }
+  }
+
+  function hpStepPage(v, dir) {
+    var idx = v.pages.indexOf(v.page);
+    if (idx < 0) idx = 0;
+    var ni = (idx + dir + v.pages.length) % v.pages.length;
+    var np = v.pages[ni];
+    v.page = np;
+    if (v.mode === 'spot' && v.itemId) {
+      var spots = (v.doc.items[v.itemId] && v.doc.items[v.itemId].spots) || [];
+      var found = -1;
+      for (var i = 0; i < spots.length; i++) if (spots[i].p === np) { found = i; break; }
+      if (found >= 0) { v.spotIdx = found; hpRenderViewer(v, true); hpFitSpot(v); return; }
+      v.mode = 'page'; v.itemId = null;
+    }
+    hpRenderViewer(v, true);
+    hpFitWidth(v);
+  }
+
+  function hpStepSpot(v, dir) {
+    if (!v.itemId || !v.doc.items[v.itemId]) { hpStepPage(v, dir); return; }
+    var spots = v.doc.items[v.itemId].spots || [];
+    if (spots.length < 2) { hpStepPage(v, dir); return; }
+    var nsi = (v.spotIdx + dir + spots.length) % spots.length;
+    var target = spots[nsi];
+    v.spotIdx = nsi;
+    v.page = target.p;
+    v.mode = 'spot';
+    hpRenderViewer(v, true);
+    hpFitSpot(v);
+  }
+
+  function hpStepItem(v, dir) {
+    var nm = hpNumMap(v.doc);
+    var order = nm.order;
+    if (!order.length) return;
+    var idx = order.indexOf(v.itemId);
+    if (idx < 0) {
+      var ps = hpAllSpotsOnPage(v);
+      if (ps.length) { v.mode = 'spot'; v.itemId = ps[0].id; v.spotIdx = ps[0].si; v.page = v.page; hpRenderViewer(v, true); hpFitSpot(v); return; }
+      idx = 0;
+    } else {
+      idx = (idx + dir + order.length) % order.length;
+    }
+    var id = order[idx];
+    var it = v.doc.items[id];
+    if (!it || !it.spots || !it.spots.length) return;
+    v.mode = 'spot'; v.itemId = id; v.spotIdx = 0; v.page = it.spots[0].p;
+    hpRenderViewer(v, true);
+    hpFitSpot(v);
+  }
+
+  function hpGoChip(v, id) {
+    var it = v.doc.items[id];
+    if (!it || !it.spots || !it.spots.length) return;
+    var si = 0;
+    for (var i = 0; i < it.spots.length; i++) if (it.spots[i].p === v.page) { si = i; break; }
+    v.mode = 'spot'; v.itemId = id; v.spotIdx = si; v.page = it.spots[si].p;
+    hpRenderViewer(v, true);
+    hpFitSpot(v);
+  }
+
+  function hpRenderViewer(v, loadImage) {
+    var doc = v.doc;
+    var nm = hpNumMap(doc);
+    var it = v.itemId ? doc.items[v.itemId] : null;
+    var t1 = el_text('wqn-hv-t1');
+    var t2 = el_text('wqn-hv-t2');
+    if (!t1 || !t2) return;
+    t1.textContent = (v.mode === 'spot' && it) ? it.t : ('P' + v.page + ' · ' + hpPageSub(v.page));
+    if (v.mode === 'spot' && it && it.spots) {
+      t2.textContent = '知识点 ' + (nm.map[v.itemId] || '') + ' · 位置 ' + (v.spotIdx + 1) + '/' + it.spots.length + ' · 原页 P' + v.page;
+    } else {
+      t2.textContent = '整页浏览 · 第 ' + (v.pages.indexOf(v.page) + 1) + '/' + v.pages.length + ' 个有内容页（空白页已跳过）';
+    }
+
+    var fitBtn = v.el.querySelector('#wqn-hv-fitbtn');
+    if (fitBtn) fitBtn.textContent = v.mode === 'spot' ? '整页' : (v.itemId ? '定位' : '适配');
+
+    // top strip: pages + spots of current item on current page
+    var strip = v.el.querySelector('#wqn-hv-strip');
+    var sh = '';
+    v.pages.forEach(function (p) {
+      sh += '<button type="button" class="wqn-hv-pbtn' + (p === v.page ? ' active' : '') + '" data-wqn="hp-v-goto-page" data-page="' + p + '">P' + p + '</button>';
+    });
+    if (v.mode === 'spot' && it && it.spots && it.spots.length > 1) {
+      sh += '<span class="wqn-hv-sep"></span>';
+      it.spots.forEach(function (sp, si) {
+        sh += '<button type="button" class="wqn-hv-spbtn' + (si === v.spotIdx ? ' active' : '') + '" data-wqn="hp-v-spot" data-si="' + si + '">位置' + (si + 1) + '·P' + sp.p + '</button>';
+      });
+    }
+    strip.innerHTML = sh;
+    var actP = strip.querySelector('.wqn-hv-pbtn.active');
+    if (actP && actP.scrollIntoView) { try { actP.scrollIntoView({ block: 'nearest', inline: 'center' }); } catch (e) {} }
+
+    // page chips
+    var pageSpots = hpAllSpotsOnPage(v);
+    var chips = v.el.querySelector('#wqn-hv-chips');
+    if (pageSpots.length) {
+      var ch = '', seenChip = {};
+      pageSpots.forEach(function (o) {
+        if (seenChip[o.id]) return;
+        seenChip[o.id] = true;
+        var on = (v.mode === 'spot' && o.id === v.itemId && o.si === v.spotIdx);
+        ch += '<button type="button" class="wqn-hv-chip' + (on ? ' active' : '') + '" data-wqn="hp-v-goto-spot" data-hpid="' + esc(o.id) + '" data-si="' + o.si + '" title="' + esc(o.title) + '">' + o.label + ' ' + esc(o.title.slice(0, 9)) + (o.title.length > 9 ? '…' : '') + '</button>';
+      });
+      chips.innerHTML = ch;
+      chips.hidden = false;
+    } else {
+      chips.innerHTML = '';
+      chips.hidden = true;
+    }
+
+    // foot rows
+    var r1 = v.el.querySelector('#wqn-hv-row1');
+    var r2 = v.el.querySelector('#wqn-hv-row2');
+    if (v.mode === 'spot' && it) {
+      var multi = it.spots && it.spots.length > 1;
+      r1.innerHTML =
+        '<button type="button" class="wqn-hv-btn" data-wqn="hp-prev-item">‹ 上一知识点</button>' +
+        (multi ? '<button type="button" class="wqn-hv-btn" data-wqn="hp-next-spot">换位置 (' + (v.spotIdx + 1) + '/' + it.spots.length + ')</button>' : '<button type="button" class="wqn-hv-btn" data-wqn="hp-fit-page">整页看 P' + v.page + '</button>') +
+        '<button type="button" class="wqn-hv-btn" data-wqn="hp-next-item">下一知识点 ›</button>';
+    } else {
+      r1.innerHTML =
+        '<button type="button" class="wqn-hv-btn" data-wqn="hp-prev-page">‹ 上一页 P</button>' +
+        '<button type="button" class="wqn-hv-btn" data-wqn="hp-fit-width">适应宽度 P' + v.page + '</button>' +
+        '<button type="button" class="wqn-hv-btn" data-wqn="hp-next-page">下一页 ›</button>';
+    }
+    r2.innerHTML =
+      '<button type="button" class="wqn-hv-btn" data-wqn="hp-toggle-marks">' + (v.showAll ? '隐藏其他框' : '显示同页框') + '</button>' +
+      '<span class="grow">' + (v.mode === 'spot' ? '单指拖动 · 双指缩放 · 双击切整页' : '点下方标签跳到本页知识点') + '</span>' +
+      '<button type="button" class="wqn-hv-btn" data-wqn="hp-zoom-out">－</button>' +
+      '<button type="button" class="wqn-hv-btn" data-wqn="hp-zoom-in">＋</button>';
+
+    hpDrawBoxes(v);
+
+    if (loadImage || v.img.getAttribute('data-page') !== String(v.page)) {
+      var tk = ++v.token;
+      var p = v.page;
+      v.loadingEl.hidden = false;
+      v.loadingEl.textContent = '正在加载手写原页 P' + p + '…';
+      v.img.style.opacity = '0.35';
+      hpGetPageUrl(p).then(function (url) {
+        if (hpView !== v || tk !== v.token) return;
+        v.img.onload = function () {
+          if (hpView !== v || tk !== v.token) return;
+          if (v.img.naturalWidth) { v.natW = v.img.naturalWidth; v.natH = v.img.naturalHeight; v.stage.style.width = v.natW + 'px'; v.stage.style.height = v.natH + 'px'; hpDrawBoxes(v); }
+          v.img.style.opacity = '1';
+          v.loadingEl.hidden = true;
+        };
+        v.img.onerror = function () {
+          if (hpView !== v || tk !== v.token) return;
+          v.loadingEl.hidden = false;
+          v.loadingEl.textContent = '原图解码失败，请切换页码重试';
+        };
+        v.img.src = url;
+        v.img.setAttribute('data-page', String(p));
+      }).catch(function (err) {
+        if (hpView !== v || tk !== v.token) return;
+        v.loadingEl.hidden = false;
+        v.loadingEl.textContent = '原图加载失败：' + ((err && err.message) ? String(err.message).slice(0, 40) : '网络异常') + '（请检查网络或重进）';
+      });
+    }
+  }
+
+  function el_text(id) { return hpView ? hpView.el.querySelector('#' + id) : null; }
+
+  function hpDrawBoxes(v) {
+    var W = v.natW, H = v.natH;
+    var list = hpAllSpotsOnPage(v);
+    var h = '';
+    list.forEach(function (o) {
+      var b = o.sp.b;
+      var isAct = (v.mode === 'spot' && v.itemId === o.id && v.spotIdx === o.si);
+      if (!isAct && !v.showAll) return;
+      var st = 'left:' + (b[0] * W).toFixed(1) + 'px;top:' + (b[1] * H).toFixed(1) + 'px;width:' + ((b[2] - b[0]) * W).toFixed(1) + 'px;height:' + ((b[3] - b[1]) * H).toFixed(1) + 'px;';
+      if (isAct) {
+        h += '<div class="wqn-hv-box active" style="' + st + '"><span class="wqn-hv-box-tag">' + esc(o.label) + '</span></div>';
+      } else {
+        h += '<div class="wqn-hv-box other" style="' + st + '"><span class="wqn-hv-box-tag other-tag">' + esc(o.label) + '</span></div>';
+      }
+    });
+    v.boxesEl.innerHTML = h;
+  }
+
+
   /* ---------- 视图：闪卡复习 ---------- */
   function flashAskPrompt(it) {
     var map = {
@@ -16567,6 +17301,10 @@ const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&
       '<span class="wqn-muted">' + esc(it.track || '') + (it.chapter ? ' · ' + esc(it.chapter) : '') + '</span></div>';
     else h += '<div style="border-top:2px solid #dcece4;margin:10px 0 2px"></div>';
     if (!opts.hideHead) h += '<div class="wqn-flash-head" style="font-size:22px;text-align:left">' + richSlot(it.head) + '</div>';
+    var _hpId = handIdForLibItem(it);
+    if (_hpId) {
+      h += '<button type="button" class="wqn-btn primary block wqn-hp-jump-btn" data-wqn="hp-open-item" data-hpid="' + esc(_hpId) + '">📖 跳到原笔记手写位置（看手写原图）</button>';
+    }
     var isPhonetic = it.kind === 'word' && String(it.formula || '').charAt(0) === '/';
     if (it.formula && normHeadKey(it.formula) !== normHeadKey(it.head) && !(opts.hideHead && isPhonetic)) {
       h += '<div class="wqn-flash-sec"><div class="wqn-sec-k">' + (isPhonetic ? '音标' : '公式 / 结构式') + '</div><div class="wqn-sec-v wqn-kp-formula" style="margin-top:4px">' + richSlot(it.formula) + '</div></div>';
@@ -16600,7 +17338,10 @@ const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&
     }
     if (it.sourceImgs && it.sourceImgs.length) {
       h += '<div class="wqn-flash-sec"><div class="wqn-sec-k">原始笔记照片</div><div class="wqn-remind-row">' +
-        it.sourceImgs.map(function (p, i) { return '<button class="wqn-btn sm soft" data-wqn="view-src-img" data-path="' + esc(p) + '" data-cap="' + esc('原笔记照片 ' + (i + 1)) + '">📷 看原页 ' + (i + 1) + '</button>'; }).join('') + '</div></div>';
+        it.sourceImgs.map(function (p, i) {
+          if (_hpId) { var pm = /notes-1011pm\/(\d+)\.jpg$/.exec(p); var pg = pm ? parseInt(pm[1], 10) : 1; return '<button type="button" class="wqn-btn sm soft" data-wqn="hp-open-libpage" data-hpid="' + esc(_hpId) + '" data-page="' + pg + '">📖 原页 P' + pg + ' 定位</button>'; }
+          return '<button class="wqn-btn sm soft" data-wqn="view-src-img" data-path="' + esc(p) + '" data-cap="' + esc('原笔记照片 ' + (i + 1)) + '">📷 看原页 ' + (i + 1) + '</button>';
+        }).join('') + '</div></div>';
     }
     return h;
   }
@@ -17462,7 +18203,7 @@ const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&
     richSlots = [];
 
     var titleMap = { home: '笔记复习', import: '导入笔记识别', preview: '确认提取结果', flashcard: '闪卡记忆', quiz: '提问巩固练习', result: '练习成绩单' };
-    var title = titleMap[state.view] || '笔记复习';
+    var title = (state.view === 'home' && state.subject === '英语' && (state.handTab || 'catalog') === 'catalog') ? '手写笔记' : (titleMap[state.view] || '笔记复习');
     var tb = root.querySelector('.wqn-topbar');
     var leftHtml = '', rightHtml = '';
     if (state.view === 'home') {
@@ -17568,9 +18309,11 @@ const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&
     state.libSelected = {};
     state.query = '';
     state.kindFilter = '';
+    state.handTab = 'catalog';
     bindEvents();
 
     render({ resetScroll: true });
+    hpLoadRemoteDoc();
     loadLibrary(true)
       .then(function () { if (root && state.view === 'home') render({ resetScroll: true }); })
       .catch(function (err) {
@@ -17583,6 +18326,7 @@ const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&
   }
 
   function close() {
+    if (hpView) hpCloseViewer();
     if (!root) return;
     if (state.dirtySync) syncSrsProgress(true);
     if (srsSyncTimer) { clearTimeout(srsSyncTimer); srsSyncTimer = null; }
@@ -17643,6 +18387,7 @@ const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&
           /* 首页与筛选 */
           case 'switch-subj':
             state.subject = btn.getAttribute('data-subj') === '数学' ? '数学' : '英语';
+            if (state.subject === '英语') state.handTab = 'catalog';
             try { localStorage.setItem('wqn_subj', state.subject); } catch (e2) {}
             state.kindFilter = ''; state.query = ''; state.libSelected = {}; state._libShowLimit = 60;
             render({ resetScroll: true });
@@ -17992,6 +18737,89 @@ const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&
           }
           case 'import-back': state.view = 'import'; render({ resetScroll: false }); break;
           case 'pv-save': await savePreviewList(); break;
+          case 'hand-tab':
+            state.handTab = btn.getAttribute('data-tab') === 'cards' ? 'cards' : 'catalog';
+            render({ resetScroll: true });
+            break;
+          case 'hp-toggle-mod': {
+            var mi = parseInt(btn.getAttribute('data-mod') || '-1', 10);
+            if (mi >= 0) { if (hpCollapsed[mi]) delete hpCollapsed[mi]; else hpCollapsed[mi] = true; render({ resetScroll: false }); }
+            break;
+          }
+          case 'hp-toggle-collapse': {
+            var anyOpen = false;
+            (hpDoc().modules || []).forEach(function (m, i) { if (!hpCollapsed[i]) anyOpen = true; });
+            hpCollapsed = {};
+            if (anyOpen) (hpDoc().modules || []).forEach(function (m, i) { hpCollapsed[i] = true; });
+            render({ resetScroll: false });
+            break;
+          }
+          case 'hp-open-item': {
+            var hid = btn.getAttribute('data-hpid') || '';
+            if (hpDoc().items[hid]) hpOpenViewer({ mode: 'spot', itemId: hid, page: hpDoc().items[hid].spots[0].p });
+            break;
+          }
+          case 'hp-open-libpage': {
+            var hid2 = btn.getAttribute('data-hpid') || '';
+            var pg2 = parseInt(btn.getAttribute('data-page') || '1', 10);
+            if (hpDoc().items[hid2] && hpDoc().items[hid2].spots.some(function (sp) { return sp.p === pg2; })) {
+              var spots2 = hpDoc().items[hid2].spots, si2 = 0;
+              for (var z2 = 0; z2 < spots2.length; z2++) if (spots2[z2].p === pg2) { si2 = z2; break; }
+              hpOpenViewer({ mode: 'spot', itemId: hid2, page: pg2, spotIdx: si2 });
+            } else {
+              hpOpenViewer({ mode: 'page', page: pg2 });
+            }
+            break;
+          }
+          case 'hp-open-page': {
+            var pg = parseInt(btn.getAttribute('data-page') || '1', 10);
+            hpOpenViewer({ mode: 'page', page: pg, showAll: true });
+            break;
+          }
+          case 'hp-close': hpCloseViewer(); break;
+          case 'hp-prev-page': if (hpView) hpStepPage(hpView, -1); break;
+          case 'hp-next-page': if (hpView) hpStepPage(hpView, 1); break;
+          case 'hp-prev-item': if (hpView) hpStepItem(hpView, -1); break;
+          case 'hp-next-item': if (hpView) hpStepItem(hpView, 1); break;
+          case 'hp-next-spot': if (hpView) hpStepSpot(hpView, 1); break;
+          case 'hp-toggle-fit': if (hpView) hpToggleFit(hpView); break;
+          case 'hp-fit-page': if (hpView) { hpView.mode = 'page'; hpRenderViewer(hpView, false); hpFitWidth(hpView); } break;
+          case 'hp-fit-width': if (hpView) hpFitWidth(hpView); break;
+          case 'hp-toggle-marks': if (hpView) { hpView.showAll = !hpView.showAll; hpRenderViewer(hpView, false); } break;
+          case 'hp-zoom-in': if (hpView) hpZoomFactor(hpView, 1.3, { x: hpView.vp.clientWidth / 2, y: hpView.vp.clientHeight / 2 }); break;
+          case 'hp-zoom-out': if (hpView) hpZoomFactor(hpView, 1 / 1.3, { x: hpView.vp.clientWidth / 2, y: hpView.vp.clientHeight / 2 }); break;
+          case 'hp-v-goto-page': {
+            if (hpView) {
+              var gp = parseInt(btn.getAttribute('data-page') || '1', 10);
+              var vg = hpView;
+              vg.page = gp;
+              if (vg.mode === 'spot' && vg.itemId) {
+                var sps = (vg.doc.items[vg.itemId] && vg.doc.items[vg.itemId].spots) || [];
+                var fnd = -1;
+                for (var zi = 0; zi < sps.length; zi++) if (sps[zi].p === gp) { fnd = zi; break; }
+                if (fnd >= 0) { vg.spotIdx = fnd; hpRenderViewer(vg, true); hpFitSpot(vg); break; }
+                vg.mode = 'page'; vg.itemId = null;
+              }
+              hpRenderViewer(vg, true);
+              hpFitWidth(vg);
+            }
+            break;
+          }
+          case 'hp-v-spot': {
+            if (hpView) {
+              var sidx = parseInt(btn.getAttribute('data-si') || '0', 10);
+              var vit = hpView.doc.items[hpView.itemId];
+              if (vit && vit.spots && vit.spots[sidx]) {
+                hpView.spotIdx = sidx; hpView.page = vit.spots[sidx].p; hpView.mode = 'spot';
+                hpRenderViewer(hpView, true); hpFitSpot(hpView);
+              }
+            }
+            break;
+          }
+          case 'hp-v-goto-spot': {
+            if (hpView) hpGoChip(hpView, btn.getAttribute('data-hpid') || '');
+            break;
+          }
           default: break;
         }
       } catch (err) {
@@ -18003,6 +18831,10 @@ const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&
     root.addEventListener('input', function (e) {
       var t = e.target;
       if (!t || !t.id) return;
+      if (t.id === 'wqn-hp-search') {
+        hpApplySearch(String(t.value || ''));
+        return;
+      }
       if (t.id === 'wqn-lib-search') {
         state.query = String(t.value || '');
         var pos = t.selectionStart || state.query.length;

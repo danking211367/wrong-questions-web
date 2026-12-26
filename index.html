@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="wq-version" content="v10.0.0-study">
+<meta name="wq-version" content="v10.0.1-study">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f6f8f5">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -3881,7 +3881,7 @@ function renderUnlock(errMsg) {
       '<button id="btn-unlock" class="btn btn-primary btn-block" data-act="unlock">解锁题库 '+glyph('next')+'</button>'+
       '<div class="lock-links"><button data-act="demo">浏览演示题库</button><button data-act="goto-setup">更换密码 / 令牌</button></div>'+
       '<div class="trust">'+glyph('lock')+' 题目和照片保存在你的 GitHub 私有仓库</div></section></div></main>';
-    const input=document.getElementById('unlock-pw');
+    const input=document.getElementById('unlock-pw'); window.dispatchEvent(new Event('wq-ready'));
     if(matchMedia('(min-width:760px)').matches)input.focus();
     input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&!document.getElementById('btn-unlock').disabled)doUnlock();});
   }
@@ -8404,10 +8404,6 @@ if(state.uploading)return;
     window.addEventListener('popstate', function () {
       if (state.mode === 'unlocked' || state.mode === 'demo') { routeChanged(); }
     });
-    document.addEventListener('visibilitychange', function () {
-      if (!document.hidden && state.mode === 'unlocked') refreshData(false, true);
-    });
-    window.addEventListener('online', function () { if (state.mode === 'unlocked') refreshData(false, true); });
 
     // 电脑端直接 Ctrl+V 粘贴截图错题
     window.addEventListener('paste', function (e) {
@@ -8435,8 +8431,118 @@ if(state.uploading)return;
     });
   }
 
+// Small public release check, independent of private bank sync. No auth or question data.
+  function watchReleases() {
+    const here = new URL(location.href);
+    const current = document.querySelector('meta[name="wq-version"]')?.content;
+    const semver = /^v(\d{1,6})\.(\d{1,6})\.(\d{1,6})-study$/;
+    const webApp = here.protocol === 'https:' && semver.test(current);
+    const rank = v => v.match(semver).slice(1).map(Number);
+    const newer = v => {
+      if (typeof v !== 'string' || !semver.test(v)) return false;
+      const a=rank(current), b=rank(v);
+      for(let i=0;i<3;i++) if (a[i]!==b[i]) return b[i]>a[i];
+      return false;
+    };
+    const marker = new URL('app.webmanifest',here);
+    const lastKey='wq-app-attempt:'+here.pathname;
+    let pending='', busy=false, leaving=false, lastCheck=0, lastSyncWake=0, lastActivity=0;
+    let resumePermit=true, wakeTimer=0, hiddenSince=0;
+    const activity=()=>{lastActivity=Date.now();resumePermit=false;};
+    for(const ev of ['pointerdown','touchstart','keydown','input','wheel'])
+      document.addEventListener(ev,activity,{passive:true,capture:true});
+    function safe(){
+      if (leaving || document.hidden || navigator.onLine===false || location.hash==='#setup' ||
+          location.hash==='#demo' || state.modalOpen || state.uploading || state.draftBusy ||
+          state.drafts.length || state.exporting || state.selectMode || state.batchDeleting ||
+          document.querySelector('.wqs-mask,.wqg-root,[aria-modal="true"]:not([hidden])')) return false;
+      if (state.mode==='locked') {
+        const el=document.getElementById('unlock-pw');
+        return !!el && !el.value && !document.getElementById('btn-unlock')?.disabled &&
+          (!lastActivity || document.activeElement!==el);
+      }
+      if (state.mode!=='unlocked' || state.route.view!=='list' || !resumePermit ||
+          study.run || state.filterPanelOpen || hasNarrowingFilter() || state.syncing ||
+          window.scrollY>12 || document.activeElement?.matches('input,textarea,select,[contenteditable]')) return false;
+      for (const s of tutorSessions.values()) if (s.job || s.saving || s.draft) return false;
+      return true;
+    }
+    async function publicText(url) {
+      const ctrl=new AbortController();
+      const timeout=setTimeout(()=>ctrl.abort(),6500);
+      try {
+        const r=await fetch(url,{cache:'no-store',credentials:'omit',redirect:'error',
+          referrerPolicy:'no-referrer',signal:ctrl.signal});
+        if(!r.ok)throw new Error('release unavailable');
+        return await r.text();
+      } finally {clearTimeout(timeout);}
+    }
+    function attempted(v){
+      if (here.searchParams.get('wq_try')===v) return true;
+      try {
+        const a=JSON.parse(sessionStorage.getItem(lastKey)||'null');
+        return a?.v===v && Date.now()-a.at<600000;
+      } catch(_){return false;}
+    }
+    async function check(force=false) {
+      if(!webApp || busy || leaving || document.hidden || navigator.onLine===false) return;
+      busy=true;
+      try{
+        const now=Date.now();
+        if(force || now-lastCheck>=45000){
+          lastCheck=now;
+          marker.searchParams.set('check',String(now));
+          const m=JSON.parse(await publicText(marker));
+          const next=typeof m.start_url==='string' ? m.start_url.match(/^\.\/\?v=(v\d{1,6}\.\d{1,6}\.\d{1,6}-study)$/)?.[1] : '';
+          pending=newer(next)?next:'';
+        }
+        if(!pending || !safe() || attempted(pending))return;
+        // Never reload into a partial deployment or a stale copy of the HTML.
+        const dest=new URL(location.pathname,location.origin);
+        dest.searchParams.set('v',pending);
+        dest.searchParams.set('wq_try',pending);
+        dest.searchParams.set('fresh',String(now));
+        const header=(await publicText(dest)).slice(0,1500);
+        if(header.match(/<meta name="wq-version" content="([^"]+)"/)?.[1]!==pending || !safe())return;
+        dest.hash=location.hash;
+        try{sessionStorage.setItem(lastKey,JSON.stringify({v:pending,at:Date.now()}));}catch(_){}
+        leaving=true;
+        location.replace(dest.href);
+      }catch(_){lastCheck=0;}finally{busy=false;}
+    }
+    if(here.searchParams.get('wq_try')===current){
+      here.searchParams.delete('fresh');here.searchParams.delete('wq_try');
+      try{history.replaceState(history.state,'',here.href);sessionStorage.removeItem(lastKey);}catch(_){}
+    }
+    function resume(force){
+      if(document.hidden || navigator.onLine===false)return;
+      const now=Date.now();
+      if(hiddenSince && now-hiddenSince>10000 && now-lastActivity>10000)resumePermit=true;
+      hiddenSince=0;
+      if(force)lastCheck=0;
+      clearTimeout(wakeTimer);
+      wakeTimer=setTimeout(()=>{
+        if(document.hidden || navigator.onLine===false)return;
+        if(state.mode==='unlocked' && Date.now()-lastSyncWake>1200 && !state.uploading && !state.batchDeleting){
+          lastSyncWake=Date.now();
+          Promise.resolve(refreshData(false,true)).catch(()=>{}).finally(()=>{if(pending)check();});
+        }
+        check();
+      },140);
+    }
+    const hide=()=>{if(!hiddenSince)hiddenSince=Date.now();clearTimeout(wakeTimer);};
+    document.addEventListener('visibilitychange',()=>document.hidden?hide():resume(true));
+    window.addEventListener('pagehide',hide);
+    window.addEventListener('pageshow',e=>{if(e.persisted)resume(true);});
+    window.addEventListener('focus',()=>resume(false));
+    window.addEventListener('online',()=>resume(true));
+    window.addEventListener('wq-ready',()=>{if(pending)check();});
+    setInterval(()=>{if(!document.hidden)check(true);},600000);
+    check(true);
+  }
   async function bootstrap() {
     bindEvents();
+    watchReleases();
     loadFrontendDeps().then(function () {
       state.libsReady = true;
       if (state.mode === 'unlocked' || state.mode === 'demo') renderApp(true);
@@ -8458,6 +8564,7 @@ if(state.uploading)return;
     if (state.vault) {
       const ok = await tryAutoUnlock();
       if (!ok) renderUnlock('');
+      if (ok) window.dispatchEvent(new Event('wq-ready'));
     } else {
       renderWelcome();
     }

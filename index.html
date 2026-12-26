@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="wq-version" content="v11.0.0-study">
+<meta name="wq-version" content="v11.0.1-study">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f6f8f5">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -2608,6 +2608,7 @@ validateIndex(data) {
   async function verifyTokenAndRepo(token, owner, repo, branch) {
     const client = new GitHubRepoClient({ owner: owner, repo: repo, branch: branch || 'main', token: token });
     const repoInfo = await client.getRepoInfo();
+    if(repoInfo?.private!==true)throw new Error('只能绑定私有题库。请核对仓库名和访问权限。');
     // 用创建一个不在任何目录树中引用的空测试 blob 验证写权限，不留任何仓库文件
     await client.requestJson('/repos/' + owner + '/' + repo + '/git/blobs', {
       method: 'POST', json: { content: utf8ToB64('wq-write-check'), encoding: 'base64' }
@@ -5089,7 +5090,8 @@ function renderUnlock(errMsg) {
     const app = document.getElementById('app');
     const ls = readLocalSetupInfo();
     const preset = state.repoPreset || readInitialConfig().repoPreset || {};
-    const params = new URLSearchParams(location.search);
+    const params = ls?new URLSearchParams(location.search):new URLSearchParams();
+    const website=paramsWebFull(preset,preset.owner||'');
     const defaultDataFull = params.get('data_full') || (preset.dataFull || (ls ? ls.dataOwner + '/' + ls.dataRepo : ''));
     const defaultDataRepo = params.get('data') || (ls ? ls.dataRepo : (preset.dataRepo || 'wrong-questions'));
     const defaultOwner = params.get('owner') || (ls ? ls.dataOwner : (preset.owner || ''));
@@ -5100,14 +5102,17 @@ function renderUnlock(errMsg) {
       '<div class="card">' +
       '<div class="logo-badge">🔐</div>' +
       '<h1>设置专属密码并绑定令牌</h1>' +
-      '<p class="muted">全程在你的浏览器本地完成加密，明文密码和明文令牌不会发给任何第三方，只会用来直接访问你自己的 GitHub。</p>' +
+      '<p class="muted">专属密码在本机加密题库令牌。只有密文会写入网页配置。密码或令牌曾泄露时，请立即在 GitHub 撤销旧令牌，再用新令牌和新密码绑定。</p>' +
 
       '<details class="help" open><summary>细粒度 GitHub 令牌怎么填？（点开核对 4 步）</summary>' +
       '<ol class="steps">' +
-      '<li>点下面按钮打开 GitHub 令牌创建页，<span class="code-inline">Repository access</span> 选 <strong>Only select repositories</strong>，只勾选私有数据仓库 <strong>' + escHtml(defaultDataRepo) + '</strong>。</li>' +
-      '<li>展开 <span class="code-inline">Permissions → Repository permissions</span>，找到 <strong>Contents</strong>，右边下拉框选 <strong>Read and write</strong>。其余权限一律保持默认（Metadata 会自动带只读）。</li>' +
-      '<li>Expiration（有效期）建议选 90 天或 Custom 半年/一年（过期前在电脑上双击“更新密码或令牌.bat”即可换新）。</li>' +
-      '<li>拉到底部点 <strong>Generate token</strong>，复制生成的 <span class="code-inline">github_pat_...</span> 填回下面输入框。</li>' +
+      '<li>创建细粒度令牌，选 <strong>Only select repositories</strong>，选择私有数据仓库 <strong>'+escHtml(defaultDataRepo)+'</strong>。</li>' +
+      '<li>在 Repository permissions 中，题库读写需要 <strong>Contents → Read and write</strong>。网页启动云端批改还需要 <strong>Actions → Read and write</strong>。</li>' +
+      '<li>选好到期日，点 Generate token，粘贴到下方「题库令牌」。不要把令牌发给他人。</li>' +
+      '<li>需要在其他设备用同一密码时，可另建一个短期令牌，仅选网页仓库 <strong>'+escHtml(website||'wrong-questions-web')+'</strong>，只开 Contents 读写，填入「同步到其他设备」。确认发布后即可撤销这个短期令牌。</li>' +
+
+
+
       '</ol>' +
       '<button class="btn btn-soft btn-sm" data-act="open-pat-page">打开 GitHub 令牌创建页 ↗</button>' +
       '</details>' +
@@ -5115,9 +5120,12 @@ function renderUnlock(errMsg) {
       '<label class="field">私有数据仓库（格式：GitHub用户名/仓库名）<span class="req"> *</span></label>' +
       '<input type="text" id="setup-data-repo" value="' + escHtml(defaultDataFull) + '" placeholder="例如 ' + escHtml(defaultOwner || 'yourname') + '/' + escHtml(defaultDataRepo) + '" autocomplete="off">' +
 
-      '<label class="field">Fine-grained GitHub Token<span class="req"> *</span></label>' +
+      '<label class="field" for="setup-token">题库令牌<span class="req"> *</span></label>' +
       '<div class="pwd-wrap"><input type="password" id="setup-token" placeholder="粘贴 github_pat_ 开头的令牌" autocomplete="off">' +
       '<button type="button" class="pwd-eye" data-act="toggle-pw" data-target="setup-token">显示</button></div>' +
+      (!ls&&website?'<details class="help"><summary>同步到其他设备（可选）</summary><label class="field" for="setup-publish">网页仓库短期令牌</label>'+
+       '<input type="password" id="setup-publish" autocomplete="off" spellcheck="false" placeholder="只在本次发布使用">'+
+       '<p class="small muted">发布目标为 '+escHtml(website)+'。短期令牌不会保存。留空时沿用原有流程，尝试用题库令牌发布。没有网页写权限时配置仅在本机生效。</p></details>':'')+
 
       '<label class="field">专属密码<span class="req"> *</span></label>' +
       '<div class="pwd-wrap"><input type="password" id="setup-pw1" placeholder="至少 15 位，不含空格" autocomplete="new-password">' +
@@ -5155,7 +5163,7 @@ function renderUnlock(errMsg) {
       '<div class="logo-badge" style="background:linear-gradient(135deg,#16a34a,#059669)">✓</div>' +
       '<h1>专属错题库已加密绑定完成</h1>' +
       (savedRemotely ? '<p class="notice notice-green">新的加密配置已写入网页仓库。发布完成后，其他设备刷新网页即可使用。</p>' :
-       '<p class="notice notice-amber">新配置只在当前浏览器生效。请下载包含新配置的网页备份，并用它更新网页仓库中的 index.html，其他设备才能使用新密码。</p>') +
+       '<p class="notice notice-amber">新配置只在当前浏览器生效。如需同步，请确认短期令牌的网页写权限，刷新到最新版后再绑定。请勿将网页备份发给他人。</p>') +
 
       (pagesUrl ?
         '<div class="mt16"><h3>你的专属网址（手机和电脑用同一个）</h3>' +
@@ -5192,6 +5200,9 @@ function renderUnlock(errMsg) {
     if (state.uploading) return;
     const dataFull = (document.getElementById('setup-data-repo').value || '').trim();
     const token = (document.getElementById('setup-token').value || '').trim();
+    const publishField=document.getElementById('setup-publish');
+    const publishToken=publishField?.value.trim()||'';
+    if(publishToken&&(publishToken.length<20||/\s/.test(publishToken)))return setupStatus('请确认短期令牌完整，或留空。','err');
     const pw1 = document.getElementById('setup-pw1').value || '';
     const pw2 = document.getElementById('setup-pw2').value || '';
     state.keepUnlocked=false;
@@ -5270,7 +5281,7 @@ function renderUnlock(errMsg) {
           setupStatus('正在尝试把加密密文写回网页仓库，让其他设备也同步…', 'info');
           try {
             const webParts = webFull.split('/');
-            const updatedHtml = await pushVaultToWebRepo(token, webParts[0], webParts[1], branch, vaultSavedAt, repoPreset);
+            const updatedHtml = await pushVaultToWebRepo(publishToken||token, webParts[0], webParts[1], branch, vaultSavedAt, repoPreset);
             savedRemotely = true;
             downloadUrl = '';
             if (!pagesUrl) pagesUrl = 'https://' + webParts[0] + '.github.io/' + webParts[1] + '/';
@@ -5299,13 +5310,20 @@ function renderUnlock(errMsg) {
       else if (e.status === 403 || e.status === 422) msg += '（请确认 Contents 权限选了 Read and write，且仓库已在 Only select repositories 中勾选）';
       setupStatus(msg, 'err');
     } finally {
+      if(publishField)publishField.value='';
       if (btn) btn.disabled = false;
     }
   }
 
   function paramsWebFull(preset, defaultOwner) {
-    const p = new URLSearchParams(location.search);
-    if (p.get('web_full')) return p.get('web_full');
+    if(location.protocol==='https:'&&location.hostname.endsWith('.github.io')){
+      const owner=location.hostname.split('.')[0],repo=location.pathname.split('/')[1];
+      const pair=owner+'/'+repo;
+      return validRepoFull(pair)&&repo!=='.'&&repo!=='..'?pair:'';
+    }
+    const p=new URLSearchParams(location.search);
+    if(readLocalSetupInfo()&&validRepoFull(p.get('web_full')))return p.get('web_full');
+
     if (preset.webFull) return preset.webFull;
     const ls = readLocalSetupInfo();
     if (ls && ls.webOwner && ls.webRepo) return ls.webOwner + '/' + ls.webRepo;

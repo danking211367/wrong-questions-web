@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="wq-version" content="v8.4.7-manual-crop-steady-scroll">
+<meta name="wq-version" content="v8.4.8-detail-formula-fit">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f4f6fb">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1404,6 +1404,33 @@ body.wq-selecting-body { padding-bottom: 140px !important; }
 .wqg-comment p, .wqg-step p { margin: 0 !important; }
 .wqg-step p { display: inline; }
 
+</style>
+<style id="wq-detail-formula-fit">
+/* 详情页屏幕公式：字号紧凑 + 按长短自适应缩放到一行内完整放下（不影响 PDF 导出） */
+.detail-page .detail-panel .rich { font-size: 15.5px; line-height: 1.72; }
+.detail-page .detail-panel .rich p { margin: 5px 0; }
+.detail-page .detail-panel .rich .katex { font-size: 1.03em; }
+.detail-page .detail-panel .rich .katex-display {
+  font-size: 15px;
+  margin: 6px 0 !important;
+  padding: 2px 0 !important;
+  overflow: visible;
+  text-align: center;
+}
+.detail-page .detail-panel .rich .katex-display > .katex {
+  display: inline-block !important;
+  max-width: none !important;
+  text-align: left !important;
+  white-space: nowrap !important;
+}
+.detail-page .detail-panel .rich .katex-display.wq-math-scroll {
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  text-align: left !important;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.detail-page .detail-panel .rich .katex-display.wq-math-scroll::-webkit-scrollbar { display: none; }
 </style>
 </head>
 <body>
@@ -2920,6 +2947,104 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
     return keys.some(function (k) { return extra.indexOf(k) >= 0; }) ? 'math' : 'other';
   }
 
+  // ==================== 详情页公式自适应缩放（仅屏幕端，PDF 导出不受影响） ====================
+  function fitOneKatexBox(box, minScale) {
+    if (!box) return;
+    const isDisplay = box.classList.contains('katex-display');
+    if (!isDisplay) box.style.fontSize = '';
+    else { box.style.fontSize = ''; box.classList.remove('wq-math-scroll'); }
+    const kEl = isDisplay ? box.querySelector('.katex') : box;
+    if (!kEl || box.querySelector('.katex-error')) return;
+    const wrapW = isDisplay ? box.clientWidth : Math.max(box.parentElement ? box.parentElement.clientWidth : 0, 0);
+    const avail = wrapW - (isDisplay ? 6 : 4);
+    if (avail <= 12) return;
+
+    const naturalW = kEl.getBoundingClientRect().width;
+    if (!naturalW || naturalW <= 0) return;
+    const basePx = parseFloat(getComputedStyle(box).fontSize) || 15;
+    if (naturalW <= avail * 0.995) {
+      // 当前紧凑字号已经能完整放下，不额外放大
+      return;
+    }
+    const minPx = basePx * (minScale || 0.58);
+    const ratio = avail / naturalW;
+    box.style.fontSize = Math.max(minPx, basePx * ratio).toFixed(2) + 'px';
+
+    // 二次自校正测量：字体实际宽度与估算有偏差时自动再微调，确保不超框
+    for (let iter = 0; iter < 3; iter++) {
+      const w1 = kEl.getBoundingClientRect().width;
+      if (w1 <= avail) break;
+      const curFs = parseFloat(box.style.fontSize) || basePx;
+      const nextFs = Math.max(minPx, curFs * (avail / w1) * 0.985);
+      box.style.fontSize = nextFs.toFixed(2) + 'px';
+      if (nextFs <= minPx + 0.01) break;
+    }
+    // 极个别超长公式缩到下限仍超宽：保持底线字号、左对齐可横滑，左边对齐 0 绝不裁切
+    if (isDisplay) {
+      const finalW = kEl.getBoundingClientRect().width;
+      if (finalW > avail + 1) {
+        box.classList.add('wq-math-scroll');
+        box.scrollLeft = 0;
+      }
+    }
+  }
+
+  function fitDetailFormulas(elm) {
+    if (!elm || !elm.querySelectorAll) return;
+    // 严格只处理当前已挂载在 .detail-page 里的元素，绝不触碰 PDF 导出或批改报告
+    if (elm.closest && elm.closest('.exp-canvas-root, .exp-paper-item, .exp-item')) return;
+    if (!elm.closest || !elm.closest('.detail-page')) return;
+    const boxes = [];
+    elm.querySelectorAll('.katex-display').forEach(function (d) { boxes.push(d); });
+    boxes.forEach(function (b) { fitOneKatexBox(b, 0.62); });
+
+    // 行内 $...$ 公式若单独一条就超过整行宽度，也按比例缩小到一行内完整显示
+    elm.querySelectorAll('.katex').forEach(function (k) {
+      if (k.closest('.katex-display')) return;
+      if (!k.parentElement) return;
+      const parentW = k.parentElement.clientWidth || 0;
+      if (parentW < 20) return;
+      // 只在父段落剩余空间放不下它时处理：临时测量自然宽
+      k.style.fontSize = '';
+      const w = k.getBoundingClientRect().width;
+      if (w > parentW - 2) fitOneKatexBox(k, 0.62);
+    });
+  }
+
+  function refitAllDetailFormulasPreserveScroll() {
+    if (document.hidden) return;
+    const pageEl = document.querySelector('.detail-page');
+    if (!pageEl) return;
+    const y = window.scrollY || 0;
+    let anchorEl = null, anchorTop = 0;
+    if (y > 40) {
+      const panels = pageEl.querySelectorAll('.detail-panel');
+      for (let i = 0; i < panels.length; i++) {
+        const r = panels[i].getBoundingClientRect();
+        if (r.bottom > 60) { anchorEl = panels[i]; anchorTop = r.top; break; }
+      }
+    }
+    pageEl.querySelectorAll('.rich').forEach(function (el) { fitDetailFormulas(el); });
+    if (anchorEl && anchorEl.isConnected) {
+      const delta = anchorEl.getBoundingClientRect().top - anchorTop;
+      if (Math.abs(delta) > 1) window.scrollBy(0, delta);
+    }
+  }
+
+  (function bindDetailMathRefit() {
+    if (window.__wqDetailMathRefitBound) return;
+    window.__wqDetailMathRefitBound = true;
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(function () { setTimeout(refitAllDetailFormulasPreserveScroll, 60); });
+    }
+    let rTimer = null;
+    window.addEventListener('resize', function () {
+      if (rTimer) clearTimeout(rTimer);
+      rTimer = setTimeout(refitAllDetailFormulasPreserveScroll, 140);
+    });
+    window.WQFitDetailMath = refitAllDetailFormulasPreserveScroll;
+  })();
+
   function renderRich(elm, md) {
     if (!elm) return;
     const text = normalizeExamMd(md);
@@ -3009,6 +3134,7 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
         });
       });
     } catch (e) {}
+    try { fitDetailFormulas(elm); } catch (eFit) {}
   }
   WQCore.renderRich = renderRich;
   WQCore.normalizeExamMd = normalizeExamMd;

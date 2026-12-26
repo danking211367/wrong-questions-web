@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="wq-version" content="v11.10.0-study">
+<meta name="wq-version" content="v11.10.1-study">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f6f8f5">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -2221,12 +2221,12 @@ body.wq-selecting-body .study-nav{display:none}
   .library-heading{margin:22px 0 12px;justify-content:flex-start;gap:9px}
   .library-heading h2{font-size:19px}
   .mobile-count{display:inline;font-size:13px;color:var(--muted);flex-shrink:0}
-  .study-nav{display:grid;grid-template-columns:repeat(6,1fr);padding:6px 6px calc(6px + env(safe-area-inset-bottom));align-items:center}
-  .study-nav button{display:flex;color:#576b63;align-items:center;flex-direction:column;gap:3px;font-size:11px;min-height:48px;justify-content:center}
+  .study-nav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding:6px 6px calc(6px + env(safe-area-inset-bottom));align-items:center;justify-items:stretch}
+  .study-nav button{display:flex;color:#576b63;align-items:center;flex-direction:column;gap:4px;font-size:11px;line-height:1.1;min-height:50px;height:50px;margin:0;padding:0;justify-content:center;white-space:nowrap}
   .study-nav button:first-child,.study-nav button[data-act=camera]{color:var(--primary);font-weight:700}
-  .study-nav .s-icon,.study-nav .ico{width:22px;height:22px}
-  .study-nav [data-act=camera] span{background:var(--primary);height:43px;width:53px;margin-top:-16px;display:grid;place-items:center;box-shadow:0 2px 6px #18503f24;border-radius:15px;color:white}
-  .study-nav [data-act=camera] .ico{width:25px;height:25px}
+  .study-nav button>span{display:flex;align-items:center;justify-content:center;width:22px;height:22px;margin:0;padding:0;background:none;border-radius:0;box-shadow:none}
+  .study-nav .s-icon,.study-nav .ico,.study-nav [data-act=camera] .s-icon,.study-nav [data-act=camera] .ico{width:22px;height:22px}
+  .study-nav [data-act=camera] span{background:none;height:22px;width:22px;margin:0;padding:0;display:flex;align-items:center;justify-content:center;box-shadow:none;border-radius:0;color:inherit}
   .find-row{gap:8px}
   #app .find-row .btn{min-width:auto;padding:0 12px;font-size:13px;gap:5px;height:42px}
   .find-box{gap:6px;padding:0 10px;height:42px}

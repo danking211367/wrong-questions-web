@@ -4,7 +4,7 @@
   "short_name": "错题整理",
   "lang": "zh-CN",
   "display": "standalone",
-  "start_url": "./?v=v11.9.0-study",
+  "start_url": "./?v=v11.10.0-study",
   "scope": "./",
   "background_color": "#f6f8f5",
   "theme_color": "#106a53",

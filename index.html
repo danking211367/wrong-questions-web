@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="wq-version" content="v8.4.6-autocrop-share-pdf-fast-ingest">
+<meta name="wq-version" content="v8.4.7-manual-crop-steady-scroll">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f4f6fb">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -3463,7 +3463,7 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
       const minGap = inFastWindow ? 3500 : (hasPending ? 5000 : 20000);
       if (now - lastRun < minGap) return;
       lastRun = now;
-      refreshData(false, true).then(function () { renderApp(); }).catch(function () {});
+      refreshData(false, true).catch(function () {});
     }, 3000);
   }
   function stopPolling() { if (pollTimer) { clearInterval(pollTimer); pollTimer = null; } }
@@ -4271,17 +4271,77 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
 
   
 
+  function detailContentSig(it) {
+    if (!it) return 'missing';
+    const libsOk = !!(window.marked && window.katex && window.renderMathInElement) ? '1' : '0';
+    return JSON.stringify([
+      it.id, it.status, it.updated_at || '', it.solved_at || '', state.hideAnswers ? 1 : 0, libsOk,
+      it.question_md || '', it.answer_md || '', it.solution_md || '', it.options || [],
+      it.error_reason || '', it.needs_review ? 1 : 0, it.review_note || '', it.note || '',
+      it.difficulty || '', it.chapter || '', it.subject || '', it.tags || [], it.image_paths || []
+    ]);
+  }
+
   function renderApp(preserveScroll) {
     if (state.mode === 'locked') return;
     if (location.hash === '#setup') { renderSetup(); return; }
     parseHashRoute();
+    const app = document.getElementById('app');
+    const isDetail = state.route.view === 'detail';
+    const curDetailId = isDetail ? String(state.route.id || '') : '';
+    const prevDetailId = (app && app.dataset) ? (app.dataset.detailId || '') : '';
+    const sameDetailOnScreen = !!(isDetail && curDetailId && prevDetailId === curDetailId && document.getElementById('rich-q'));
+    if (isDetail) {
+      const nextSig = detailContentSig(findItem(state.route.id));
+      if (sameDetailOnScreen && app.dataset.detailSig === nextSig) {
+        // 正在看的这道题内容没有任何变化：不碰 DOM、不碰滚动，只刷新顶部「已同步」文字
+        updateSyncBadge();
+        return;
+      }
+      // 只要当前屏幕已经显示的是同一道题，即便调用方忘了传 preserveScroll（如 popstate/后台同步）也强制保持滚动位置
+      if (sameDetailOnScreen) preserveScroll = true;
+    }
     const scrollY = preserveScroll ? window.scrollY : 0;
+    let anchorIdx = -1, anchorOffset = 0;
+    if (isDetail && sameDetailOnScreen) {
+      const panels = document.querySelectorAll('#app .detail-page .detail-panel');
+      for (let pi = 0; pi < panels.length; pi++) {
+        const r = panels[pi].getBoundingClientRect();
+        if (r.bottom > 60) { anchorIdx = pi; anchorOffset = r.top; break; }
+      }
+    }
     renderQueue = [];
-    if (state.route.view === 'detail') renderDetail();
-    else renderList();
+    if (isDetail) {
+      renderDetail();
+      if (app && app.dataset) {
+        app.dataset.detailId = curDetailId;
+        app.dataset.detailSig = detailContentSig(findItem(state.route.id));
+      }
+    } else {
+      if (app && app.dataset) { app.dataset.detailId = ''; app.dataset.detailSig = ''; }
+      renderList();
+    }
     hydratePendingQueue();
-    if (preserveScroll) window.scrollTo(0, scrollY);
-    else window.scrollTo(0, 0);
+    if (preserveScroll) {
+      window.scrollTo(0, scrollY);
+      if (anchorIdx >= 0) {
+        // 仅当公式/字体异步微调造成上方内容高度差时补偿差值，不覆盖用户手指滑动
+        const panelsNow = document.querySelectorAll('#app .detail-page .detail-panel');
+        const aEl = panelsNow[anchorIdx];
+        const token = (window.__detailAnchorToken || 0) + 1;
+        window.__detailAnchorToken = token;
+        setTimeout(function () {
+          if (window.__detailAnchorToken !== token || state.route.view !== 'detail' || String(state.route.id || '') !== curDetailId) return;
+          const ps = document.querySelectorAll('#app .detail-page .detail-panel');
+          const el = ps[anchorIdx] || aEl;
+          if (!el) return;
+          const delta = el.getBoundingClientRect().top - anchorOffset;
+          if (Math.abs(delta) > 2) window.scrollBy(0, delta);
+        }, 200);
+      }
+    } else {
+      window.scrollTo(0, 0);
+    }
   }
 
   function topbarHtml(subtitle) {
@@ -4359,6 +4419,7 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
     const app = document.getElementById('app');
     const it = findItem(state.route.id);
     if (!it) {
+      if (app && app.dataset) { app.dataset.detailId = ''; app.dataset.detailSig = ''; }
       app.innerHTML = topbarHtml('题目详情') + '<div class="detail-page"><button class="btn btn-ghost btn-sm mb12" data-act="go-home">← 返回题库</button><div class="empty-box">未找到这道题目（可能已被删除）</div></div>';
       return;
     }
@@ -6233,10 +6294,10 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
   }
 
   // ==================== 图片框选编辑器（拍完即框 · 只保留框选题替换原图） ====================
-  // ==================== 图片框选编辑器（自动预框 + 多框微调 + 只保留框选题替换原图） ====================
+  // ==================== 图片框选编辑器（纯手动框选 + 多框同屏编辑 + 只保留框选题替换原图） ====================
   const cropEditorState = {
     active: false, draftIdx: -1, sourceBlob: null, sourceW: 0, sourceH: 0, sourceUrl: '',
-    drawable: null, boxes: [], activeBoxId: null, nextBoxId: 1, autoFilled: false,
+    drawable: null, boxes: [], activeBoxId: null, nextBoxId: 1,
     isSecondary: false, savedCount: 0, busy: false,
     draftObj: null, queue: [], collected: []
   };
@@ -6253,170 +6314,6 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
     openCropEditorForObj(d, [], true);
   }
 
-  // 本地 Canvas 墨迹投影与自适应间距聚类：免费、离线、毫秒级预框每道题位置
-  function detectQuestionBoxes(drawable, srcW, srcH) {
-    try {
-      const iw = (drawable && (drawable.width || drawable.naturalWidth)) || srcW || 1000;
-      const ih = (drawable && (drawable.height || drawable.naturalHeight)) || srcH || 1400;
-      const maxSide = 720;
-      const scale = Math.min(1, maxSide / Math.max(iw, ih));
-      const cw = Math.max(80, Math.round(iw * scale));
-      const ch = Math.max(80, Math.round(ih * scale));
-      const cv = document.createElement('canvas');
-      cv.width = cw; cv.height = ch;
-      const ctx = cv.getContext('2d');
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, cw, ch);
-      ctx.drawImage(drawable, 0, 0, cw, ch);
-      const data = ctx.getImageData(0, 0, cw, ch).data;
-
-      const lum = new Uint8Array(cw * ch);
-      const hist = new Uint32Array(256);
-      for (let i = 0, j = 0; i < data.length; i += 4, j++) {
-        const v = (data[i] * 299 + data[i + 1] * 587 + data[i + 2] * 114) / 1000;
-        const g = v | 0;
-        lum[j] = g;
-        hist[g]++;
-      }
-      let acc = 0, bgLum = 245;
-      for (let g = 0; g < 256; g++) {
-        acc += hist[g];
-        if (acc >= cw * ch * 0.90) { bgLum = g; break; }
-      }
-      const thr = Math.max(115, Math.min(208, Math.round(bgLum * 0.74)));
-
-      const padX = Math.round(cw * 0.015);
-      const rowInk = new Int32Array(ch);
-      for (let y = 0; y < ch; y++) {
-        let cnt = 0;
-        const base = y * cw;
-        for (let x = padX; x < cw - padX; x++) {
-          if (lum[base + x] < thr) cnt++;
-        }
-        rowInk[y] = cnt;
-      }
-
-      const minRowInk = Math.max(2, Math.round(cw * 0.004));
-      let rawSegs = [];
-      let sy = -1;
-      for (let y = 0; y <= ch; y++) {
-        const ink = y < ch && rowInk[y] >= minRowInk;
-        if (ink && sy < 0) sy = y;
-        if (!ink && sy >= 0) {
-          if (y - sy >= Math.max(3, Math.round(ch * 0.004))) rawSegs.push([sy, y - 1]);
-          sy = -1;
-        }
-      }
-      if (!rawSegs.length) return [{ x: 0.05, y: 0.08, w: 0.90, h: 0.55 }];
-
-      // 同一行文字的字符高度起伏合并（间隔 <= 1.15% 图高）
-      const mergeLineGap = Math.max(4, Math.round(ch * 0.0115));
-      let lines = [rawSegs[0].slice()];
-      for (let i = 1; i < rawSegs.length; i++) {
-        const prev = lines[lines.length - 1];
-        if (rawSegs[i][0] - prev[1] - 1 <= mergeLineGap) prev[1] = rawSegs[i][1];
-        else lines.push(rawSegs[i].slice());
-      }
-      if (lines.length === 1) {
-        return [mkBoxFromLineBounds(cw, ch, lines[0], lines[0], 1)];
-      }
-
-      // 行间距中位数，自适应判定「题间大空白」
-      const gaps = [];
-      for (let i = 1; i < lines.length; i++) gaps.push(lines[i][0] - lines[i - 1][1] - 1);
-      const sortedGaps = gaps.slice().sort(function (a, b) { return a - b; });
-      const medGap = sortedGaps[Math.floor(sortedGaps.length / 2)] || 6;
-
-      let blocks = [];
-      for (let attempt = 0; attempt < 4; attempt++) {
-        const factor = 2.35 + attempt * 0.75;
-        const splitGap = Math.max(ch * 0.024, medGap * factor);
-        blocks = [[lines[0][0], lines[0][1]]];
-        for (let i = 1; i < lines.length; i++) {
-          const gap = lines[i][0] - lines[i - 1][1] - 1;
-          if (gap >= splitGap) blocks.push([lines[i][0], lines[i][1]]);
-          else blocks[blocks.length - 1][1] = lines[i][1];
-        }
-        // 合并过薄的碎片块（如页眉横线、孤立下划线）
-        const cleanBlocks = [];
-        for (let i = 0; i < blocks.length; i++) {
-          const b = blocks[i];
-          if (b[1] - b[0] < ch * 0.016 && cleanBlocks.length) {
-            cleanBlocks[cleanBlocks.length - 1][1] = b[1];
-          } else {
-            cleanBlocks.push(b.slice());
-          }
-        }
-        blocks = cleanBlocks;
-        if (blocks.length <= 7) break;
-      }
-      // 极端保守上限：若仍超过 9 块，按最大间距优先合并到 9 块以内，避免一页切成十几条碎条
-      if (blocks.length > 9) {
-        while (blocks.length > 9) {
-          let bestI = 0, bestGap = 1e9;
-          for (let i = 0; i < blocks.length - 1; i++) {
-            const g = blocks[i + 1][0] - blocks[i][1];
-            if (g < bestGap) { bestGap = g; bestI = i; }
-          }
-          blocks[bestI][1] = blocks[bestI + 1][1];
-          blocks.splice(bestI + 1, 1);
-        }
-      }
-
-      const out = [];
-      for (let i = 0; i < blocks.length; i++) {
-        const b = blocks[i];
-        const nextTop = i + 1 < blocks.length ? blocks[i + 1][0] : ch;
-        const prevBot = i > 0 ? blocks[i - 1][1] : 0;
-        // 纵向墨迹真实边界用于相邻块中线平分，外扩后互不重叠
-        const yTopLimit = i > 0 ? (prevBot + b[0]) / 2 : 0;
-        const yBotLimit = i + 1 < blocks.length ? (b[1] + nextTop) / 2 : ch;
-
-        // 横向墨迹范围：只统计有墨迹的列，避免边缘噪点把框撑满整页
-        let xmin = cw, xmax = 0;
-        const y0s = Math.max(0, b[0]);
-        const y1s = Math.min(ch - 1, b[1]);
-        for (let x = padX; x < cw - padX; x++) {
-          let cInk = 0;
-          for (let y = y0s; y <= y1s; y += 1) {
-            if (lum[y * cw + x] < thr) { cInk++; if (cInk >= 2) break; }
-          }
-          if (cInk >= 2) {
-            if (x < xmin) xmin = x;
-            if (x > xmax) xmax = x;
-          }
-        }
-        if (xmax <= xmin) { xmin = Math.round(cw * 0.06); xmax = Math.round(cw * 0.94); }
-
-        let nx0 = Math.max(0.01, xmin / cw - 0.035);
-        let nx1 = Math.min(xmax / cw + 0.045, 0.995);
-        nx0 = Math.max(0.01, nx0);
-        if (nx1 - nx0 < 0.25) { nx1 = Math.min(0.99, nx0 + 0.85); }
-
-        let ny0 = Math.max(b[0] - ch * 0.010, yTopLimit) / ch;
-        let ny1 = Math.min(b[1] + ch * 0.012, yBotLimit) / ch;
-        ny0 = Math.max(0.004, ny0);
-        ny1 = Math.min(0.996, ny1);
-        if (ny1 - ny0 < 0.02) ny1 = Math.min(0.996, ny0 + 0.04);
-        const bwRatio = (xmax - xmin) / cw;
-        const leftMargin = xmin / cw, rightMargin = (cw - xmax) / cw;
-        const isCenteredTitle = (i === 0 && out.length >= 0 && (y0s / ch) < 0.14 && bwRatio < 0.64 && Math.abs(leftMargin - rightMargin) < 0.14 && ((y1s - y0s) / ch) < 0.055);
-        out.push({ x: +nx0.toFixed(4), y: +ny0.toFixed(4), w: +(nx1 - nx0).toFixed(4), h: +(ny1 - ny0).toFixed(4), _title: isCenteredTitle });
-      }
-      if (out.length >= 2 && out[0]._title) out.shift();
-      out.forEach(function (b) { delete b._title; });
-      return out.length ? out : [{ x: 0.05, y: 0.08, w: 0.9, h: 0.55 }];
-    } catch (e) {
-      return [{ x: 0.04, y: 0.06, w: 0.92, h: 0.45 }];
-    }
-  }
-
-  function mkBoxFromLineBounds(cw, ch, oneLine, allLines, unused) {
-    const y0 = Math.max(0, oneLine[0] / ch - 0.012);
-    const y1 = Math.min(1, oneLine[1] / ch + 0.014);
-    return { x: 0.03, y: +y0.toFixed(4), w: 0.94, h: +(Math.max(0.03, y1 - y0)).toFixed(4) };
-  }
-
   function openCropEditorForObj(draftObj, restQueue, isSecondary) {
     if (!draftObj || state.uploading) return;
     teardownCropDom(false);
@@ -6425,7 +6322,7 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
     st.draftIdx = state.drafts.indexOf(draftObj);
     st.sourceBlob = draftObj.blob; st.sourceW = draftObj.width; st.sourceH = draftObj.height;
     st.sourceUrl = draftObj.previewUrl; st.savedCount = 0; st.busy = false;
-    st.boxes = []; st.activeBoxId = null; st.nextBoxId = 1; st.autoFilled = false;
+    st.boxes = []; st.activeBoxId = null; st.nextBoxId = 1;
     st.isSecondary = !!isSecondary; st.collected = [];
     st.token = (st.token || 0) + 1;
     const myToken = st.token;
@@ -6449,16 +6346,15 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
         '<div class="crop-title" style="font-weight:700;font-size:16px">框选题目<span id="crop-saved-badge" class="crop-saved-badge" style="display:none"></span></div>' +
         '<button type="button" class="btn btn-sm" style="background:#e2e8f0;color:#0f172a;font-weight:700;padding:6px 12px;white-space:nowrap" id="crop-skip-btn">不框，用原图</button>' +
       '</div>' +
-      '<div class="crop-stage-tip" style="font-size:12px;line-height:1.4">已自动识别题目并预画蓝框，<strong>框准直接点下方完成</strong>；不准就点框选中后拖动、拉圆角圆点缩放，或空白处画新框</div>' +
+      '<div class="crop-stage-tip" style="font-size:12px;line-height:1.4">请自己在图上<strong>按住拖动框出题目</strong>（可连续框多道，自动按从上到下编号）；点蓝框选中后可移动、拉四角圆点缩放、点 × 删除</div>' +
       '<div class="crop-stage" id="crop-stage" style="padding:14px">' +
         '<div class="crop-img-wrap" id="crop-img-wrap">' +
           '<img id="crop-img" src="' + st.sourceUrl + '" alt="原图" draggable="false">' +
         '</div>' +
       '</div>' +
       '<div class="crop-bottombar">' +
-        '<div class="crop-status-line" id="crop-status-line">正在自动识别图片中的题目位置…</div>' +
+        '<div class="crop-status-line" id="crop-status-line">请在图片上按住拖动，框出你要的题目</div>' +
         '<div class="crop-btn-row2">' +
-          '<button type="button" class="btn btn-ghost" id="crop-redetect-btn" style="background:#1e293b;color:#e2e8f0;border:1px solid #334155;padding:9px 6px;font-size:13px">重新自动框</button>' +
           '<button type="button" class="btn btn-ghost" id="crop-del-one-btn" style="background:#1e293b;color:#fca5a5;border:1px solid #334155;padding:9px 6px;font-size:13px">删选中框</button>' +
           '<button type="button" class="btn btn-ghost" id="crop-reset-btn" style="background:#1e293b;color:#e2e8f0;border:1px solid #334155;padding:9px 6px;font-size:13px">清空框</button>' +
         '</div>' +
@@ -6470,19 +6366,16 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
       if (!cropEditorState.active || cropEditorState.token !== myToken) { if (dr && dr.close) try { dr.close(); } catch (e) {} return; }
       st.drawable = dr;
       layoutCropStage();
-      runAutoPreBoxes(false);
+      updateCropCountsText('');
     }).catch(function () {
       if (!cropEditorState.active || cropEditorState.token !== myToken) return;
-      runAutoPreBoxes(true);
+      layoutCropStage();
+      updateCropCountsText('');
     });
 
     layoutCropStage();
+    updateCropCountsText('');
     window.addEventListener('resize', layoutCropStage);
-
-    document.getElementById('crop-redetect-btn').addEventListener('click', function () {
-      if (cropEditorState.busy) return;
-      runAutoPreBoxes(true);
-    });
 
     document.getElementById('crop-reset-btn').addEventListener('click', function () {
       if (cropEditorState.busy) return;
@@ -6490,7 +6383,7 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
       cropEditorState.activeBoxId = null;
       renderCropBoxesDom();
       const el = document.getElementById('crop-status-line');
-      if (el) el.textContent = '已清空所有框。在图上按住拖动即可画新框，或点「重新自动框」';
+      if (el) el.textContent = '已清空所有框，在图片上按住拖动即可重新框选';
     });
 
     document.getElementById('crop-del-one-btn').addEventListener('click', function () {
@@ -6624,27 +6517,6 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
     return null;
   }
 
-  function runAutoPreBoxes(showToastFlag) {
-    const st = cropEditorState;
-    if (!st.active) return;
-    const stEl = document.getElementById('crop-status-line');
-    let boxes = [];
-    if (st.drawable) {
-      if (stEl) stEl.textContent = '正在识别题目边界…';
-      boxes = detectQuestionBoxes(st.drawable, st.sourceW, st.sourceH);
-    } else {
-      boxes = [{ x: 0.04, y: 0.06, w: 0.92, h: 0.45 }];
-    }
-    st.boxes = (boxes || []).map(function (b) {
-      return { bid: st.nextBoxId++, x: b.x, y: b.y, w: b.w, h: b.h, fromAuto: true };
-    });
-    st.activeBoxId = st.boxes.length ? st.boxes[0].bid : null;
-    st.autoFilled = true;
-    renderCropBoxesDom();
-    updateCropCountsText(showToastFlag ? '已重新自动预框。' : '已自动预框！');
-    if (showToastFlag) toast('已按题目位置重新自动画框');
-  }
-
   function deleteSelectedCropBox() {
     const st = cropEditorState;
     if (!st.activeBoxId) { toast('请先点一下图上要删除的蓝框选中它'); return; }
@@ -6672,7 +6544,7 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
         const sorted = st.boxes.slice().sort(function (a, b) { return a.y - b.y; });
         let ordTxt = '';
         if (cur) ordTxt = '（当前选中第 ' + (sorted.indexOf(cur) + 1) + ' 框，可拖动/缩放/点 × 删除）';
-        stEl.textContent = (n ? '共 ' + n + ' 个框 ' : '暂无框，请在图上按住拖动 ') + ordTxt;
+        stEl.textContent = (n ? '已框选 ' + n + ' 道题 ' : '还没画框：在图上按住拖动框出题目 ') + ordTxt;
       }
     }
   }

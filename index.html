@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="wq-version" content="v11.5.0-study">
+<meta name="wq-version" content="v11.6.0-study">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f6f8f5">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1519,6 +1519,98 @@ body.wq-selecting-body { padding-bottom: 140px !important; }
 .wqg-root .gh-entry .gh-delete{position:absolute;z-index:1;bottom:10px;right:9px;min-height:42px;min-width:48px;background:transparent;border:none;border-radius:10px;font:inherit;font-size:13px;cursor:pointer;color:#a74136}
 .wqg-root .gh-entry .gh-delete:is(:focus-visible,:hover){background:#ffebe6}
 .gh-entry:has(.gh-delete) .gh-line:last-child [aria-hidden]{display:none}
+</style>
+<style id="wqg-grade-tools-v116">
+/* v11.6 作业批改：照片手动框选 + 历史记录多选/一键删除（全部限定在 .wqg-root 内部，层级高于 9500/9510） */
+.wqg-toast-wrap{position:fixed;left:50%;bottom:calc(158px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:10300;display:flex;flex-direction:column;gap:8px;align-items:center;width:min(92vw,460px);pointer-events:none}
+.wqg-toast{background:rgba(15,23,42,.93);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;line-height:1.45;box-shadow:0 6px 20px rgba(15,23,42,.25);text-align:center;max-width:100%;word-break:break-word}
+.wqg-toast.err{background:#b91c1c}
+
+.wqg-root .wqg-thumb.wqg-thumb-v2{aspect-ratio:auto;display:flex;flex-direction:column;overflow:hidden;background:#fff}
+.wqg-thumb-pic{position:relative;aspect-ratio:4/3;overflow:hidden;background:#f1f5f9}
+.wqg-thumb-pic img{width:100%;height:100%;object-fit:cover;display:block}
+.wqg-thumb-ops{display:flex;border-top:1px solid #e2e8f0;background:#fff}
+.wqg-thumb-op{flex:1;border:0;background:transparent;padding:7px 2px;font-size:12.5px;font-weight:600;color:#12694f;cursor:pointer;min-height:34px;line-height:1.2}
+.wqg-thumb-op+.wqg-thumb-op{border-left:1px solid #e2e8f0}
+.wqg-thumb-op.crop{color:#12694f;background:#f2faf6}
+.wqg-thumb-op.del{color:#b42318}
+.wqg-thumb-op:disabled{opacity:.45;cursor:not-allowed}
+.wqg-crop-badge{position:absolute;left:6px;top:6px;background:rgba(16,106,83,.92);color:#fff;font-size:10.5px;padding:2px 7px;border-radius:999px;font-weight:600;line-height:1.3}
+.wqg-crop-tip{grid-column:1/-1;background:#eef6f1;border:1px solid #c7e3d2;color:#185941;border-radius:11px;padding:9px 12px;font-size:12.5px;line-height:1.55;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.wqg-crop-tip-btn{border:1px solid #b5d9c6;background:#fff;color:#12694f;border-radius:8px;padding:5px 11px;font-size:12.5px;font-weight:600;cursor:pointer;min-height:32px}
+.wqg-crop-tip-btn:disabled{opacity:.5;cursor:not-allowed}
+.wqg-root .wqg-thumb-add{min-height:138px;height:100%}
+
+#wqg-crop-overlay{position:fixed;inset:0;z-index:10100;background:#0f172a;color:#f8fafc;display:flex;flex-direction:column;user-select:none;-webkit-user-select:none}
+.wqgc-btn-light{border:0;border-radius:9px;padding:7px 11px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;background:#e2e8f0;color:#0f172a;min-height:34px}
+.wqgc-btn-plain{border:1px solid #334155;background:#1e293b;color:#e2e8f0;border-radius:9px;padding:7px 11px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;min-height:34px}
+.wqgc-btn-dark{background:#1e293b;color:#e2e8f0;border:1px solid #334155;padding:10px 8px;font-size:13.5px;font-weight:600;border-radius:10px;cursor:pointer}
+.wqgc-btn-dark.danger{color:#fca5a5}
+.wqgc-btn-main{width:100%;border:0;border-radius:12px;padding:14px 12px;font-size:15.5px;font-weight:700;color:#fff;background:#15803d;cursor:pointer;min-height:48px;margin-top:4px}
+.wqgc-btn-main:disabled{opacity:.6;cursor:not-allowed}
+.wqgc-box{position:absolute;border:2.5px solid #38bdf8;background:rgba(56,189,248,0.12);box-sizing:border-box;touch-action:none;user-select:none;-webkit-user-select:none;cursor:move}
+.wqgc-box.is-sel{border:3px solid #60a5fa;background:rgba(59,130,246,0.18);box-shadow:0 0 0 2px rgba(255,255,255,0.92);z-index:8}
+.wqgc-tag{position:absolute;left:-2px;top:-25px;min-width:24px;height:21px;padding:0 6px;border-radius:6px;background:rgba(2,132,199,0.95);color:#fff;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:3;line-height:1}
+.wqgc-box.is-sel .wqgc-tag{background:#1d4ed8}
+.wqgc-del{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:30px;height:30px;border-radius:50%;background:#ef4444;color:#fff;border:2px solid #fff;font-size:18px;font-weight:800;line-height:1;display:none;align-items:center;justify-content:center;padding:0;cursor:pointer;z-index:12;box-shadow:0 2px 6px rgba(0,0,0,.35);touch-action:none}
+.wqgc-box.is-sel .wqgc-del{display:flex}
+.wqgc-hit{position:absolute;width:34px;height:34px;transform:translate(-50%,-50%);cursor:nwse-resize;touch-action:none;z-index:11;display:none;align-items:center;justify-content:center}
+.wqgc-box.is-sel .wqgc-hit{display:flex}
+.wqgc-knob{width:14px;height:14px;border:2.5px solid #2563eb;background:#fff;border-radius:50%;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+
+.gh-sel-topbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 10px;padding:4px 0}
+.gh-sel-hint{font-size:12.5px;color:#536e64;line-height:1.4}
+.gh-sel-top-right{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.gh-sel-top-btn{border:1px solid #cfe0d6;background:#fff;color:#12694f;border-radius:9px;padding:5px 12px;font-size:12.5px;font-weight:600;cursor:pointer;min-height:32px;line-height:1.3}
+.gh-sel-top-btn.active{background:#12694f;color:#fff;border-color:#12694f}
+.gh-sel-master{display:inline-flex;align-items:center;gap:7px;font-size:13.5px;font-weight:600;color:#12694f;cursor:pointer;user-select:none}
+.gh-cbox{width:22px;height:22px;border-radius:6px;border:2px solid #b7cec2;background:#fff;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;flex:none;position:relative;transition:background .12s,border-color .12s}
+.gh-cbox.on{background:#12694f;border-color:#12694f}
+.gh-cbox.on:after{content:"";width:5px;height:10px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg);margin-top:-2px}
+.gh-cbox.partial{background:#12694f;border-color:#12694f}
+.gh-cbox.partial:after{content:"";width:10px;height:2.5px;background:#fff;border-radius:2px}
+.gh-sel-item-box{display:none}
+#wqg-history.gh-selecting .gh-entry{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+#wqg-history.gh-selecting .gh-entry .gh-record{margin-bottom:0;flex:1 1 auto;width:auto;min-width:0}
+#wqg-history.gh-selecting .gh-entry .gh-delete{display:none !important}
+#wqg-history.gh-selecting .gh-entry .gh-line:last-child{padding-right:0}
+#wqg-history.gh-selecting .gh-line:last-child [aria-hidden]{display:inline-block}
+#wqg-history.gh-selecting .gh-entry .gh-sel-item-box{display:flex;align-items:center;justify-content:center;flex:0 0 28px;cursor:pointer}
+#wqg-history.gh-selecting .gh-entry.is-selected .gh-record{border-color:#12694f;background:#f0f9f4;box-shadow:0 0 0 1.5px rgba(18,105,79,.18)}
+#wqg-history.gh-selecting .gh-entry.is-locked-sel .gh-record{opacity:.65}
+
+.ghsel-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;width:100%}
+.ghsel-info{font-size:14px;color:#1e293b}
+.ghsel-info b{color:#12694f;font-size:17px}
+.ghsel-info small{color:#64748b;font-size:12.5px;margin-left:8px}
+.ghsel-mini{display:flex;gap:6px;flex-wrap:wrap}
+.ghsel-mini-btn{border:1px solid #dbe3ee;background:#f8fafc;color:#334155;border-radius:8px;padding:5px 10px;font-size:12.5px;cursor:pointer;line-height:1.3;min-height:30px}
+.ghsel-del{width:100%;border:0;border-radius:12px;background:#dc2626;color:#fff;font-size:15.5px;font-weight:700;padding:12px 16px;min-height:48px;cursor:pointer;box-shadow:0 4px 12px rgba(220,38,38,.18)}
+.ghsel-del:disabled{background:#f1f5f9;color:#94a3b8;border:1px solid #e2e8f0;box-shadow:none;cursor:not-allowed}
+.wqg-root.wqg-selecting .wqg-body{padding-bottom:calc(185px + env(safe-area-inset-bottom,0px))}
+
+.wqg-gh-mask{position:fixed;inset:0;z-index:10200;background:rgba(15,23,42,.52);display:flex;align-items:center;justify-content:center;padding:16px}
+.wqg-gh-sheet{background:#fff;border-radius:18px;width:100%;max-width:540px;max-height:88vh;overflow-y:auto;padding:20px;box-shadow:0 20px 50px rgba(15,23,42,.28);color:#1e293b}
+.wqg-gh-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.wqg-gh-title{margin:0;font-size:18px;font-weight:700;color:#0f172a}
+.wqg-gh-close{border:0;background:#f1f5f9;color:#334155;border-radius:9px;padding:6px 12px;font-size:13.5px;font-weight:600;cursor:pointer;min-height:34px}
+.wqg-gh-warn{background:#fef2f2;border:1px solid #fecaca;color:#991b1b;border-radius:10px;padding:11px 13px;font-size:13px;line-height:1.6;margin-bottom:10px}
+.wqg-gh-errline{margin:8px 0 0;padding:8px 11px;border-radius:9px;background:#fdeeee;color:#b42318;font-size:12.5px;line-height:1.5;font-weight:600}
+.wqg-gh-pills{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.wqg-gh-pill{background:#eef6f1;color:#12694f;border-radius:999px;padding:3px 10px;font-size:12.5px;font-weight:600}
+.wqg-gh-list{background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;max-height:28vh;overflow-y:auto;font-size:12.5px;color:#334155;line-height:1.6}
+.wqg-gh-row{padding:4px 0;border-bottom:1px solid #eef2f7}
+.wqg-gh-row:last-child{border-bottom:0}
+.wqg-gh-foot{display:flex;justify-content:flex-end;gap:10px;margin-top:16px}
+.wqg-gh-cancel{padding:11px 18px;border-radius:11px;border:1px solid #d7e3dc;background:#fff;color:#334155;font-size:14.5px;font-weight:600;cursor:pointer;min-height:46px}
+.wqg-gh-ok{flex:1 1 auto;max-width:260px;padding:11px 18px;border-radius:11px;border:0;background:#dc2626;color:#fff;font-size:15px;font-weight:700;cursor:pointer;min-height:46px}
+.wqg-gh-ok:disabled{background:#fca5a5;cursor:not-allowed}
+.wqg-gh-cancel:disabled{opacity:.6;cursor:not-allowed}
+@media(max-width:520px){
+  .ghsel-mini-btn{padding:5px 8px;font-size:12px}
+  .wqg-gh-sheet{padding:16px}
+  .wqg-gh-cancel,.wqg-gh-ok{padding:11px 12px;font-size:14px}
+}
 </style>
 <style>
 .wqg-root .gh-tabs{display:grid;grid-template-columns:1fr 1fr;background:#e3ece7;padding:4px;gap:4px;border-radius:15px;margin:2px 0 14px}
@@ -12249,8 +12341,23 @@ if(state.uploading)return;
     return '/repos/' + c.owner + '/' + c.repo;
   }
   function toast(msg, isErr) {
-    var b = bridge();
-    if (b && b.toast) b.toast(msg, !!isErr);
+    if (!root) {
+      var b0 = bridge();
+      if (b0 && b0.toast) b0.toast(msg, !!isErr);
+      return;
+    }
+    var wrap = root.querySelector('.wqg-toast-wrap');
+    if (!wrap) {
+      wrap = document.createElement('div');
+      wrap.className = 'wqg-toast-wrap';
+      root.appendChild(wrap);
+    }
+    var d = document.createElement('div');
+    d.className = 'wqg-toast' + (isErr ? ' err' : '');
+    d.textContent = String(msg == null ? '' : msg);
+    wrap.appendChild(d);
+    while (wrap.children.length > 3) wrap.firstChild.remove();
+    setTimeout(function () { try { d.remove(); } catch (e) {} }, isErr ? 4800 : 3000);
   }
   function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
   function pollMs() {
@@ -12510,10 +12617,16 @@ if(state.uploading)return;
     if(button){button.disabled=true;button.textContent='正在处理照片…';}
     gradePool(files,2,compressImage).then(blobs=>{
       if(root!==anchor||thumbs!==state.thumbs)return;
-      blobs.forEach(b=>thumbs.push({blob:b,url:URL.createObjectURL(b)}));
+      var added=blobs.map(function(b){return {blob:b,url:URL.createObjectURL(b)};});
+      added.forEach(function(o){thumbs.push(o);});
       if($('wqg-thumbs'))renderThumbs();
+      if(added.length===1&&!state.uploading){
+        setTimeout(function(){
+          if(root===anchor&&state.view==='home'&&!state.uploading&&!gradeCropState.active&&thumbs.indexOf(added[0])!==-1)startGradeCropQueue([added[0]]);
+        },120);
+      }
     }).catch(()=>{if(root===anchor)toast('处理失败，请检查图片格式后重试',true);})
-    .finally(()=>{if(root===anchor){state.preparing=false;if(button){button.disabled=!state.thumbs.length;button.textContent=state.thumbs.length?'开始批改 · '+state.thumbs.length+' 页':'请先添加照片';}}});
+    .finally(()=>{if(root===anchor){state.preparing=false;if(button){button.disabled=!state.thumbs.length;button.textContent=state.thumbs.length?'开始批改 · '+state.thumbs.length+' 张图':'请先添加照片';}if($('wqg-thumbs'))renderThumbs();}});
 
     input.value = '';
   }
@@ -12527,7 +12640,7 @@ if(state.uploading)return;
     var c = $('wqg-container');
     c.innerHTML =
       '<div class="wqg-card">' +
-      '  <div class="grade-intro"><div><div class="wqg-card-title">整页批改</div><p class="wqg-card-desc">拍清题干和手写步骤，每批最多 12 页。<br>逐题看得分、首个错步和改法。</p></div><svg width="81" height="86" viewBox="0 0 80 86" aria-hidden="true"><g transform="rotate(8 40 43)"><rect x="16" y="12" width="52" height="66" rx="6" fill="#c3ded0"/><rect x="11" y="7" width="52" height="66" rx="6" fill="white" stroke="#337a66"/><path d="M20 22h30M20 29h23M20 43h14M20 50h11" stroke="#83ad9f" stroke-width="2.5" stroke-linecap="round"/><circle cx="52" cy="54" r="15" fill="#126a52"/><path d="m45 54 5 5 9-11" fill="none" stroke="#fff" stroke-linecap="round" stroke-width="3"/></g></svg></div>' +
+      '  <div class="grade-intro"><div><div class="wqg-card-title">作业批改</div><p class="wqg-card-desc">可整页直接批，也可框选局部题目再批。<br>逐题看得分、首个错步和改法。</p></div><svg width="81" height="86" viewBox="0 0 80 86" aria-hidden="true"><g transform="rotate(8 40 43)"><rect x="16" y="12" width="52" height="66" rx="6" fill="#c3ded0"/><rect x="11" y="7" width="52" height="66" rx="6" fill="white" stroke="#337a66"/><path d="M20 22h30M20 29h23M20 43h14M20 50h11" stroke="#83ad9f" stroke-width="2.5" stroke-linecap="round"/><circle cx="52" cy="54" r="15" fill="#126a52"/><path d="m45 54 5 5 9-11" fill="none" stroke="#fff" stroke-linecap="round" stroke-width="3"/></g></svg></div>' +
 
       bridge().paperChoices(state.paperCode) +
       '  <div class="wqg-btn-row">' +
@@ -12598,27 +12711,62 @@ if(state.uploading)return;
     if (!grid) return;
     grid.innerHTML = '';
     const start=$('wqg-start');
-    if(start&&!state.preparing){start.disabled=!state.thumbs.length;start.textContent=state.thumbs.length?'开始批改 · '+state.thumbs.length+' 页':'请先添加照片';}
+    if(start&&!state.preparing){start.disabled=!state.thumbs.length;start.textContent=state.thumbs.length?'开始批改 · '+state.thumbs.length+' 张图':'请先添加照片';}
+    if (state.thumbs.length) {
+      var tip = document.createElement('div');
+      tip.className = 'wqg-crop-tip';
+      tip.innerHTML = '<span>共 <b>' + state.thumbs.length + '</b> 张图 · 可框选局部题目，不框则按整图批改</span><button type="button" class="wqg-crop-tip-btn">逐张框选</button>';
+      var allBtn = tip.querySelector('button');
+      allBtn.disabled = !!(state.uploading || state.preparing || gradeCropState.active);
+      allBtn.addEventListener('click', function () {
+        if (state.uploading || state.preparing || gradeCropState.active) return;
+        startGradeCropQueue(state.thumbs.slice());
+      });
+      grid.appendChild(tip);
+    }
     state.thumbs.forEach(function (t, i) {
       var cell = document.createElement('div');
-      cell.className = 'wqg-thumb';
+      cell.className = 'wqg-thumb wqg-thumb-v2';
+      var pic = document.createElement('div');
+      pic.className = 'wqg-thumb-pic';
       var img = document.createElement('img');
       img.src = t.url;
+      img.alt = '第 ' + (i + 1) + ' 张图预览';
+      img.style.cursor = 'zoom-in';
+      img.addEventListener('click', function () { openLightbox(t.url); });
+      pic.appendChild(img);
       var idx = document.createElement('span');
       idx.className = 'wqg-thumb-index';
-      idx.textContent = '第 ' + (i + 1) + ' 页';
-      var del = document.createElement('button');
-      del.className = 'wqg-thumb-del';
-      del.textContent = '×';
-      del.setAttribute('aria-label','移除第 '+(i+1)+' 页');
-      del.addEventListener('click', function () {
+      idx.textContent = '第 ' + (i + 1) + ' 张';
+      pic.appendChild(idx);
+      if (t.fromCrop) {
+        var badge = document.createElement('span');
+        badge.className = 'wqg-crop-badge';
+        badge.textContent = '已框选';
+        pic.appendChild(badge);
+      }
+      var ops = document.createElement('div');
+      ops.className = 'wqg-thumb-ops';
+      function mkOp(label, cls, fn) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'wqg-thumb-op ' + cls;
+        b.textContent = label;
+        b.disabled = !!(state.uploading || state.preparing);
+        b.addEventListener('click', fn);
+        return b;
+      }
+      ops.appendChild(mkOp('框选', 'crop', function () { openGradeCropOne(t); }));
+      ops.appendChild(mkOp('旋转', 'rot', function () { rotateGradeThumb(i); }));
+      ops.appendChild(mkOp('移除', 'del', function () {
+        if (state.uploading || state.preparing) return;
+        var pos = state.thumbs.indexOf(t);
+        if (pos !== -1) state.thumbs.splice(pos, 1);
         URL.revokeObjectURL(t.url);
-        state.thumbs.splice(i, 1);
         renderThumbs();
-      });
-      cell.appendChild(img);
-      cell.appendChild(idx);
-      cell.appendChild(del);
+      }));
+      cell.appendChild(pic);
+      cell.appendChild(ops);
       grid.appendChild(cell);
     });
     if (state.thumbs.length && state.thumbs.length < 12) {
@@ -12626,9 +12774,471 @@ if(state.uploading)return;
       add.type = 'button';
       add.className = 'wqg-thumb-add';
       add.textContent = '继续添加';
+      add.disabled = !!(state.uploading || state.preparing);
       add.addEventListener('click', function () { $('wqg-file-album').click(); });
       grid.appendChild(add);
     }
+  }
+
+  /* ---------- 作业照片手动框选（纯手动画框，不自动预框；只上传框出的题目图） ---------- */
+  var gradeCropState = {
+    active: false, obj: null, queue: [], drawable: null, sourceW: 0, sourceH: 0,
+    boxes: [], activeBid: null, nextBid: 1, busy: false, token: 0
+  };
+  var GRADE_CROP_MAX_TOTAL = 24;
+
+  function gradeLoadDrawable(blob) {
+    if (typeof createImageBitmap === 'function') {
+      return createImageBitmap(blob, { imageOrientation: 'from-image' }).catch(function () {
+        return createImageBitmap(blob);
+      }).catch(function () { return loadImgFallback(blob); });
+    }
+    return loadImgFallback(blob);
+  }
+  function loadImgFallback(blob) {
+    return new Promise(function (resolve, reject) {
+      var u = URL.createObjectURL(blob);
+      var im = new Image();
+      im.onload = function () { URL.revokeObjectURL(u); resolve(im); };
+      im.onerror = function () { URL.revokeObjectURL(u); reject(new Error('图片读取失败')); };
+      im.src = u;
+    });
+  }
+
+  async function rotateGradeThumb(i) {
+    var t = state.thumbs[i];
+    if (!t || state.uploading || state.preparing || t.rotating) return;
+    t.rotating = true;
+    try {
+      var drawable = await gradeLoadDrawable(t.blob);
+      var sw = drawable.width || drawable.naturalWidth || 1;
+      var sh = drawable.height || drawable.naturalHeight || 1;
+      var canvas = document.createElement('canvas');
+      canvas.width = sh; canvas.height = sw;
+      var ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.translate(sh / 2, sw / 2); ctx.rotate(Math.PI / 2);
+      ctx.drawImage(drawable, -sw / 2, -sh / 2);
+      if (drawable.close) try { drawable.close(); } catch (e) {}
+      var blob = await new Promise(function (resolve) { canvas.toBlob(function (b) { resolve(b); }, 'image/jpeg', 0.86); });
+      canvas.width = canvas.height = 0;
+      if (!blob) throw new Error('旋转保存失败');
+      if (state.thumbs[i] !== t || !root) return;
+      var nu = URL.createObjectURL(blob);
+      URL.revokeObjectURL(t.url);
+      state.thumbs[i] = { blob: blob, url: nu, fromCrop: !!t.fromCrop };
+      renderThumbs();
+      toast('已顺时针旋转 90°');
+    } catch (e) {
+      t.rotating = false;
+      toast(e.message || '图片旋转失败', true);
+    }
+  }
+
+  function startGradeCropQueue(objList) {
+    if (!root || state.view !== 'home' || state.uploading || gradeCropState.active) return;
+    var valid = [];
+    (objList || []).forEach(function (o) {
+      if (o && state.thumbs.indexOf(o) !== -1 && valid.indexOf(o) === -1) valid.push(o);
+    });
+    if (!valid.length) { renderThumbs(); return; }
+    openGradeCropInternal(valid[0], valid.slice(1), 0, false);
+  }
+
+  function openGradeCropOne(t) {
+    if (!t || !root || state.view !== 'home' || state.uploading || state.preparing || gradeCropState.active) return;
+    if (state.thumbs.indexOf(t) === -1) return;
+    openGradeCropInternal(t, [], 0, false);
+  }
+
+  function openGradeCropInternal(obj, restQueue, sessionCount, anySkipped) {
+    if (!obj || !root || state.uploading) return;
+    teardownGradeCropDom();
+    var st = gradeCropState;
+    st.active = true; st.obj = obj; st.queue = (restQueue || []).slice();
+    st.sessionCount = sessionCount || 0; st.skippedAny = !!anySkipped;
+    st.boxes = []; st.activeBid = null; st.nextBid = 1; st.busy = false; st.sourceW = 1; st.sourceH = 1;
+    st.token = (st.token || 0) + 1;
+    var myToken = st.token;
+
+    var ov = document.createElement('div');
+    ov.id = 'wqg-crop-overlay';
+    ov.className = 'crop-full-overlay';
+    ov.innerHTML =
+      '<div class="crop-topbar">' +
+        '<div class="crop-title" style="display:flex;align-items:center;gap:8px"><span>框选题目</span><span id="wqgc-saved-badge" class="crop-saved-badge" style="display:none"></span></div>' +
+        '<div style="display:flex;gap:7px;align-items:center">' +
+          '<button type="button" class="wqgc-btn-plain" id="wqgc-cancel-btn">取消框选</button>' +
+          '<button type="button" class="wqgc-btn-light" id="wqgc-skip-btn">不框，用原图</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="crop-stage-tip" style="font-size:12.5px;line-height:1.45">按住图片空白处<strong>拖动框出要批的题目</strong>（可连续框多道，只批框出的部分）；点蓝框选中后可拖动、拉四角圆点缩放、点 × 删除</div>' +
+      '<div class="crop-stage" id="wqgc-stage">' +
+        '<div class="crop-img-wrap" id="wqgc-wrap">' +
+          '<img id="wqgc-img" src="' + obj.url + '" alt="待框选原图" draggable="false" style="display:block;width:100%;height:100%;pointer-events:none;user-select:none;-webkit-user-drag:none">' +
+        '</div>' +
+      '</div>' +
+      '<div class="crop-bottombar">' +
+        '<div class="crop-status-line" id="wqgc-status">请在图片上按住拖动，框出要批改的题目</div>' +
+        '<div class="crop-btn-row2">' +
+          '<button type="button" class="wqgc-btn-dark danger" id="wqgc-del-one-btn">删选中框</button>' +
+          '<button type="button" class="wqgc-btn-dark" id="wqgc-clear-btn">清空所有框</button>' +
+        '</div>' +
+        '<button type="button" class="wqgc-btn-main" id="wqgc-finish-btn">完成框选</button>' +
+      '</div>';
+    root.appendChild(ov);
+
+    function setNaturalSize(im) {
+      var w = im && (im.width || im.naturalWidth), h = im && (im.height || im.naturalHeight);
+      if (w && h) { st.sourceW = w; st.sourceH = h; }
+      layoutGradeCropStage();
+    }
+    var imEl = document.getElementById('wqgc-img');
+    if (imEl && imEl.complete) setNaturalSize(imEl);
+    if (imEl) imEl.addEventListener('load', function () { setNaturalSize(imEl); });
+
+    gradeLoadDrawable(obj.blob).then(function (dr) {
+      if (!gradeCropState.active || gradeCropState.token !== myToken) {
+        if (dr && dr.close) try { dr.close(); } catch (e) {}
+        return;
+      }
+      st.drawable = dr;
+      st.sourceW = dr.width || dr.naturalWidth || st.sourceW;
+      st.sourceH = dr.height || dr.naturalHeight || st.sourceH;
+      layoutGradeCropStage();
+    }).catch(function () {
+      if (gradeCropState.active && gradeCropState.token === myToken) layoutGradeCropStage();
+    });
+
+    layoutGradeCropStage();
+    updateGradeCropCountsText('');
+    window.addEventListener('resize', layoutGradeCropStage);
+
+    document.getElementById('wqgc-clear-btn').addEventListener('click', function () {
+      if (gradeCropState.busy) return;
+      gradeCropState.boxes = [];
+      gradeCropState.activeBid = null;
+      renderGradeCropBoxesDom();
+      var el = document.getElementById('wqgc-status');
+      if (el) el.textContent = '已清空所有框，在图片上按住拖动可重新框选';
+    });
+    document.getElementById('wqgc-del-one-btn').addEventListener('click', function () {
+      if (gradeCropState.busy) return;
+      var s = gradeCropState;
+      if (!s.activeBid) { toast('请先点一下图上要删除的蓝框选中它'); return; }
+      s.boxes = s.boxes.filter(function (b) { return b.bid !== s.activeBid; });
+      s.activeBid = s.boxes.length ? s.boxes[s.boxes.length - 1].bid : null;
+      renderGradeCropBoxesDom();
+    });
+    document.getElementById('wqgc-finish-btn').addEventListener('click', function () {
+      finishGradeCrop();
+    });
+    document.getElementById('wqgc-skip-btn').addEventListener('click', function () {
+      if (gradeCropState.busy) return;
+      advanceGradeCropQueue(0, true);
+    });
+    document.getElementById('wqgc-cancel-btn').addEventListener('click', function () {
+      if (gradeCropState.busy) { toast('正在裁剪中，请稍等'); return; }
+      teardownGradeCropDom();
+      if ($('wqg-thumbs')) renderThumbs();
+      toast('已取消框选，照片保持原样');
+    });
+
+    var wrapEl = document.getElementById('wqgc-wrap');
+    var dragMode = null, dragDir = '', startPt = null, startBox = null, activePid = null, activeDragBid = null;
+
+    wrapEl.addEventListener('pointerdown', function (e) {
+      var s = gradeCropState;
+      if (s.busy || !s.active) return;
+      e.preventDefault();
+      e.stopPropagation();
+      var rect = wrapEl.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      var px = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      var py = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+
+      var delBtn = e.target.closest ? e.target.closest('.wqgc-del') : null;
+      if (delBtn) {
+        var delBid = Number(delBtn.getAttribute('data-del-bid'));
+        s.boxes = s.boxes.filter(function (b) { return b.bid !== delBid; });
+        if (s.activeBid === delBid) s.activeBid = s.boxes.length ? s.boxes[0].bid : null;
+        renderGradeCropBoxesDom();
+        return;
+      }
+
+      startPt = { x: px, y: py };
+      var mboxEl = e.target.closest ? e.target.closest('.wqgc-box') : null;
+      var hitEl = e.target.closest ? e.target.closest('.wqgc-hit') : null;
+      if (hitEl && mboxEl) {
+        activeDragBid = Number(mboxEl.dataset.bid);
+        s.activeBid = activeDragBid;
+        var tb1 = findGradeCropBox(activeDragBid);
+        startBox = tb1 ? Object.assign({}, tb1) : null;
+        dragMode = 'resize';
+        dragDir = hitEl.dataset.dir || 'se';
+      } else if (mboxEl) {
+        activeDragBid = Number(mboxEl.dataset.bid);
+        s.activeBid = activeDragBid;
+        var tb2 = findGradeCropBox(activeDragBid);
+        startBox = tb2 ? Object.assign({}, tb2) : null;
+        dragMode = 'move';
+      } else {
+        var newBid = s.nextBid++;
+        s.boxes.push({ bid: newBid, x: px, y: py, w: 0.001, h: 0.001 });
+        activeDragBid = newBid;
+        s.activeBid = newBid;
+        startBox = { x: px, y: py, w: 0, h: 0 };
+        dragMode = 'draw';
+      }
+      activePid = e.pointerId;
+      try { wrapEl.setPointerCapture(e.pointerId); } catch (err) {}
+      if (dragMode === 'draw') renderGradeCropBoxesDom();
+      else {
+        syncGradeCropBoxesDom();
+        renderGradeCropBoxesDom();
+      }
+    });
+
+    wrapEl.addEventListener('pointermove', function (e) {
+      var s = gradeCropState;
+      if (!dragMode || e.pointerId !== activePid || !startPt) return;
+      e.preventDefault();
+      var rect = wrapEl.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      var cx = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      var cy = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+      var b = findGradeCropBox(activeDragBid);
+      if (!b) return;
+      if (dragMode === 'draw') {
+        var x0 = Math.min(startPt.x, cx), y0 = Math.min(startPt.y, cy);
+        b.x = Math.max(0, x0); b.y = Math.max(0, y0);
+        b.w = Math.min(1 - b.x, Math.abs(cx - startPt.x));
+        b.h = Math.min(1 - b.y, Math.abs(cy - startPt.y));
+      } else if (dragMode === 'move') {
+        var dx = cx - startPt.x, dy = cy - startPt.y;
+        b.x = Math.max(0, Math.min(1 - startBox.w, startBox.x + dx));
+        b.y = Math.max(0, Math.min(1 - startBox.h, startBox.y + dy));
+      } else if (dragMode === 'resize') {
+        var minW = 0.04, minH = 0.02;
+        var left = startBox.x, right = startBox.x + startBox.w;
+        var top = startBox.y, bottom = startBox.y + startBox.h;
+        if (dragDir.indexOf('w') >= 0) left = Math.max(0, Math.min(right - minW, cx));
+        if (dragDir.indexOf('e') >= 0) right = Math.min(1, Math.max(left + minW, cx));
+        if (dragDir.indexOf('n') >= 0) top = Math.max(0, Math.min(bottom - minH, cy));
+        if (dragDir.indexOf('s') >= 0) bottom = Math.min(1, Math.max(top + minH, cy));
+        b.x = left; b.y = top; b.w = right - left; b.h = bottom - top;
+      }
+      syncGradeCropBoxesDom();
+    });
+
+    function endDrag(e) {
+      var s = gradeCropState;
+      if (!dragMode || (e && e.pointerId !== activePid)) return;
+      if (dragMode === 'draw') {
+        var b = findGradeCropBox(activeDragBid);
+        if (b && (b.w < 0.02 || b.h < 0.012)) {
+          s.boxes = s.boxes.filter(function (x) { return x.bid !== b.bid; });
+          s.activeBid = null;
+          renderGradeCropBoxesDom();
+          try { if (activePid != null) wrapEl.releasePointerCapture(activePid); } catch (err) {}
+          dragMode = null; startPt = null; activePid = null; activeDragBid = null; startBox = null;
+          return;
+        }
+      }
+      try { if (activePid != null) wrapEl.releasePointerCapture(activePid); } catch (err) {}
+      dragMode = null; startPt = null; activePid = null; activeDragBid = null; startBox = null;
+      updateGradeCropCountsText('');
+    }
+    wrapEl.addEventListener('pointerup', endDrag);
+    wrapEl.addEventListener('pointercancel', endDrag);
+  }
+
+  function findGradeCropBox(bid) {
+    var arr = gradeCropState.boxes || [];
+    for (var i = 0; i < arr.length; i++) if (arr[i].bid === bid) return arr[i];
+    return null;
+  }
+
+  function gradeCropValidBoxes() {
+    return (gradeCropState.boxes || []).filter(function (b) { return b.w >= 0.02 && b.h >= 0.012; })
+      .slice().sort(function (a, b) { return a.y - b.y || a.x - b.x; });
+  }
+
+  function syncGradeCropBoxesDom() {
+    var wrap = document.getElementById('wqgc-wrap');
+    if (!wrap || !gradeCropState.active) return;
+    var W = wrap.clientWidth || 1, H = wrap.clientHeight || 1;
+    var sorted = gradeCropState.boxes.slice().sort(function (a, b) { return a.y - b.y || a.x - b.x; });
+    var ordMap = {};
+    sorted.forEach(function (b, i) { ordMap[b.bid] = i + 1; });
+    gradeCropState.boxes.forEach(function (b) {
+      var el = wrap.querySelector('.wqgc-box[data-bid="' + b.bid + '"]');
+      if (!el) return;
+      el.style.left = (b.x * W) + 'px';
+      el.style.top = (b.y * H) + 'px';
+      el.style.width = (b.w * W) + 'px';
+      el.style.height = (b.h * H) + 'px';
+      var tag = el.querySelector('.wqgc-tag');
+      if (tag) tag.textContent = String(ordMap[b.bid] || '');
+      el.classList.toggle('is-sel', b.bid === gradeCropState.activeBid);
+      el.style.zIndex = b.bid === gradeCropState.activeBid ? '8' : '3';
+    });
+  }
+
+  function renderGradeCropBoxesDom() {
+    var wrap = document.getElementById('wqgc-wrap');
+    if (!wrap || !gradeCropState.active) return;
+    wrap.querySelectorAll('.wqgc-box').forEach(function (el) { el.remove(); });
+    var frag = document.createDocumentFragment();
+    gradeCropState.boxes.forEach(function (b) {
+      var el = document.createElement('div');
+      el.className = 'wqgc-box';
+      el.dataset.bid = String(b.bid);
+      var handles = ['nw', 'ne', 'sw', 'se'].map(function (dir) {
+        var pos = { nw: 'left:0;top:0', ne: 'left:100%;top:0', sw: 'left:0;top:100%', se: 'left:100%;top:100%' }[dir];
+        return '<div class="wqgc-hit" data-dir="' + dir + '" style="' + pos + '"><div class="wqgc-knob"></div></div>';
+      }).join('');
+      el.innerHTML = '<div class="wqgc-tag"></div>' +
+        '<button type="button" class="wqgc-del" data-del-bid="' + b.bid + '" aria-label="删除此框">×</button>' + handles;
+      frag.appendChild(el);
+    });
+    wrap.appendChild(frag);
+    syncGradeCropBoxesDom();
+    updateGradeCropCountsText('');
+  }
+
+  function updateGradeCropCountsText(prefix) {
+    var st = gradeCropState;
+    var n = gradeCropValidBoxes().length;
+    var btn = document.getElementById('wqgc-finish-btn');
+    if (btn) {
+      btn.disabled = !!st.busy;
+      btn.textContent = st.busy ? '正在裁剪…' : (n ? ('完成框选，只保留这 ' + n + ' 处题目') : '请先框出题目（或点右上角用原图）');
+    }
+    var badge = document.getElementById('wqgc-saved-badge');
+    if (badge) {
+      if (n) { badge.style.display = ''; badge.textContent = n + ' 框'; }
+      else { badge.style.display = 'none'; }
+    }
+    var stEl = document.getElementById('wqgc-status');
+    if (stEl && !st.busy) {
+      if (prefix) {
+        stEl.textContent = prefix;
+      } else {
+        stEl.textContent = n ? ('已框选 ' + n + ' 处题目：点蓝框可移动/缩放/点 × 删除，也可继续画框') : '还没画框：在图上按住拖动框出要批的题目（或直接用原图）';
+      }
+    }
+  }
+
+  function layoutGradeCropStage() {
+    if (!gradeCropState.active) return;
+    var stage = document.getElementById('wqgc-stage');
+    var wrap = document.getElementById('wqgc-wrap');
+    if (!stage || !wrap) return;
+    var availW = Math.max(120, stage.clientWidth - 26);
+    var availH = Math.max(120, stage.clientHeight - 26);
+    var imgAspect = (gradeCropState.sourceW || 1) / (gradeCropState.sourceH || 1);
+    var dispW = availW, dispH = dispW / imgAspect;
+    if (dispH > availH) { dispH = availH; dispW = dispH * imgAspect; }
+    wrap.style.width = Math.round(dispW) + 'px';
+    wrap.style.height = Math.round(dispH) + 'px';
+    syncGradeCropBoxesDom();
+  }
+
+  async function gradeCropBoxToItem(box, drawable) {
+    var st = gradeCropState;
+    var fullW = (drawable && (drawable.width || drawable.naturalWidth)) || st.sourceW || 1;
+    var fullH = (drawable && (drawable.height || drawable.naturalHeight)) || st.sourceH || 1;
+    var sx = Math.round(box.x * fullW), sy = Math.round(box.y * fullH);
+    var sw = Math.round(box.w * fullW), sh = Math.round(box.h * fullH);
+    sx = Math.max(0, Math.min(fullW - 10, sx)); sy = Math.max(0, Math.min(fullH - 10, sy));
+    sw = Math.max(10, Math.min(fullW - sx, sw)); sh = Math.max(10, Math.min(fullH - sy, sh));
+    var scale = Math.min(1, 1920 / Math.max(sw, sh));
+    var cw = Math.max(1, Math.round(sw * scale)), ch = Math.max(1, Math.round(sh * scale));
+    var canvas = document.createElement('canvas');
+    canvas.width = cw; canvas.height = ch;
+    var ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, cw, ch);
+    ctx.drawImage(drawable, sx, sy, sw, sh, 0, 0, cw, ch);
+    var blob = await new Promise(function (resolve) { canvas.toBlob(function (b) { resolve(b); }, 'image/jpeg', 0.86); });
+    canvas.width = canvas.height = 0;
+    if (!blob) throw new Error('图片裁剪失败');
+    return { blob: blob, url: URL.createObjectURL(blob), fromCrop: true };
+  }
+
+  async function finishGradeCrop() {
+    var st = gradeCropState;
+    if (st.busy || !st.active) return;
+    var validBoxes = gradeCropValidBoxes();
+    if (!validBoxes.length) {
+      toast('请先框选题目，或点右上角「不框，用原图」', true);
+      updateGradeCropCountsText('还没有有效框：在图上按住拖动框出题目，或点右上角保留原图');
+      return;
+    }
+    var idx = state.thumbs.indexOf(st.obj);
+    if (idx === -1) {
+      advanceGradeCropQueue(0, true);
+      return;
+    }
+    var prospective = state.thumbs.length - 1 + validBoxes.length;
+    if (prospective > GRADE_CROP_MAX_TOTAL) {
+      toast('框出后本批共 ' + prospective + ' 张图，超过每批 ' + GRADE_CROP_MAX_TOTAL + ' 张上限，请减少框数后重试', true);
+      updateGradeCropCountsText('超出每批 ' + GRADE_CROP_MAX_TOTAL + ' 张上限（当前会有 ' + prospective + ' 张），请删掉部分框再点完成');
+      return;
+    }
+    st.busy = true;
+    var myToken = st.token, anchorRoot = root, oldObj = st.obj;
+    updateGradeCropCountsText('正在裁出 ' + validBoxes.length + ' 张题目图…');
+    try {
+      var drawable = st.drawable || await gradeLoadDrawable(oldObj.blob);
+      var items = [];
+      for (var i = 0; i < validBoxes.length; i++) {
+        items.push(await gradeCropBoxToItem(validBoxes[i], drawable));
+      }
+      if (!gradeCropState.active || gradeCropState.token !== myToken || root !== anchorRoot) {
+        items.forEach(function (it) { URL.revokeObjectURL(it.url); });
+        return;
+      }
+      var curIdx = state.thumbs.indexOf(oldObj);
+      if (curIdx !== -1) {
+        state.thumbs.splice(curIdx, 1, ...items);
+        try { URL.revokeObjectURL(oldObj.url); } catch (e) {}
+      }
+      advanceGradeCropQueue(items.length, false);
+    } catch (e) {
+      st.busy = false;
+      updateGradeCropCountsText('裁剪失败，请重试：' + ((e && e.message) || '未知错误'));
+      toast('图片裁剪失败，请重试', true);
+    }
+  }
+
+  function advanceGradeCropQueue(doneCount, skipped) {
+    var st = gradeCropState;
+    var rest = (st.queue || []).filter(function (o) { return state.thumbs.indexOf(o) !== -1; });
+    var totalSaved = (st.sessionCount || 0) + (doneCount || 0);
+    var anySkipped = !!skipped || !!st.skippedAny;
+    teardownGradeCropDom();
+    if (rest.length) {
+      if (doneCount > 0) toast('已框出 ' + doneCount + ' 处，继续下一张（剩 ' + rest.length + ' 张）');
+      openGradeCropInternal(rest[0], rest.slice(1), totalSaved, anySkipped);
+    } else {
+      if ($('wqg-thumbs')) renderThumbs();
+      if (totalSaved > 0) toast('框选完成！已保留 ' + totalSaved + ' 张题目图，点「开始批改」提交');
+      else if (anySkipped) toast('已保留原图，点「开始批改」即可整页批改');
+      else toast('照片已就绪，可点开始批改');
+    }
+  }
+
+  function teardownGradeCropDom() {
+    var st = gradeCropState;
+    window.removeEventListener('resize', layoutGradeCropStage);
+    st.active = false; st.busy = false;
+    if (st.drawable && st.drawable.close) { try { st.drawable.close(); } catch (e) {} }
+    st.drawable = null; st.boxes = []; st.activeBid = null;
+    st.obj = null; st.queue = []; st.sessionCount = 0; st.skippedAny = false;
+    st.token = (st.token || 0) + 1;
+    var ov = document.getElementById('wqg-crop-overlay');
+    if (ov && ov.parentNode) ov.parentNode.removeChild(ov);
   }
 
   function statusChip(status) {
@@ -12712,6 +13322,25 @@ function gradeNav(){
       if(button.isConnected){button.disabled=false;button.textContent='删除'}
     }
   }
+  function computeFilteredGradeList() {
+    var pref = state.gradeFilter || { sub: '', period: '', kind: '', query: '', order: 'desc' };
+    var all = state.history || [];
+    var midnight = new Date(); midnight.setHours(0, 0, 0, 0);
+    if (pref.period) midnight.setDate(midnight.getDate() - Number(pref.period) + 1);
+    var words = String(pref.query || '').trim().toLowerCase().split(/\s+/);
+    var list = all.filter(function (r) {
+      return (!pref.sub || r.subs.includes(pref.sub)) &&
+        (!pref.period || r.stamp >= midnight.getTime()) &&
+        (!pref.kind || ({ ink: r.ink, photo: !r.ink, failed: r.status === 'failed', review: r.unsure, mistake: r.wrong + r.partial + r.blank })[pref.kind]) &&
+        words.every(function (w) { return r.words.includes(w); });
+    });
+    list.sort(function (a, b) {
+      return (pref.order === 'group' ? a.subject.localeCompare(b.subject, 'zh-CN') : 0) ||
+        (a.stamp && b.stamp ? (pref.order === 'asc' ? 1 : -1) * (a.stamp - b.stamp) : b.stamp - a.stamp) || b.id.localeCompare(a.id);
+    });
+    return list;
+  }
+
   function renderHistory(){
     const box=$('wqg-history');if(!box)return;
     const pref=state.gradeFilter??={sub:'',period:'',kind:'',query:'',order:'desc'};
@@ -12719,24 +13348,19 @@ function gradeNav(){
     const all=state.history;
     const subjects=[...new Set(all.flatMap(x=>x.subs))].sort((a,b)=>a.localeCompare(b,'zh-CN'));
     if(pref.sub&&!subjects.includes(pref.sub))subjects.push(pref.sub);
-    const more=box.querySelector('.gh-more');box.replaceChildren();if(more)box.append(more);box.insertAdjacentHTML('afterbegin','<div class="gh-controls"><input id="gh-find" type="search" autocomplete="off" aria-label="搜索历史批改" placeholder="搜索题干、章节、错因或卷号">'+
+    const more=box.querySelector('.gh-more');box.replaceChildren();if(more)box.append(more);box.insertAdjacentHTML('afterbegin','<div class="gh-sel-topbar" id="gh-sel-topbar"></div><div class="gh-controls"><input id="gh-find" type="search" autocomplete="off" aria-label="搜索历史批改" placeholder="搜索题干、章节、错因或卷号">'+
       '<div class="gh-fields"><select id="gh-sub" aria-label="按科目筛选"><option value="">全部科目</option>'+subjects.map(s=>'<option>'+esc(s)+'</option>').join('')+'</select>'+
       '<select id="gh-period" aria-label="日期范围"><option value="">全部时间</option><option value="1">今天</option><option value="7">近 7 天</option><option value="30">近 30 天</option></select>'+
       '<select id="gh-kind" aria-label="批改类型"><option value="">全部记录</option><option value="review">待复核</option><option value="mistake">有错题</option><option value="ink">手写</option><option value="photo">拍照</option><option value="failed">失败</option></select></div></div>'+
       '<div class="gh-info"><span role="status"></span><select id="gh-order" aria-label="排序或分组"><option value="desc">时间从新到旧</option><option value="asc">时间从旧到新</option><option value="group">按科目分组</option></select></div><div class="gh-rows"></div>');
     const rows=box.querySelector('.gh-rows');
     function draw(){
-      const midnight=new Date();midnight.setHours(0,0,0,0);
-      if(pref.period)midnight.setDate(midnight.getDate()-Number(pref.period)+1);
-      const words=pref.query.trim().toLowerCase().split(/\s+/);
-      const list=all.filter(r=>(!pref.sub||r.subs.includes(pref.sub))&&(!pref.period||r.stamp>=midnight.getTime())&&
-        (!pref.kind||({ink:r.ink,photo:!r.ink,failed:r.status==='failed',review:r.unsure,mistake:r.wrong+r.partial+r.blank})[pref.kind])&&words.every(w=>r.words.includes(w)));
-      list.sort((a,b)=>(pref.order==='group'?a.subject.localeCompare(b.subject,'zh-CN'):0)||
-        (a.stamp&&b.stamp?(pref.order==='asc'?1:-1)*(a.stamp-b.stamp):b.stamp-a.stamp)||b.id.localeCompare(a.id));
+      const list=computeFilteredGradeList();
       box.querySelector('.gh-info span').textContent=list.length+' 份匹配 · 已读 '+all.length+' / '+(state.gradeTotal||0);
       rows.replaceChildren();
       if(!list.length){
         rows.innerHTML='<div class="wqg-empty">'+(!all.length?'暂无批改记录':all.length<state.gradeTotal?'已读取的记录中没有匹配项，可继续加载历史。':'没有匹配项，请调整筛选。')+'</div>';
+        syncGradeSelectUi();
         return;
       }
       let last='';
@@ -12753,21 +13377,403 @@ function gradeNav(){
         item.innerHTML='<div class="gh-line"><span>'+esc(r.subject)+'</span><small>'+esc((r.ink?'手写':'拍照')+(r.code?' · '+r.code:''))+'</small><time>'+esc(r.stamp?(pref.order==='group'?r.display:r.display.slice(11)):'')+'</time></div>'+
           '<strong>'+esc(r.title.slice(0,120))+'</strong>'+(r.stem&&r.title!==r.stem?'<div class="gh-preview">'+esc(r.stem.slice(0,100))+'</div>':'')+
           '<div class="gh-line"><small>'+esc(details)+'</small><b class="'+(r.unsure?'gh-warn':'')+'">'+(score?esc(score):statusChip(r.status))+'</b><span aria-hidden="true">›</span></div>';
-        item.onclick=()=>{if(state.deletingGrade)return;if(state.uploading||state.preparing){toast('正在处理作业，请稍等。');return}
+        item.onclick=()=>{if(state.deletingGrade||state.gradeBatchDeleting)return;if(state.gradeSelectMode){toggleGradeSel(r.id);return}if(state.uploading||state.preparing){toast('正在处理作业，请稍等。');return}
           if(!state.gradeReturn)state.beforeGrade={batch:state.batchId,code:state.paperCode};
           state.filter='all';state.historyOnly=true;state.gradeReturn=r.id;openBatch(r.id)};
         item.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();item.click()}};
-        const wrap=document.createElement('div');wrap.className='gh-entry';wrap.append(item);rows.append(wrap);
+        const wrap=document.createElement('div');wrap.className='gh-entry';wrap.dataset.bid=r.id;
+        const selBox=document.createElement('div');selBox.className='gh-sel-item-box';selBox.setAttribute('aria-hidden','true');selBox.innerHTML='<span class="gh-cbox"></span>';
+        wrap.append(selBox);wrap.append(item);rows.append(wrap);
         if(['done','failed'].includes(r.status)&&state.gradeCache?.get(r.id+'.json')?.sha){
           const del=document.createElement('button');del.type='button';del.className='gh-delete';del.textContent='删除';
           del.setAttribute('aria-label','删除批改记录 '+r.display+' '+r.subject+' '+r.title.slice(0,24));
           del.onclick=()=>deleteGrade(r,del);wrap.append(del);
         }
-        if(state.gradeReturn===r.id&&state.view==='home'){state.gradeReturn=null;requestAnimationFrame(()=>{if(item.isConnected){item.focus({preventScroll:true});item.scrollIntoView({block:'nearest'})}})}
+        if(state.gradeReturn===r.id&&state.view==='home'&&!state.gradeSelectMode){state.gradeReturn=null;requestAnimationFrame(()=>{if(item.isConnected){item.focus({preventScroll:true});item.scrollIntoView({block:'nearest'})}})}
       }
+      syncGradeSelectUi();
     }
     for(const k of ['sub','period','kind','order']){const el=$('gh-'+k);el.value=pref[k];el.onchange=()=>{pref[k]=el.value;draw()}}
     const q=$('gh-find');q.value=pref.query;q.oninput=()=>{pref.query=q.value;draw()};draw();
+  }
+
+  function gradeCanDeleteRecord(r) {
+    if (!r || typeof r.id !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(r.id)) return false;
+    if (!['done', 'failed'].includes(r.status)) return false;
+    var cache = state.gradeCache;
+    var snap = cache && typeof cache.get === 'function' ? cache.get(r.id + '.json') : null;
+    return !!(snap && snap.sha);
+  }
+
+  function selectedGradeRecords() {
+    var sel = state.gradeSelected || {};
+    return (state.history || []).filter(function (r) { return r && sel[r.id] && gradeCanDeleteRecord(r); });
+  }
+
+  function toggleGradeSelectMode() {
+    if (state.gradeBatchDeleting) return;
+    if (state.gradeSelectMode) { exitGradeSelectMode(); return; }
+    state.gradeSelectMode = true;
+    state.gradeSelected = {};
+    state.ghCtrlOpen = false;
+    state.gradeFilter = state.gradeFilter || { sub: '', period: '', kind: '', query: '', order: 'desc' };
+    syncGradeSelectUi();
+  }
+
+  function exitGradeSelectMode() {
+    if (state.gradeBatchDeleting) return;
+    state.gradeSelectMode = false;
+    state.gradeSelected = {};
+    state.ghCtrlOpen = false;
+    syncGradeSelectUi();
+  }
+
+  function toggleGradeSel(id) {
+    if (!state.gradeSelectMode || state.gradeBatchDeleting) return;
+    var r = (state.history || []).find(function (x) { return x && x.id === id; });
+    if (!r) return;
+    if (!gradeCanDeleteRecord(r)) {
+      toast('这条还在批改中，等出结果或失败后才能删（避免云端正在写入）', true);
+      return;
+    }
+    var s = state.gradeSelected || (state.gradeSelected = {});
+    if (s[id]) delete s[id]; else s[id] = true;
+    syncGradeSelectUi();
+  }
+
+  function selectAllFilteredGradeRows() {
+    if (!state.gradeSelectMode || state.gradeBatchDeleting) return;
+    var list = computeFilteredGradeList();
+    var delable = list.filter(gradeCanDeleteRecord);
+    var skipped = list.length - delable.length;
+    if (!delable.length) { toast('当前筛选下没有可删除的记录'); return; }
+    var s = state.gradeSelected || (state.gradeSelected = {});
+    delable.forEach(function (r) { s[r.id] = true; });
+    syncGradeSelectUi();
+    if (skipped > 0) toast('已勾选 ' + delable.length + ' 条，' + skipped + ' 条批改中的记录已自动跳过');
+  }
+
+  function clearGradeSelected() {
+    state.gradeSelected = {};
+    syncGradeSelectUi();
+  }
+
+  function resetGradeSelectState() {
+    if (state.gradeBatchDeleting) return;
+    state.gradeSelectMode = false;
+    state.gradeSelected = {};
+    state.ghCtrlOpen = false;
+    state.gradePendingDeleteRows = null;
+    removeGradeModalDom();
+    if (root) {
+      root.classList.remove('wqg-selecting');
+      var box = root.querySelector('#wqg-history');
+      if (box) box.classList.remove('gh-selecting');
+      if (state.view === 'home') {
+        var bar = root.querySelector('#wqg-actionbar');
+        if (bar) { bar.hidden = true; bar.replaceChildren(); }
+      }
+    }
+  }
+
+  function syncGradeSelTopbar() {
+    if (!root) return;
+    var el = $('gh-sel-topbar');
+    if (!el) return;
+    var nAll = (state.history || []).length;
+    if (!state.gradeSelectMode || state.view !== 'home') {
+      el.innerHTML = '<span class="gh-sel-hint">' + (nAll ? ('已读取 ' + nAll + ' 条 · 可单条删除或批量勾选') : '批改记录（云端自动保存）') + '</span>' +
+        (nAll ? '<div class="gh-sel-top-right"><button type="button" class="gh-sel-top-btn" id="gh-sel-enter-btn">多选</button></div>' : '');
+      var eb = el.querySelector('#gh-sel-enter-btn');
+      if (eb) eb.onclick = function (e) { e.stopPropagation(); toggleGradeSelectMode(); };
+      return;
+    }
+    var list = computeFilteredGradeList();
+    var delable = list.filter(gradeCanDeleteRecord);
+    var s = state.gradeSelected || {};
+    var inSel = delable.filter(function (r) { return s[r.id]; }).length;
+    var allSel = delable.length > 0 && inSel === delable.length;
+    var partialSel = inSel > 0 && !allSel;
+    el.innerHTML =
+      '<div class="gh-sel-master" id="gh-sel-master-btn" role="checkbox" tabindex="0" aria-checked="' + (allSel ? 'true' : (partialSel ? 'mixed' : 'false')) + '">' +
+        '<span class="gh-cbox ' + (allSel ? 'on' : (partialSel ? 'partial' : '')) + '"></span><span>全选当前筛选</span>' +
+      '</div>' +
+      '<div class="gh-sel-top-right">' +
+        '<button type="button" class="gh-sel-top-btn" id="gh-sel-ctrl-btn">' + (state.ghCtrlOpen ? '收起筛选' : '筛选') + '</button>' +
+        '<button type="button" class="gh-sel-top-btn active" id="gh-sel-exit-btn">取消多选</button>' +
+      '</div>';
+    var mb = el.querySelector('#gh-sel-master-btn');
+    function masterToggle(e) {
+      e.preventDefault(); e.stopPropagation();
+      if (state.gradeBatchDeleting) return;
+      var map = state.gradeSelected || (state.gradeSelected = {});
+      if (allSel) delable.forEach(function (r) { delete map[r.id]; });
+      else delable.forEach(function (r) { map[r.id] = true; });
+      syncGradeSelectUi();
+    }
+    mb.onclick = masterToggle;
+    mb.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') masterToggle(e); };
+    var cb = el.querySelector('#gh-sel-ctrl-btn');
+    if (cb) cb.onclick = function (e) { e.stopPropagation(); state.ghCtrlOpen = !state.ghCtrlOpen; syncGradeSelectUi(); };
+    var xb = el.querySelector('#gh-sel-exit-btn');
+    if (xb) xb.onclick = function (e) { e.stopPropagation(); exitGradeSelectMode(); };
+  }
+
+  function renderGradeSelectBar() {
+    if (!root) return;
+    var bar = $('wqg-actionbar');
+    if (!bar) return;
+    var on = !!(state.gradeSelectMode && state.view === 'home');
+    if (!on) {
+      if (state.view === 'home') { bar.hidden = true; bar.replaceChildren(); }
+      return;
+    }
+    if (state.gradeModalOpen) { bar.hidden = true; return; }
+    bar.hidden = false;
+    var list = computeFilteredGradeList();
+    var selList = selectedGradeRecords();
+    var selCnt = selList.length;
+    var busy = !!state.gradeBatchDeleting;
+    bar.innerHTML =
+      '<div class="wqg-actionbar-inner" style="display:flex;flex-direction:column;align-items:stretch;gap:8px">' +
+        '<div class="ghsel-top">' +
+          '<div class="ghsel-info">已选 <b>' + selCnt + '</b> 条<small>当前筛选 ' + list.length + ' 条</small></div>' +
+          '<div class="ghsel-mini">' +
+            '<button type="button" class="ghsel-mini-btn" data-gact="sel-all-filtered"' + (busy ? ' disabled' : '') + '>全选当前筛选</button>' +
+            '<button type="button" class="ghsel-mini-btn" data-gact="sel-clear"' + (busy ? ' disabled' : '') + '>清空</button>' +
+            '<button type="button" class="ghsel-mini-btn" data-gact="sel-exit"' + (busy ? ' disabled' : '') + '>取消多选</button>' +
+          '</div>' +
+        '</div>' +
+        '<button type="button" class="ghsel-del" id="ghsel-del-btn"' + ((!selCnt || busy) ? ' disabled' : '') + '>' +
+          (busy ? '正在删除，请稍候…' : '一键删除所选（' + selCnt + ' 条记录）') +
+        '</button>' +
+      '</div>';
+    bar.querySelectorAll('[data-gact]').forEach(function (b) {
+      b.onclick = function (e) {
+        e.stopPropagation();
+        var act = b.getAttribute('data-gact');
+        if (act === 'sel-all-filtered') selectAllFilteredGradeRows();
+        else if (act === 'sel-clear') clearGradeSelected();
+        else if (act === 'sel-exit') exitGradeSelectMode();
+      };
+    });
+    var delBtn = bar.querySelector('#ghsel-del-btn');
+    if (delBtn) delBtn.onclick = function (e) { e.stopPropagation(); openGradeBatchDeleteModal(); };
+  }
+
+  function syncGradeSelectUi() {
+    if (!root) return;
+    var on = !!(state.gradeSelectMode && state.view === 'home');
+    root.classList.toggle('wqg-selecting', on);
+    var box = $('wqg-history');
+    if (box) {
+      box.classList.toggle('gh-selecting', on);
+      var ctrl = box.querySelector('.gh-controls');
+      if (ctrl) ctrl.style.display = on ? (state.ghCtrlOpen ? 'grid' : 'none') : '';
+      var byId = {};
+      (state.history || []).forEach(function (r) { if (r && r.id) byId[r.id] = r; });
+      var sel = state.gradeSelected || {};
+      box.querySelectorAll('.gh-entry').forEach(function (entry) {
+        var bid = entry.getAttribute('data-bid');
+        var r = byId[bid];
+        var can = r ? gradeCanDeleteRecord(r) : false;
+        var isSel = !!(on && r && sel[bid] && can);
+        entry.classList.toggle('is-selected', isSel);
+        entry.classList.toggle('is-locked-sel', !!(on && !can));
+        var cbox = entry.querySelector('.gh-sel-item-box .gh-cbox');
+        if (cbox) cbox.classList.toggle('on', isSel);
+        var itemEl = entry.querySelector('.gh-record');
+        if (itemEl) {
+          itemEl.setAttribute('role', on ? 'checkbox' : 'button');
+          if (on) itemEl.setAttribute('aria-checked', String(isSel));
+          else itemEl.removeAttribute('aria-checked');
+        }
+      });
+    }
+    syncGradeSelTopbar();
+    renderGradeSelectBar();
+  }
+
+  function removeGradeModalDom() {
+    if (state._gradeModalKey) {
+      try { document.removeEventListener('keydown', state._gradeModalKey); } catch (e) {}
+      state._gradeModalKey = null;
+    }
+    if (root) {
+      var m = root.querySelector('#wqg-gh-del-mask');
+      if (m) m.remove();
+    }
+    state.gradeModalOpen = false;
+  }
+
+  function closeGradeBatchDeleteModal() {
+    if (state.gradeBatchDeleting) return;
+    removeGradeModalDom();
+    state.gradePendingDeleteRows = null;
+    state._gradeDelErr = '';
+    syncGradeSelectUi();
+  }
+
+  function openGradeBatchDeleteModal() {
+    if (state.gradeBatchDeleting) return;
+    var rows = selectedGradeRecords();
+    if (!rows.length) { toast('请先勾选要删除的批改记录', true); return; }
+    state.gradePendingDeleteRows = rows;
+    state._gradeDelErr = '';
+    state.gradeModalOpen = true;
+    if (root) { var tw = root.querySelector('.wqg-toast-wrap'); if (tw) tw.innerHTML = ''; }
+    renderGradeBatchDeleteModal();
+    syncGradeSelectUi();
+  }
+
+  function renderGradeBatchDeleteModal() {
+    if (!root || !state.gradeModalOpen) return;
+    removeGradeModalDom();
+    state.gradeModalOpen = true;
+    var rows = state.gradePendingDeleteRows || [];
+    var subMap = {};
+    rows.forEach(function (r) {
+      var k = r.subject || '未标注科目';
+      subMap[k] = (subMap[k] || 0) + 1;
+    });
+    var pillsHtml = Object.keys(subMap).map(function (k) {
+      return '<span class="wqg-gh-pill">' + esc(k) + ' <b>' + subMap[k] + '</b></span>';
+    }).join('');
+    var preview = rows.slice(0, 8);
+    var listHtml = preview.map(function (r) {
+      return '<div class="wqg-gh-row"><strong>' + esc(r.display || fmtTime(r.createdAt || '') || r.id) + '</strong> · ' +
+        esc(r.subject || '未标科目') + ' · ' + esc(String(r.title || '').slice(0, 42)) + '</div>';
+    }).join('') + (rows.length > preview.length ? '<div class="wqg-gh-row" style="color:#68727d">… 其余 ' + (rows.length - preview.length) + ' 条同样会一并删除</div>' : '');
+    var busy = !!state.gradeBatchDeleting;
+    var dis = busy ? ' disabled' : '';
+
+    var mask = document.createElement('div');
+    mask.id = 'wqg-gh-del-mask';
+    mask.className = 'wqg-gh-mask';
+    mask.innerHTML =
+      '<div class="wqg-gh-sheet" role="dialog" aria-modal="true" aria-labelledby="wqg-gh-title-text">' +
+        '<div class="wqg-gh-head">' +
+          '<h3 class="wqg-gh-title" id="wqg-gh-title-text">确认删除 ' + rows.length + ' 条批改记录</h3>' +
+          '<button type="button" class="wqg-gh-close" id="wqg-gh-x-btn" aria-label="取消删除"' + dis + '>取消</button>' +
+        '</div>' +
+        '<div class="wqg-gh-warn">将从<b>所有设备</b>的历史记录中移除这 <b>' + rows.length + '</b> 条批改报告（合并为 <b>1 次原子提交</b>）。<b>原始照片、手写稿和已收录进错题库的题目都会保留</b>，只删批改会话记录，删除后不可恢复，请核对。</div>' +
+        (state._gradeDelErr ? '<div class="wqg-gh-errline">删除未完成：' + esc(state._gradeDelErr) + '（勾选已保留，可再点一次重试）</div>' : '') +
+        '<div class="wqg-gh-pills">' + pillsHtml + '</div>' +
+        '<div class="wqg-gh-list">' + listHtml + '</div>' +
+        '<div class="wqg-gh-foot">' +
+          '<button type="button" class="wqg-gh-cancel" id="wqg-gh-cancel-btn"' + dis + '>取消</button>' +
+          '<button type="button" class="wqg-gh-ok" id="wqg-gh-ok-btn"' + dis + '>' + (busy ? '正在删除…' : '确认删除 ' + rows.length + ' 条记录') + '</button>' +
+        '</div>' +
+      '</div>';
+    root.appendChild(mask);
+
+    mask.addEventListener('click', function (e) { if (e.target === mask) closeGradeBatchDeleteModal(); });
+    mask.querySelector('#wqg-gh-x-btn').onclick = function () { closeGradeBatchDeleteModal(); };
+    mask.querySelector('#wqg-gh-cancel-btn').onclick = function () { closeGradeBatchDeleteModal(); };
+    mask.querySelector('#wqg-gh-ok-btn').onclick = function () { performGradeBatchDelete(); };
+
+    state._gradeModalKey = function (e) {
+      if (e.key === 'Escape') { e.preventDefault(); closeGradeBatchDeleteModal(); }
+    };
+    document.addEventListener('keydown', state._gradeModalKey);
+    setTimeout(function () {
+      var b = document.getElementById('wqg-gh-ok-btn');
+      if (b && !b.disabled && state.gradeModalOpen) b.focus({ preventScroll: true });
+    }, 20);
+  }
+
+  function cleanupDeletedGradeIds(ids) {
+    if (!ids || !ids.length) return;
+    var set = {};
+    ids.forEach(function (id) {
+      set[id] = true;
+      if (state.gradeCache && typeof state.gradeCache.delete === 'function') state.gradeCache.delete(id + '.json');
+      if (state.gradeSelected) delete state.gradeSelected[id];
+      if (state.gradeReturn === id) state.gradeReturn = null;
+    });
+    state.history = (state.history || []).filter(function (r) { return r && !set[r.id]; });
+    if (state.gradeTotal != null) state.gradeTotal = Math.max(state.history.length, state.gradeTotal - ids.length);
+    var pending = loadPendingBatch();
+    if (pending && pending.batchId && set[pending.batchId]) {
+      try { localStorage.removeItem(pendingSlot()); } catch (e) {}
+      var banner = $('wqg-pending-banner');
+      if (banner) banner.remove();
+    }
+  }
+
+  function performGradeBatchDelete() {
+    if (state.gradeBatchDeleting) return;
+    var targets = (state.gradePendingDeleteRows || []).filter(gradeCanDeleteRecord);
+    if (!targets.length) {
+      closeGradeBatchDeleteModal();
+      toast('所选记录已不在可删除状态，请刷新后重试');
+      return;
+    }
+    var page = root, c = client();
+    if (!c) {
+      state._gradeDelErr = '题库未解锁，请重新解锁后再试';
+      renderGradeBatchDeleteModal();
+      toast('题库未解锁，请重新解锁后再试', true);
+      return;
+    }
+    var targetIds = targets.map(function (r) { return r.id; });
+    state.gradeBatchDeleting = true;
+    state._gradeDelErr = '';
+    renderGradeBatchDeleteModal();
+    syncGradeSelectUi();
+
+    c.commitChanges(async function (ctx) {
+      var existing = await ctx.existingPaths();
+      var entries = [], foundIds = [];
+      targetIds.forEach(function (id) {
+        var rel = 'grading_batches/' + id + '.json';
+        if (existing.has(rel)) {
+          entries.push({ path: rel, sha: null });
+          foundIds.push(id);
+        }
+      });
+      return { entries: entries, result: { deletedIds: foundIds } };
+    }, 'Delete grading history batch (' + targetIds.length + ' records)')
+    .then(function (res) {
+      var deletedIds = (res && res.result && res.result.deletedIds) || [];
+      cleanupDeletedGradeIds(deletedIds);
+      state.gradeBatchDeleting = false;
+      state.gradeSelectMode = false;
+      state.gradeSelected = {};
+      state.gradePendingDeleteRows = null;
+      state._gradeDelErr = '';
+      removeGradeModalDom();
+      if (root === page) {
+        if (state.view === 'home') {
+          syncGradeSelectUi();
+          renderHistory();
+          loadHistory();
+        }
+        toast('已删除 ' + deletedIds.length + ' 条批改记录' +
+          (deletedIds.length < targetIds.length ? ('（其余 ' + (targetIds.length - deletedIds.length) + ' 条此前已不存在）') : '') +
+          '，原图和错题均已保留');
+      }
+    })
+    .catch(function (err) {
+      var msg = (err && err.message) ? String(err.message) : String(err || '网络异常');
+      state.gradeBatchDeleting = false;
+      if (msg.indexOf('没有任何需要提交的更改') !== -1) {
+        cleanupDeletedGradeIds(targetIds);
+        state.gradeSelectMode = false;
+        state.gradeSelected = {};
+        state.gradePendingDeleteRows = null;
+        removeGradeModalDom();
+        if (root === page) {
+          if (state.view === 'home') { syncGradeSelectUi(); renderHistory(); loadHistory(); }
+          toast('这些记录此前已被删除，已为你刷新列表');
+        }
+        return;
+      }
+      state._gradeDelErr = msg.slice(0, 120);
+      if (root === page && state.gradeModalOpen) renderGradeBatchDeleteModal();
+      syncGradeSelectUi();
+      if (root === page) toast('删除失败：' + msg.slice(0, 60) + '（勾选已保留，可重试）', true);
+    });
   }
 
   function loadHistory() {
@@ -12969,6 +13975,7 @@ const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&
       state.uploaded = false;
     }
     state.uploading = true;
+    resetGradeSelectState();
     state.view = 'detail';
     renderDetailShell('准备提交作业照片…');
     var btn = $('wqg-start');
@@ -13033,7 +14040,7 @@ const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&
       root.querySelector('[data-act=back]').textContent='‹  历史';
       root.querySelector('.wqg-body').scrollTop=0;
     }
-    const initialRoot=root;state.view='detail';
+    const initialRoot=root;resetGradeSelectState();state.view='detail';
     state.batchId = batchId;
     if (!skipPrecheck) {
       apiGet(repoPath() + '/contents/grading_batches/' + encodeURIComponent(batchId) + '.json?ref=main')
@@ -13752,7 +14759,9 @@ const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&
     state.gradeCache=null;state.gradeFilter=null;state.drawGrades=null;state.historyOnly=false;state.gradeReturn=null;state.gradeLimit=0;state.gradeTotal=0;
     state.beforeGrade=null;
     state.deletingGrade=null;
-    if(state.uploading||state.archiveBusy){toast('正在提交，请稍候');return;}
+    if(state.uploading||state.archiveBusy||state.gradeBatchDeleting){toast('正在处理中，请稍候');return;}
+    teardownGradeCropDom();
+    resetGradeSelectState();
     stopPolling();
     if (state.elapsedTimer) { clearInterval(state.elapsedTimer); state.elapsedTimer = null; }
     if (root && root.parentNode) root.parentNode.removeChild(root);

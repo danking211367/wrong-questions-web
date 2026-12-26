@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="wq-version" content="v8.4.8-detail-formula-fit">
+<meta name="wq-version" content="v8.4.8.1-formula-fit-fontsync">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f4f6fb">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -3034,8 +3034,16 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
   (function bindDetailMathRefit() {
     if (window.__wqDetailMathRefitBound) return;
     window.__wqDetailMathRefitBound = true;
+    let fTimer = null;
+    const scheduleFontRefit = function (delayMs) {
+      if (fTimer) clearTimeout(fTimer);
+      fTimer = setTimeout(refitAllDetailFormulasPreserveScroll, delayMs || 80);
+    };
     if (document.fonts && document.fonts.ready) {
-      document.fonts.ready.then(function () { setTimeout(refitAllDetailFormulasPreserveScroll, 60); });
+      document.fonts.ready.then(function () { scheduleFontRefit(60); });
+    }
+    if (document.fonts && document.fonts.addEventListener) {
+      document.fonts.addEventListener('loadingdone', function () { scheduleFontRefit(90); });
     }
     let rTimer = null;
     window.addEventListener('resize', function () {
@@ -3134,7 +3142,13 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
         });
       });
     } catch (e) {}
-    try { fitDetailFormulas(elm); } catch (eFit) {}
+    try {
+      fitDetailFormulas(elm);
+      if (elm.closest && elm.closest('.detail-page')) {
+        setTimeout(refitAllDetailFormulasPreserveScroll, 500);
+        setTimeout(refitAllDetailFormulasPreserveScroll, 1500);
+      }
+    } catch (eFit) {}
   }
   WQCore.renderRich = renderRich;
   WQCore.normalizeExamMd = normalizeExamMd;

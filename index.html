@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="wq-version" content="v11.0.1-study">
+<meta name="wq-version" content="v11.1.0-study">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f6f8f5">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1477,6 +1477,173 @@ body.wq-selecting-body { padding-bottom: 140px !important; }
 .tutor-meta-note{white-space:pre-wrap;overflow-wrap:anywhere}
 </style>
 <style>
+#app .focus-open,#ink-space .focus-open{display:inline-flex;align-items:center;justify-content:center;min-height:36px;gap:5px;color:#14634b;background:#e6f4eb;font-size:13px;line-height:1.1;font-weight:600;cursor:pointer;border:0;border-radius:12px;padding:7px 11px;font-variant-numeric:tabular-nums;flex-shrink:0}
+#app .focus-open.timing,#ink-space .focus-open.timing{background:#12634c;color:white}
+#app .lock-form .focus-open{width:100%;margin:10px 0 2px;min-height:42px;gap:9px}
+#study-focus,#study-focus *{box-sizing:border-box}
+#study-focus{--fc:#14664f;--faint:#e3f2e9;--edge:#dce9e1;width:min(820px,96vw);max-width:100vw;max-height:94dvh;padding:0;margin:auto;border:0;border-radius:24px;background:#fff;color:#163b32;overscroll-behavior:contain;font-size:14px;line-height:1.5;box-shadow:0 28px 90px #09271f33}
+#study-focus::backdrop{background:#102d25a3;backdrop-filter:blur(6px)}
+#study-focus[data-mode=rest]{--fc:#345f92;--faint:#e4f1fc}
+#study-focus :is(button,input,select){font:inherit;color:inherit;min-width:0;min-height:38px;border:1px solid transparent;border-radius:10px;background:transparent;padding:6px 10px}
+#study-focus :is(input,select){border-color:var(--edge);background:white}
+#study-focus button{cursor:pointer;white-space:nowrap;font-weight:550}
+#study-focus button:hover{background:var(--faint)}
+#study-focus button:focus-visible{outline:2px solid var(--fc)}
+#study-focus :is(.fc-primary,form button){background:var(--fc);color:white}
+.fc-top,.fc-row,.fc-tabs,.fc-run,.fc-log,.fc-add,.fc-sub,.fc-prefs label{display:flex;align-items:center;gap:6px}
+.fc-top{padding:13px 20px;position:sticky;top:0;z-index:2;background:white}
+.fc-top strong{font-size:19px;letter-spacing:1px}
+.fc-top span{font-size:13px;color:var(--fc);margin-right:auto;margin-left:10px}
+.fc-track{height:4px;background:var(--faint)}
+.fc-track i{display:block;background:var(--fc);height:100%;border-radius:5px}
+.fc-body{display:grid;grid-template-columns:1fr 1.1fr}
+.fc-main,.fc-side{min-width:0;display:flex;flex-direction:column;padding:24px}
+.fc-main{background:linear-gradient(185deg,#f7faf8,var(--faint));align-items:center}
+.fc-tabs{border-radius:14px;padding:4px;gap:2px;width:100%;background:#edf3ef}
+.fc-tabs button{flex:1}
+#study-focus .fc-tabs .fc-sel{background:#fff;color:var(--fc);box-shadow:0 2px 6px #08251b13}
+.fc-ring{width:min(258px,60vw,34dvh);min-width:164px;aspect-ratio:1;display:grid;place-items:center;border-radius:50%;margin:24px auto 16px;background:conic-gradient(var(--fc) var(--progress,0deg),#cbdfd5 0);padding:8px;box-shadow:0 5px 30px #206e4410}
+.fc-ring>div{height:100%;width:100%;background:white;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:13px;color:#547167}
+.fc-digits{font:650 clamp(33px,6.3vw,54px)/1.28 system-ui;letter-spacing:-.04em;color:var(--fc);font-variant-numeric:tabular-nums}
+.fc-digits:has(+span:empty){font-size:32px}
+.fc-current{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px}
+.fc-run{gap:12px;margin:18px auto}
+#study-focus .fc-run .fc-primary{min-width:122px;min-height:48px;border-radius:25px;font-size:16px}
+.fc-main label,.fc-sub span,.fc-log small,.fc-details p,.fc-details small{font-size:13px;color:#547268}
+#study-focus .fc-noise{font-size:13px;min-height:32px;padding:2px 7px}
+.fc-details{overflow:auto;max-height:430px;padding-top:7px}
+.fc-sub{justify-content:space-between;margin:14px 0}
+#study-focus .fc-add input{width:0;flex:1;padding:6px 8px}
+#study-focus .fc-add select{width:74px;padding:4px 3px}
+#study-focus .fc-add button{flex:none}
+#study-focus .fc-main label{display:flex;align-items:center;gap:9px}
+#study-focus select.fc-noise{width:114px}
+#study-focus .fc-primary:hover,#study-focus form button:hover{background:#155843;color:white}
+#study-focus .fc-prefs input:disabled{opacity:.55}
+.fc-list{margin:16px 0}
+.fc-row,.fc-log{border-bottom:1px solid var(--edge);padding:7px 0}
+#study-focus .fc-row button{padding:3px;font-size:12px}
+#study-focus .fc-row .fc-name{flex:1;white-space:normal;text-align:left;overflow-wrap:anywhere}
+.fc-name b,.fc-name small{display:block;font-size:14px}
+.fc-name small{font-size:12px!important}
+#study-focus .fc-row .fc-ok{font-size:23px;color:var(--fc);min-width:32px}
+.fc-row.using{background:var(--faint);border-radius:12px}
+.fc-row.finished .fc-name{text-decoration:line-through;opacity:.6}
+.fc-bars{display:flex;gap:6px;align-items:flex-end;text-align:center;font-size:12px;background:#f7faf8;padding:14px 8px;border-radius:14px}
+.fc-bars div{flex:1}
+.fc-bars i{display:block;border-radius:6px;background:#72ab95;margin:4px auto;width:60%}
+.fc-bars div:last-child i{background:var(--fc)}
+.fc-log{justify-content:space-between}
+.fc-log span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fc-log small{flex-shrink:0}
+.fc-prefs label{justify-content:space-between;min-height:41px}
+#study-focus .fc-prefs input{width:75px;padding:3px 8px;min-height:32px}
+#study-focus .fc-prefs input[type=checkbox]{width:20px;accent-color:var(--fc)}
+.fc-prefs button{width:100%;margin-top:8px}
+#study-focus.fc-zen{width:min(510px,95vw)}
+#study-focus.fc-zen .fc-side{display:none}
+#study-focus.fc-zen .fc-body{display:block}
+.focus-finish,#ink-space .focus-finish{position:fixed;bottom:12%;left:50%;transform:translateX(-50%);border:none;background:#125940;color:white;padding:13px 20px;box-shadow:0 6px 35px #1234;z-index:110000;border-radius:24px;white-space:nowrap;cursor:pointer}
+@media(max-width:760px){
+ #study-focus{border-radius:18px}
+ .fc-body{display:block}
+ .fc-top{padding:9px;gap:3px}
+ .fc-top strong{font-size:16px}
+ .fc-top span{font-size:12px;margin-left:4px}
+ #study-focus .fc-top button,#study-focus .fc-tabs button{padding:4px 7px}
+ .fc-main,.fc-side{padding:12px}
+ .fc-ring{margin:14px 0 10px;width:min(57vw,25dvh)}
+ .fc-run{margin:10px 0}
+ .fc-details{max-height:none}
+ .fc-digits{font-size:36px}
+ #app .s-actions .focus-open{padding:7px}
+ #app .s-actions .focus-open.timing svg,#ink-space .focus-open svg{display:none}
+ #ink-space .ink-header .focus-open{padding:5px 7px;font-size:12px}
+}
+@media(max-width:480px){#ink-space .ink-header strong{display:none}#app .s-actions .focus-open{font-size:12px;gap:3px}#app .s-actions .focus-open:not(.timing) svg{display:none}}
+@media(max-width:365px){#app .study-top .s-brand span{display:none}.fc-top span{max-width:104px}.fc-top strong{white-space:nowrap}}
+@media(max-height:550px){.fc-digits{font-size:31px}.fc-ring{margin:10px 0}}
+@media print{#study-focus,.focus-open,.focus-finish{display:none!important}}
+
+#study-focus .fc-quick{display:flex;gap:3px;flex-wrap:wrap;margin:7px 0}
+#study-focus .fc-quick button{color:var(--fc);background:var(--faint);min-height:29px;padding:4px 6px;font-size:12px}
+#study-focus .fc-memo{width:100%;resize:vertical;min-height:54px;max-height:140px;padding:9px 12px;font:inherit;color:inherit;border-radius:12px;border:1px solid var(--edge);margin-top:6px}
+.fc-summary{display:flex;justify-content:space-around;gap:6px;text-align:center;padding:8px 0}
+.fc-summary span{font-size:12px;color:#517265}
+.fc-summary b{display:block;color:var(--fc);font-size:16px}
+#study-focus .fc-run button[data-fc=stop]{min-width:50px}
+#study-focus.fc-zen{width:min(700px,98vw);color:#f7fff8;background:#112d27;--faint:#22483e;--fc:#a4e4c3;--edge:#36574f}
+.fc-zen .fc-top,.fc-zen .fc-main,.fc-zen .fc-tabs{background:#112d27}
+#study-focus.fc-zen .fc-tabs .fc-sel,#study-focus.fc-zen .fc-run .fc-primary,#study-focus.fc-zen .fc-noise{background:#a4e4c3;color:#163b32}
+.fc-zen .fc-main label,.fc-zen .fc-ring>div{color:#bbdbcd;background:#112d27}
+.fc-zen .fc-ring{width:min(74vw,46dvh);background:conic-gradient(#a4e4c3 var(--progress,0deg),#2b4f45 0)}
+.fc-zen .fc-digits{font-size:clamp(40px,8vw,86px)}
+#ink-space .ink-pages [data-pen=watch]{font-size:12px;color:#12634c;letter-spacing:.02em;background:#eef6f0;font-variant-numeric:tabular-nums;padding-inline:6px}
+@media(max-width:445px){#ink-space .ink-pad .ink-pages{gap:2px}#ink-space .ink-pad .ink-pages b{font-size:12px}#ink-space .ink-pad .ink-pages button{padding-inline:4px}#ink-space .ink-pad .ink-pages>div{gap:1px}}
+@media(max-width:350px){#ink-space .ink-pad .ink-pages b{display:none}}
+
+#study-focus .fc-volume{width:156px;padding:0;min-height:26px;accent-color:var(--fc)}
+#study-focus .fc-filters,#study-focus .fc-extras{display:flex;gap:6px;align-items:center;margin:10px 0}
+#study-focus .fc-extras{margin:-9px 0 7px}
+#study-focus .fc-filters button,#study-focus .fc-extras button,#study-focus .fc-log button{font-size:12px;padding:4px 7px;min-height:32px;color:var(--fc)}
+#study-focus .fc-filters button{flex:1}
+#study-focus .fc-filters .fc-active,#study-focus .fc-extras button{background:var(--faint)}
+#study-focus .fc-list{margin:6px 0}
+#study-focus .fc-step,.fc-editor .fc-star{display:flex;align-items:center;gap:7px;cursor:pointer;overflow-wrap:anywhere}
+#study-focus .fc-step input,#study-focus .fc-star input{height:18px;width:18px;flex-shrink:0;accent-color:var(--fc);margin:0 3px 0 6px}
+.fc-step input:checked+span{color:#608075;text-decoration:line-through}
+.fc-pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#study-focus .fc-editor{display:grid;gap:8px;min-width:0;grid-template-columns:minmax(0,1fr)}
+#study-focus .fc-editor label{font-size:13px;min-width:0;color:#426459}
+#study-focus .fc-editor :is(input:not([type=checkbox]),select,textarea){display:block;width:100%;max-width:100%;border-radius:10px;border:1px solid var(--edge);padding:6px;font:inherit;font-size:14px;color:#183d34;resize:vertical}
+#study-focus .fc-editor .fc-sub{margin:0}
+#study-focus .fc-editor [data-fc=back]{background:white;color:var(--fc)}
+#study-focus .fc-bars{gap:3px}
+#study-focus .fc-bars button{font-size:12px;flex:1;padding:3px;white-space:normal;overflow-wrap:anywhere;font-weight:500}
+#study-focus .fc-bars button[aria-pressed=true]{border:2px solid var(--fc)}
+#study-focus .fc-calendar{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));padding:4px;gap:2px}
+#study-focus .fc-calendar button{padding:0;min-height:32px}
+.fc-calendar span{display:block;line-height:30px;border-radius:8px}
+.fc-group{display:grid;grid-template-columns:minmax(45px,1fr) 1.5fr auto;align-items:center;gap:12px;font-size:13px;margin-bottom:8px}
+.fc-group span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fc-group i,.fc-group i b{display:block;height:7px;background:var(--faint);border-radius:6px}
+.fc-group i b{background:#37846b}
+#study-focus .fc-log span{margin-right:auto}
+#study-focus [data-fc=notify]{color:var(--fc);margin-top:8px;background:var(--faint)}
+#study-focus .fc-main{justify-content:center}
+#study-focus .fc-main .fc-run{max-width:100%;gap:6px}
+#study-focus .fc-main .fc-run button{padding-inline:7px}
+#study-focus .fc-main .fc-tabs button{padding-inline:6px}
+@media(max-width:760px){
+ #study-focus :is(input:not([type=checkbox]),textarea,select,.fc-add input,.fc-editor input:not([type=checkbox]),.fc-editor textarea,.fc-editor select){font-size:16px}
+ .fc-sub span{font-size:12px}
+ .fc-row.using{padding:2px}
+ #study-focus .fc-filters button{padding:4px}
+ #study-focus .fc-main .fc-run{margin-bottom:14px}
+ #study-focus .fc-add input::placeholder{font-size:13px}
+}
+@media(max-height:530px) and (orientation:landscape) and (min-width:600px){
+ #study-focus{width:98vw;max-height:98dvh}
+ .fc-body{display:grid;grid-template-columns:46% 54%}
+ .fc-main,.fc-side{padding:8px}
+ #study-focus .fc-top{padding:2px 14px}
+ #study-focus .fc-ring{min-width:128px;width:32dvh;margin:6px auto;padding:5px}
+ #study-focus .fc-ring span{font-size:11px}
+ #study-focus .fc-ring .fc-digits{font-size:30px}
+ #study-focus .fc-tabs button{min-height:30px;font-size:13px}
+ #study-focus .fc-main .fc-run{margin:4px 0 8px}
+ #study-focus .fc-main .fc-run button{min-height:36px}
+ #study-focus .fc-details{max-height:calc(98dvh - 112px)}
+ #study-focus .fc-extras{margin:0}
+ #study-focus .fc-side .fc-row button{padding:2px}
+}
+@media(max-width:360px){#study-focus .fc-row button{padding:2px}#study-focus .fc-run .fc-primary{min-width:100px}#study-focus .fc-calendar{grid-template-columns:repeat(6,1fr)}}
+
+.fc-locked{margin:0 0 18px;padding:14px 4px;border-radius:16px;background:#e8f5ee;font:600 23px/1.3 system-ui;font-variant-numeric:tabular-nums;color:#135f4a;text-align:center}
+#study-focus .fc-volume[hidden]{display:none}
+#study-focus .fc-add input, #study-focus .fc-memo, #study-focus .fc-editor input, #study-focus .fc-editor textarea{scroll-margin-top:80px}
+</style>
+<style>
 #exp-sheet .sheet-head{gap:6px}
 #exp-sheet .sheet-head .ink-drafts-link{margin-left:auto}
 #exp-sheet .paper-actions button[data-act=ink-paper]{background:#e4f4eb;color:#095c43}
@@ -1591,6 +1758,23 @@ body.writing-now{overflow:hidden}
 }
 @media(max-width:380px){.ink-tools>div:first-child button[data-pen=pen]{display:none!important}.ink-options{gap:6px}#exp-sheet .paper-actions button{font-size:12px!important;padding:4px 7px}}
 @media(max-height:450px){.ink-header{padding-block:4px}.ink-handle{padding-block:0}#ink-rough .ink-pages{padding-block:0}}
+
+#ink-rough .ink-scale,.copy-top{display:flex;align-items:center;gap:6px}
+#ink-rough .ink-scale{padding:2px 7px;background:#fbf3d9;border-bottom:1px solid #ede3c4}
+#ink-rough .ink-scale input{accent-color:#80662c;flex:1;min-width:0;height:32px;margin:0;touch-action:none;cursor:ew-resize}
+#ink-space #ink-rough .ink-scale button{background:#fffdf4;min-width:32px;border-radius:8px}
+#ink-space #ink-rough .ink-scale button:not(:last-child){font-size:21px;line-height:1}
+#ink-rough .ink-grip{color:#846831;font-size:21px;min-width:22px}
+#ink-rough .ink-pages{padding-inline:3px;white-space:nowrap}
+#ink-space #ink-rough .ink-pages button{min-width:23px;padding:2px}
+#ink-space .ink-options label{min-height:36px}
+#ink-space .ink-options{margin:5px 2px;gap:12px}
+.ink-copy{background:#e3efe9;padding:8px;border-radius:14px;margin-bottom:10px;font-size:13px;color:#335b4e}
+#ink-space .ink-copy button{color:white;background:#17674f}
+.ink-copy .ink-transcript{max-height:30dvh;margin-top:8px;user-select:text;-webkit-user-select:text}
+.ink-copy .rich{font-size:18px;color:#162b3f;line-height:1.65}
+#ink-space .ink-notice{bottom:4%;font-size:14px;pointer-events:none}
+@media(max-height:480px){#ink-space #ink-rough .ink-pages button{font-size:13px;min-width:18px}#ink-rough .ink-grip,#ink-rough .ink-handle small{display:none}#ink-rough .ink-pages{font-size:11px}}
 </style>
 <style>
 #app .topic-panel{display:flex;flex-direction:column;gap:13px;min-width:0}
@@ -3888,6 +4072,353 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
     try { ta.remove(); } catch (e) {}
   }
 
+// Only durations and opaque task IDs go to localStorage. Named plans stay in the encrypted vault.
+  const focusClock=(()=>{
+    const KEY='wq.clock.v2', settings={focus:25,short:5,long:15,every:4,goal:120,sound:true,autoRest:false,awake:false,volume:45,notify:false};
+    const names={focus:'专注',short:'短休',long:'长休',watch:'正计时'};
+    const originalTitle=document.title, fresh=()=>({cfg:{...settings},mode:'focus',ms:0,start:0,round:0,log:[],id:'',done:'',breaks:0});
+    let clock=fresh(),tasks=[],draft='',estimate=1,owner=null,dialog,view='plan',audio,noise,wake,localOnly=false,ambient='静音',continuous=false,mixer;
+    const now=()=>Date.now(), $=q=>dialog.querySelector(q);
+    const stampDay=t=>{const d=new Date(t);return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()};
+    const pad=x=>String(x).padStart(2,'0');
+    const time=s=>(s>=3600?pad(Math.floor(s/3600))+':':'')+pad(Math.floor(s/60)%60)+':'+pad(s%60);
+    const task=()=>tasks.find(x=>x.id===clock.id&&!x.done);
+    function restore(){
+      try{
+        const v=JSON.parse(localStorage.getItem(KEY));
+        if(!v||!Number.isSafeInteger(v.extra??0)||(v.extra??0)<0||(v.extra??0)>3600000||!Number.isSafeInteger(v.stray??0)||!Number.isFinite(v.cfg.volume??50)||!Object.hasOwn(names,v.mode)||!Array.isArray(v.log)||!v.log.every(x=>x&&Number.isFinite(x.at)&&Number.isFinite(x.ms)&&Number.isSafeInteger(x.breaks)&&Number.isSafeInteger(x.stray??0)&&typeof x.id==='string')||typeof v.id!=='string'||typeof v.done!=='string'||
+           !['start','round','ms','breaks'].every(k=>Number.isFinite(v[k])&&v[k]>=0)||
+           !['focus','short','long','every','goal'].every(k=>Number.isInteger(v.cfg[k])&&v.cfg[k]>0&&v.cfg[k]<=1440))return;
+        clock={...fresh(),...v,cfg:{...settings,...v.cfg}};
+      }catch(_){}
+    }
+    restore();
+    function save(){try{localStorage.setItem(KEY,JSON.stringify(clock))}catch(_){localOnly=true}}
+    const planned=()=>clock.mode==='watch'?0:clock.cfg[clock.mode]*60000+(clock.extra||0);
+    const elapsed=()=>clock.ms+(clock.start?Math.max(0,now()-clock.start):0);
+    const work=()=>['watch','focus'].includes(clock.mode);
+    const active=()=>!!(clock.start||clock.ms);
+    const remain=()=>planned()?Math.max(0,Math.ceil((planned()-elapsed())/1000)):Math.floor(elapsed()/1000);
+    const label=()=>active()?time(remain()):clock.done?'已结束':'番茄钟';
+    function button(){
+      return '<button type="button" class="focus-open" aria-label="番茄钟" title="番茄钟 · 学习计时"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="14" r="8"/><path d="M10 2h4M12 2v4M12 10v4l3 1M18 7l2-2"/></svg><span>'+label()+'</span></button>';
+    }
+    function enableAudio(){
+      try{audio??=new (window.AudioContext||window.webkitAudioContext)();audio.resume().catch(()=>{})}catch(_){}
+    }
+    function chime(){
+      if(!clock.cfg.sound||!audio||audio.state!=='running')return;
+      const osc=audio.createOscillator(),gain=audio.createGain(),t=audio.currentTime;
+      osc.frequency.value=760;gain.gain.setValueAtTime(.13,t);gain.gain.exponentialRampToValueAtTime(.0001,t+1.2);
+      osc.connect(gain).connect(audio.destination);osc.start();osc.stop(t+1.3);
+    }
+    function ambience(){
+      noise?.stop();noise=null;
+      if(!audio||!clock.start||!work()||ambient==='静音')return;
+      const buf=audio.createBuffer(1,audio.sampleRate*4,audio.sampleRate),dst=buf.getChannelData(0);
+      let last=0;
+      for(let i=0;i<dst.length;i++){const x=Math.random()*2-1;last=.98*last+.02*x;dst[i]=ambient==='白噪音'?x*.041:last*.38;}
+      noise=audio.createBufferSource();noise.buffer=buf;noise.loop=true;mixer=audio.createGain();mixer.gain.value=Math.max(0,Math.min(1,clock.cfg.volume/100));noise.connect(mixer).connect(audio.destination);noise.start();
+    }
+    async function awake(){
+      if(!clock.cfg.awake||!clock.start||document.hidden){wake?.release().catch(()=>{});wake=null;return}
+      if(!wake&&navigator.wakeLock)try{const w=await navigator.wakeLock.request('screen');wake=w;w.onrelease=()=>{if(wake===w)wake=null};if(!clock.start||!clock.cfg.awake)await w.release()}catch(_){}
+    }
+    function reset(mode,done=''){
+      Object.assign(clock,{mode,ms:0,start:0,breaks:0,stray:0,extra:0,done});
+    }
+    function changed(){
+      save();ambience();awake();paint();tick();
+    }
+    function finish(full){
+      const m=clock.mode,duration=full?planned():elapsed(),at=full?clock.start+duration-clock.ms:now();
+      if(work()&&duration>=1000){
+        clock.log.push({at,ms:duration,id:clock.id,round:full,breaks:clock.breaks,stray:clock.stray||0});
+        clock.log=clock.log.filter(x=>x.at>now()-366*86400000).slice(-4000);
+      }
+      if(full&&m==='focus')clock.round++;
+      const next=m==='focus'&&full?(clock.round%clock.cfg.every?'short':'long'):m==='watch'?'watch':'focus';
+      reset(next,full?names[m]+'结束':m==='watch'?'计时已保存':'本段已结束');
+      if(full&&clock.cfg.autoRest&&m==='focus'){
+        if(now()-at<planned()){clock.start=at;clock.done=''}
+        else reset('focus','休息结束');
+      }
+      if(full&&now()-at<30000){
+        chime();
+        if(clock.cfg.notify&&document.hidden&&window.Notification?.permission==='granted')
+          try{new Notification(names[m]+'已结束',{body:'下一段 · '+names[next],tag:'wq-focus'})}catch(_){}
+      }
+      changed();
+      const host=document.querySelector('dialog[open]#study-shield')||dialog?.open&&dialog||document.querySelector('#ink-space[open]')||document.body;
+      const tip=document.createElement('button');tip.type='button';tip.className='focus-finish';tip.setAttribute('role','status');
+      tip.textContent=names[m]+'已结束 · '+(clock.start?'已开始':'下一步 ')+names[clock.mode];
+      tip.onclick=()=>{tip.remove();if(!curtain)open()};host.append(tip);setTimeout(()=>tip.remove(),8000);
+    }
+    function tick(){
+      if(lastDay!==stampDay(now())){lastDay=stampDay(now());rollPlans();shownDay=0;paint()}
+      if(clock.start&&planned()&&elapsed()>=planned())return finish(true);
+      const display=label(),status=active()?names[clock.mode]+(clock.start?'中':'已暂停'):clock.done;
+      document.querySelectorAll('.focus-open').forEach(el=>{
+        const dest=el.querySelector('span');
+        if(dest.textContent!==display)dest.textContent=display;
+        el.classList.toggle('timing',!!status);
+        el.title=status?status+' '+display:'番茄钟 · 学习计时';
+      });
+      const badge=curtain?.querySelector('.fc-locked');
+      if(badge){badge.hidden=!status;badge.textContent=active()?status+' · '+display:clock.done}
+      if(status){const title=display+' · '+status+' | 我的错题库';if(document.title!==title)document.title=title;}
+      else if(document.title.endsWith(' | 我的错题库'))document.title=originalTitle;
+      if(!dialog?.open||!$('.fc-digits'))return;
+      const s=time(remain());
+      if($('.fc-digits').textContent!==s)$('.fc-digits').textContent=s;
+      $('.fc-digits').style.fontSize=s.length>5?'clamp(24px,4.5vw,33px)':'';
+      $('.fc-ring').style.setProperty('--progress',(planned()?Math.min(1,elapsed()/planned()):elapsed()%3600000/3600000)*360+'deg');
+      const end=new Date(now()+remain()*1000);
+      $('.fc-end').textContent=clock.mode==='watch'?'结束后计入专注时长':(clock.start?'预计 '+pad(end.getHours())+':'+pad(end.getMinutes())+' 结束':'第 '+((clock.round-(work()?0:1)+clock.cfg.every)%clock.cfg.every+1)+' / '+clock.cfg.every+' 轮 · '+planned()/60000+' 分钟');
+    }
+    const action=(id,title,cls='')=>'<button type="button" '+(cls==='fc-ok'?'aria-label="'+(title==='✓'?'标记未完成':'标记完成')+'" ':'')+'class="'+cls+'" data-fc="'+id+'">'+title+'</button>';
+    const sum=log=>log.reduce((n,x)=>n+x.ms,0);
+    const min=ms=>ms<60000&&ms>0?'&lt;1':String(Math.floor(ms/60000));
+    const today=()=>clock.log.filter(x=>stampDay(x.at)===stampDay(now()));
+    let saving=Promise.resolve();
+    function savePlans(){
+      if(!owner||owner!==state.client)return;
+      const c=owner,copy=structuredClone(tasks);
+      saving=saving.then(()=>c===state.client?protectedSet('focus-plans:'+cacheScope(),copy):null).then(ok=>{
+        if(!ok&&c===state.client)throw new Error();
+      }).catch(()=>{if(c===state.client&&dialog?.open&&$('.fc-note'))$('.fc-note').textContent='未能保存计划，请先复制笔记，避免刷新后丢失。'});
+    }
+    async function loadPlans(){
+      const c=state.client;
+      if(!c||state.mode!=='unlocked'||owner===c)return;
+      await saving;if(c!==state.client)return;
+      const data=await protectedGet('focus-plans:'+cacheScope()).catch(()=>null);
+      if(c!==state.client||owner===c)return;
+      owner=c;
+      const temporary=tasks.length>0;
+      if(Array.isArray(data))tasks=[...tasks,...data.filter(t=>t&&typeof t.name==='string'&&typeof t.id==='string'&&Number.isInteger(t.est))];
+      rollPlans();if(temporary)savePlans();paint();tick();
+    }
+    let editPlan=null,filter='all',range=7,shownDay=0,lastDay=stampDay(Date.now());
+    const dateKey=(t=now())=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+    const plusDay=(n,t=now())=>{const d=new Date(t);d.setDate(d.getDate()+n);return d};
+    const checked=b=>b?' checked':'';
+    const recurring=t=>t.repeat==='daily'||t.repeat==='work';
+    const scheduled=t=>!t.due||t.due<=dateKey();
+    function rollPlans(){
+      let changed=false;
+      for(const t of tasks){
+        if(!recurring(t)||t.day===dateKey()||t.due>dateKey())continue;
+        t.day=dateKey();t.done=false;t.steps?.forEach(s=>s.done=false);
+        t.due=t.repeat==='work'&&[0,6].includes(new Date(now()).getDay())?dateKey(plusDay(new Date(now()).getDay()===6?2:1)):dateKey();
+        changed=true;
+      }
+      if(changed)savePlans();
+    }
+    const recordsFor=t=>clock.log.filter(x=>x.id===t.id&&(!recurring(t)||stampDay(x.at)===stampDay(now())));
+    function editor(){
+      const t=editPlan;
+      return '<form class="fc-editor"><div class="fc-sub"><b>编辑学习计划</b>'+action('back','取消')+'</div>'+
+        '<label>任务名称<input name="name" required maxlength="55" value="'+escHtml(t.name)+'"></label>'+
+        '<div class="fc-pair"><label>科目 / 项目<input name="group" maxlength="20" value="'+escHtml(t.group)+'" placeholder="如英语" list="fc-subjects"></label>'+
+        '<datalist id="fc-subjects">'+[...new Set(['数学','英语','政治','408',...tasks.map(x=>x.group).filter(Boolean)])].map(n=>'<option value="'+escHtml(n)+'"></option>').join('')+'</datalist>'+
+        '<label>预计轮数<input name="est" type="number" required min="1" max="99" value="'+t.est+'"></label>'+
+        '<label>计划日期<input name="due" type="date" value="'+escHtml(t.due)+'"></label>'+
+        '<label>重复<select name="repeat">'+[['once','不重复'],['daily','每天'],['work','周一至周五']].map(([v,s])=>'<option value="'+v+'" '+(v===t.repeat?'selected':'')+'>'+s+'</option>').join('')+'</select></label></div>'+
+        '<label>子任务，每行一项<textarea name="parts" rows="3" maxlength="600" placeholder="精读第一段&#10;整理生词">'+escHtml(t.parts)+'</textarea></label>'+
+        '<div class="fc-sub"><label class="fc-star"><input name="star" type="checkbox"'+checked(t.star)+'>优先安排</label><button class="fc-primary">保存计划</button></div></form>';
+    }
+    function bindEditor(){
+      const f=$('.fc-editor');
+      f.oninput=()=>{Object.assign(editPlan,Object.fromEntries(new FormData(f)),{star:f.elements.star.checked})};
+      f.onsubmit=e=>{
+        e.preventDefault();f.oninput();
+        const t=tasks.find(t=>t.id===editPlan.id),p=editPlan;
+        if(!t||!p.name.trim())return;
+        const steps=p.parts.split(/\r?\n/).map(s=>s.trim()).filter(Boolean).map(s=>({title:s,done:!!t.steps?.find(x=>x.title===s)?.done}));
+        const day=p.repeat===t.repeat&&p.due===t.due?t.day:'';
+        Object.assign(t,{name:p.name.trim(),group:p.group.trim(),est:+p.est,due:p.due,star:p.star,repeat:p.repeat,steps,day});
+        editPlan=null;filter='all';rollPlans();savePlans();paint();tick();
+      };
+    }
+    function plan(){
+      if(state.mode==='unlocked'&&owner!==state.client)return '<p role="status">正在读取本机学习计划…</p>';
+      if(editPlan)return editor();
+      const data=tasks.map((t,i)=>({t,i,rows:recordsFor(t)}));
+      const todo=data.filter(({t})=>!t.done&&scheduled(t));
+      const pending=todo.reduce((s,{t,rows})=>s+Math.max(0,t.est-rows.filter(x=>x.round).length),0);
+      const breaks=Math.max(0,pending-1),longs=Math.floor((clock.round%clock.cfg.every+breaks)/clock.cfg.every);
+      const included=clock.mode==='focus'&&task()&&todo.some(x=>x.t===task()&&x.t.est>x.rows.filter(y=>y.round).length);
+      const study=pending*clock.cfg.focus+(included?(clock.extra||0)/60000:0);
+      const left=study+breaks*clock.cfg.short+longs*(clock.cfg.long-clock.cfg.short);
+      const end=new Date(now()+left*60000-(included?Math.min(planned(),elapsed()):0)+(!work()&&active()?remain()*1000:0));
+      const visible=data.filter(({t})=>filter==='all'||(filter==='today'?scheduled(t)&&!t.done:filter==='next'?!scheduled(t)&&!t.done:t.done))
+        .sort((a,b)=>Number(a.t.done)-Number(b.t.done)||Number(!!b.t.star)-Number(!!a.t.star));
+      const finish=pending?(dateKey(end)!==dateKey()?dateKey(end).slice(5)+' ':'')+pad(end.getHours())+':'+pad(end.getMinutes()):'';
+      return '<div class="fc-sub"><b>今日计划</b><span>'+(pending?study+' 分钟 · 含休息约 '+finish+' 结束':todo.length?'计划轮数已达成':'选一件事，开始专注')+'</span></div>'+
+        '<form class="fc-add"><input required maxlength="55" placeholder="添加任务，如精读一篇" aria-label="学习任务"><select aria-label="预计番茄数">'+[1,2,3,4,5,6,8,10].map(x=>'<option value="'+x+'">'+x+' 轮</option>').join('')+'</select><button>添加</button></form>'+
+        '<div class="fc-quick">'+['错题练习','背单词','阅读','听课'].map((x,i)=>action('quick'+i,'＋ '+x)).join('')+'</div>'+
+        (tasks.length?'<div class="fc-filters">'+[['all','全部'],['today','今天'],['next','以后'],['done','已完成']].map(([k,l])=>action('show-'+k,l,filter===k?'fc-active':'')).join('')+'</div>':'')+
+        '<div class="fc-list">'+(visible.length?visible.map(({t,i,rows})=>{
+          const info=[t.group,t.repeat==='daily'?'每天':t.repeat==='work'?'工作日':'',t.due&&t.due!==dateKey()?(scheduled(t)&&!t.done?'已逾期 ':'')+t.due.slice(5):'',t.steps?.length?'子任务 '+t.steps.filter(s=>s.done).length+'/'+t.steps.length:''].filter(Boolean).join(' · ');
+          return '<div class="fc-row '+(task()===t?'using ':'')+(t.done?'finished':'')+'">'+action('done'+i,t.done?'✓':'○','fc-ok')+
+            action('pick'+i,'<b>'+(t.star?'★ ':'')+escHtml(t.name)+'</b>'+(info?'<small>'+escHtml(info)+'</small>':'')+'<small>'+rows.filter(x=>x.round).length+' / '+t.est+' 轮 · '+min(sum(rows))+' 分钟</small>','fc-name')+
+            action('edit'+i,'编辑')+action('up'+i,'置顶')+action('del'+i,'移除')+'</div>'+
+            (t===task()?(t.steps||[]).map((s,j)=>'<label class="fc-step"><input type="checkbox" data-step="'+j+'"'+checked(s.done)+'><span>'+escHtml(s.title)+'</span></label>').join('')+'<textarea rows="2" maxlength="500" class="fc-memo" placeholder="随手记下疑问或下一步…" aria-label="专注笔记">'+escHtml(t.note||'')+'</textarea>':'');
+        }).join(''):'<p>'+(tasks.length?'这里暂时没有任务。':'直接开始计时，或添加任务。点「编辑」可设置科目、重复和子任务。')+'</p>')+'</div>'+
+        '<small class="fc-note">'+(owner?'任务和笔记在此浏览器加密保存。':'未解锁时任务和笔记仅在当前页面保留。')+'</small>';
+    }
+    function stats(){
+      const days=Array.from({length:range},(_,i)=>{const d=plusDay(1-range+i);return [d,sum(clock.log.filter(x=>stampDay(x.at)===stampDay(d)))]});
+      const then=stampDay(plusDay(-29)),byDay=new Map(),groups=new Map(),labelById=new Map(tasks.map(t=>[t.id,t]));
+      for(const x of clock.log){const k=stampDay(x.at);byDay.set(k,(byDay.get(k)||0)+x.ms)}
+      const totals=[...byDay].filter(([k])=>k>=then);
+      let streak=0;const cursor=new Date(now());if(!byDay.has(stampDay(cursor)))cursor.setDate(cursor.getDate()-1);
+      while(byDay.has(stampDay(cursor))){streak++;cursor.setDate(cursor.getDate()-1)}
+      const peak=Math.max(60000,...days.map(x=>x[1]));
+      const rows=clock.log.filter(x=>shownDay?stampDay(x.at)===shownDay:stampDay(x.at)>=stampDay(days[0][0]));
+      for(const x of rows){const t=labelById.get(x.id),k=t?.group||t?.name||(x.id?'其他任务':'自由学习');groups.set(k,(groups.get(k)||0)+x.ms)}
+      const total=sum(rows),tag=shownDay?String(shownDay).slice(4,6)+' 月 '+String(shownDay).slice(6)+' 日':'近 '+range+' 天';
+      return '<div class="fc-summary"><span>连续学习<b>'+streak+' 天</b></span><span>近 30 天<b>'+min(totals.reduce((s,x)=>s+x[1],0))+' 分钟</b></span><span>今日完成<b>'+today().filter(x=>x.round).length+' 轮</b></span></div>'+
+        '<div class="fc-filters">'+action('week','近 7 天',range===7&&!shownDay?'fc-active':'')+action('month','近 30 天',range===30&&!shownDay?'fc-active':'')+action('csv','导出记录')+'</div>'+
+        '<div class="fc-bars '+(range>7?'fc-calendar':'')+'">'+days.map(([d,ms])=>'<button type="button" data-fc="day'+stampDay(d)+'" title="'+dateKey(d)+' · '+min(ms)+' 分钟" aria-pressed="'+(shownDay===stampDay(d))+'">'+(range===7?min(ms)+'<i style="height:'+Math.max(2,ms/peak*62)+'px"></i>'+['日','一','二','三','四','五','六'][d.getDay()]:'<span style="background:rgba(60,167,119,'+(ms ? .1+.5*ms/peak:0)+')">'+d.getDate()+'</span>')+'</button>').join('')+'</div>'+
+        '<div class="fc-sub"><b>'+tag+' · '+min(total)+' 分钟</b><span>分心 '+rows.reduce((s,x)=>s+(x.stray||0),0)+' · 暂停 '+rows.reduce((s,x)=>s+x.breaks,0)+'</span></div>'+
+        [...groups].sort((a,b)=>b[1]-a[1]).map(([k,v])=>'<div class="fc-group"><span>'+escHtml(k)+'</span><i><b style="width:'+Math.round(v*100/total)+'%"></b></i><small>'+min(v)+' 分</small></div>').join('')+
+        (rows.length?'<div class="fc-sub"><b>专注记录</b><span>最近 '+Math.min(30,rows.length)+' 段</span></div>':'')+
+        (rows.slice(-30).reverse().map(x=>'<div class="fc-log"><span>'+escHtml(labelById.get(x.id)?.name||(x.id?'其他任务':'自由学习'))+'</span><small>'+new Date(x.at).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})+' · '+min(x.ms)+' 分钟</small>'+action('removeLog'+clock.log.indexOf(x),'删除')+'</div>').join('')||'<p>该时段还没有学习记录。点上方日期可以查看单日明细。</p>');
+    }
+    function prefs(){
+      const cfg=clock.cfg;
+      return (active()?'':'<div class="fc-quick">'+action('preset0','经典 25 / 5')+action('preset1','深度 50 / 10')+action('preset2','轻量 15 / 3')+'</div>')+'<form class="fc-prefs">'+[['focus','专注分钟',180],['short','短休分钟',60],['long','长休分钟',90],['every','长休间隔（轮）',12],['goal','每日目标（分）',1440]].map(([k,l,max])=>'<label>'+l+'<input name="'+k+'" type="number" inputmode="numeric" required min="1" max="'+max+'" value="'+cfg[k]+'" '+(active()&&k!=='goal'?'disabled':'')+'></label>').join('')+
+        [['autoRest','自动开始休息'],['sound','到点提示音'],['awake','计时期间保持亮屏']].map(([k,l])=>'<label>'+l+'<input type="checkbox" name="'+k+'" '+(cfg[k]?'checked':'')+(k==='awake'&&!navigator.wakeLock?' disabled':'')+'></label>').join('')+
+        '<button>保存设置</button></form>'+('Notification' in window?action('notify',cfg.notify?'关闭桌面提醒':'开启桌面提醒'):'')+'<p>'+(active()?'本段结束后可以调整时长。':'')+'锁屏或系统暂停网页时可能听不到提示音。返回后会校准时间。'+(!navigator.wakeLock?'此浏览器不支持保持亮屏。':'')+'</p>';
+    }
+    function paint(){
+      if(!dialog?.open)return;
+      const cfg=clock.cfg,day=today(),m=clock.mode;
+      dialog.dataset.mode=work()?'work':'rest';
+      dialog.innerHTML='<div class="fc-top"><strong>番茄钟</strong><span>今日 '+min(sum(day))+' / '+cfg.goal+' 分钟</span>'+action('zen',continuous?'展开':'极简')+action('close','收起')+'</div>'+
+        '<div class="fc-track"><i style="width:'+Math.min(100,sum(day)/600/cfg.goal)+'%"></i></div>'+
+        '<div class="fc-body"><section class="fc-main"><div class="fc-tabs">'+Object.keys(names).map(k=>action(k,names[k],k===m?'fc-sel':'')).join('')+'</div>'+
+        '<div class="fc-ring"><div><span>'+escHtml(clock.done||(!clock.start&&clock.ms?'已暂停':names[m]))+'</span><b class="fc-digits" role="timer"></b><span class="fc-end"></span></div></div>'+
+        '<strong class="fc-current">'+escHtml(work()?(task()?.name||'自由学习'):'放松双眼，活动一下')+'</strong>'+
+        '<div class="fc-run">'+action('reset','重置')+action('start',clock.start?'暂停':clock.ms?'继续':'开始'+names[m],'fc-primary')+action('stop',work()?'结束':'跳过')+'</div>'+
+        (active()?'<div class="fc-extras">'+(planned()&&(clock.extra||0)<3600000?action('extend','＋ 5 分钟'):'')+(work()?action('stray','＋ 分心 '+(clock.stray||0)+' 次'):'')+'</div>':'')+
+        '<label>环境声 <select class="fc-noise" aria-label="环境声">'+['静音','白噪音','低频风声'].map(n=>'<option '+(n===ambient?'selected':'')+'>'+n+'</option>').join('')+'</select></label><input class="fc-volume" type="range" aria-label="环境声音量" min="0" max="100" value="'+clock.cfg.volume+'" '+(ambient==='静音'?'hidden':'')+'></section>'+
+        '<section class="fc-side"><div class="fc-tabs">'+[['plan','任务'],['stats','统计'],['prefs','设置']].map(([k,l])=>action(k,l,view===k?'fc-sel':'')).join('')+'</div><div class="fc-details">'+({plan,stats,prefs}[view])()+(localOnly?'<p>浏览器存储不可用，刷新后计时会丢失。</p>':'')+'</div></section></div>';
+      $('.fc-noise').onchange=e=>{ambient=e.target.value;$('.fc-volume').hidden=ambient==='静音';enableAudio();ambience()};
+      $('.fc-volume').oninput=e=>{clock.cfg.volume=+e.target.value;if(mixer)mixer.gain.value=clock.cfg.volume/100};
+      $('.fc-volume').onchange=save;
+      if(view==='plan'&&!$('.fc-add')&&!$('.fc-editor'))return;
+      if(view==='plan'&&editPlan){bindEditor();return}
+      if(view==='plan'){
+        dialog.querySelectorAll('[data-step]').forEach(el=>el.onchange=()=>{
+          const t=task();if(!t)return;t.steps[+el.dataset.step].done=el.checked;savePlans();paint();tick();
+        });
+        const f=$('.fc-add'),entry=f.querySelector('input'),est=f.querySelector('select'),memo=$('.fc-memo');
+        entry.value=draft;est.value=estimate;
+        entry.oninput=()=>{draft=entry.value};est.onchange=()=>{estimate=+est.value};
+        if(memo)memo.oninput=()=>{const t=task();if(t){t.note=memo.value;savePlans()}};
+      }
+      if(view==='plan')$('.fc-add').onsubmit=e=>{
+        e.preventDefault();const name=e.target.querySelector('input').value.trim();if(!name)return;
+        draft='';estimate=1;filter='all';const id=crypto.randomUUID();tasks.push({name,id,est:+e.target.querySelector('select').value,done:false});
+        if(!active()&&!task())clock.id=id;
+        if((!active()||!work())&&e.target.dataset.quick)clock.id=id;
+        savePlans();save();paint();tick();
+      };
+      if(view==='prefs')$('.fc-prefs').onsubmit=e=>{
+        e.preventDefault();for(const el of e.target.elements)if(el.name&&!el.disabled)cfg[el.name]=el.type==='checkbox'?el.checked:+el.value;
+        save();awake();view='plan';paint();tick();
+      };
+    }
+    function handle(e){
+      const a=e.target.closest('[data-fc]')?.dataset.fc;if(!a)return;
+      if(a==='close')return dialog.close();
+      if(a==='back'){editPlan=null;paint();tick();return}
+      if(a.startsWith('edit')){
+        const t=tasks[+a.slice(4)];if(!t)return;
+        editPlan={...t,parts:(t.steps||[]).map(x=>x.title).join('\n')};paint();tick();return;
+      }
+      if(a.startsWith('show-')){filter=a.slice(5);paint();tick();return}
+      if(a==='week'||a==='month'){range=a==='week'?7:30;shownDay=0;paint();tick();return}
+      if(a.startsWith('day')){shownDay=shownDay===+a.slice(3)?0:+a.slice(3);paint();tick();return}
+      if(a.startsWith('removeLog')){
+        const i=+a.slice(9),x=clock.log[i];
+        if(!x||!confirm('删除这段学习记录？相应的统计时长和任务轮数也会扣除。'))return;
+        clock.log.splice(i,1);save();paint();tick();return;
+      }
+      if(a==='extend'&&active()&&planned()){
+        clock.extra=Math.min(3600000,(clock.extra||0)+300000);save();paint();tick();return;
+      }
+      if(a==='stray'&&active()&&work()){
+        clock.stray=(clock.stray||0)+1;save();e.target.textContent='＋ 分心 '+clock.stray+' 次';return;
+      }
+      if(a==='notify'){
+        if(!('Notification' in window))return;
+        if(clock.cfg.notify){clock.cfg.notify=false;save();e.target.textContent='开启桌面提醒';return}
+        try{Notification.requestPermission().then(status=>{
+          clock.cfg.notify=status==='granted';save();e.target.textContent=clock.cfg.notify?'关闭桌面提醒':'未获通知权限';
+        }).catch(()=>{e.target.textContent='当前环境不支持'})}catch(_){e.target.textContent='当前环境不支持'}return;
+      }
+      if(a.startsWith('preset')&&!active()){
+        const form=$('.fc-prefs'),[f,b]=[[25,5],[50,10],[15,3]][+a.slice(-1)];
+        form.elements.namedItem('focus').value=f;form.elements.namedItem('short').value=b;return;
+      }
+      if(a.startsWith('quick')){
+        const name=['错题练习','背单词','阅读','听课'][+a.slice(5)];
+        const prev=tasks.find(t=>!t.done&&t.name===name);
+        if(prev){if(!active()||!work()){filter='all';clock.id=prev.id;save();paint();tick()}else $('.fc-note').textContent='请先结束本段计时，再切换任务。';return}
+        const f=$('.fc-add'),before=draft,oldEst=estimate;f.dataset.quick='1';$('.fc-add input').value=name;f.requestSubmit();if(before){draft=before;estimate=oldEst;paint();tick()}return;
+      }
+      if(a==='zen'){continuous=!continuous;dialog.classList.toggle('fc-zen',continuous);e.target.textContent=continuous?'展开':'极简';return}
+      if(a==='csv'){
+        const lines=['结束时间,专注秒数,完整番茄,暂停次数,分心次数',...clock.log.map(x=>[new Date(x.at).toISOString(),Math.floor(x.ms/1000),x.round?1:0,x.breaks,x.stray||0].join(','))];
+        const link=document.createElement('a');link.href=URL.createObjectURL(new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv'}));link.download='专注记录.csv';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000);return;
+      }
+      if(['plan','prefs','stats'].includes(a)){if(a===view&&a==='plan')editPlan=null;view=a;paint();tick();return}
+      if(Object.hasOwn(names,a)||a==='reset'){
+        if(a===clock.mode)return;
+        if(active()&&!confirm('舍弃当前这段计时？想保留时长请先点“结束”。'))return;
+        reset(a==='reset'?clock.mode:a);
+      }else if(a==='start'){
+        if(clock.start){clock.ms=elapsed();clock.start=0;clock.breaks++}
+        else{enableAudio();clock.start=now();clock.done=''}
+      }else if(a==='stop'){
+        if(!active()&&work())return;
+        if(active()&&work())return finish(false);
+        reset('focus');
+      }else{
+        const i=parseInt(a.replace(/\D/g,'')),t=tasks[i];if(!t)return;
+        if(active()&&work()&&(a.startsWith('pick')||clock.id===t.id&&!a.startsWith('up'))){$('.fc-note').textContent='请先结束本段计时，再切换当前任务。';return}
+        if(a.startsWith('pick')){if(t.done){$('.fc-note').textContent='这项任务已完成，点左侧勾号可恢复。';return}clock.id=clock.id===t.id?'':t.id}
+        if(a.startsWith('up')){t.star=true;tasks.unshift(...tasks.splice(i,1))}
+        if(a.startsWith('done')){t.done=!t.done;if(recurring(t))t.day=dateKey()}
+        if(a.startsWith('del')){if(!confirm('移除这项任务？已记录的时长会保留。'))return;tasks.splice(i,1)}
+        if(!task())clock.id='';
+        savePlans();
+      }
+      changed();
+    }
+    function open(){
+      if(curtain||dialog?.open)return;
+      if(!dialog){
+        dialog=document.createElement('dialog');dialog.id='study-focus';dialog.setAttribute('aria-label','学习番茄钟');document.body.append(dialog);
+        dialog.onclick=handle;
+        dialog.addEventListener('keydown',e=>{
+          if(curtain||document.querySelector('#study-focus[open]')||e.isComposing||e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.target.closest('input,textarea,select,button'))return;
+          if(e.code==='Space'){e.preventDefault();$('[data-fc=start]').click()}
+        });dialog.onclose=()=>{if(dialog.open)return;if(ink)tallyInk(ink);dialog.replaceChildren();if(location.hash==='#focus')history.replaceState(null,'',location.pathname+location.search)};
+      }
+      rollPlans();loadPlans();dialog.showModal();dialog.scrollTop=0;if(ink)tallyInk(ink,true);paint();tick();
+    }
+    document.addEventListener('click',e=>{if(e.target.closest('.focus-open')){e.preventDefault();e.stopPropagation();open()}},true);
+    window.addEventListener('storage',e=>{if(e.key===KEY){restore();ambience();awake();paint();tick()}});
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden){tick();awake()}});
+    window.addEventListener('pageshow',tick);setInterval(()=>{if(clock.start||dialog?.open)tick()},500);
+    return {button,open,refresh:tick,ready:()=>{if(location.hash==='#focus')open()},busy:()=>!!dialog?.open||!!clock.start,
+      clear:()=>{dialog?.close();dialog?.replaceChildren();tasks=[];draft='';editPlan=null;owner=null;view='plan';filter='all';shownDay=0}};
+  })();
 async function fullDir(c,path,listing){
     if(!Array.isArray(listing)||!c||c!==state.client||state.mode!=='unlocked')throw new Error();
     if(listing.length<1000)return listing;
@@ -3923,9 +4454,15 @@ async function fullDir(c,path,listing){
     if(pts.length===2){ctx.arc(pts[0],pts[1],size/2,0,2*Math.PI);ctx.fill();return;}
     for(let i=2;i<pts.length;i+=2){
       const x=pts[i],y=pts[i+1];
-      if(smooth&&i+2<pts.length&&Math.hypot(pts[i+2]-x,pts[i+3]-y)<14&&Math.hypot(pts[i-2]-x,pts[i-1]-y)<14)
-        ctx.quadraticCurveTo(x,y,(x+pts[i+2])/2,(y+pts[i+3])/2);
-      else ctx.lineTo(x,y);
+      if(!smooth||i+2===pts.length){ctx.lineTo(x,y);continue;}
+      // Round each join locally, bounding displacement at sharp turns and endpoints.
+      const ax=pts[i-2]-x,ay=pts[i-1]-y,bx=pts[i+2]-x,by=pts[i+3]-y;
+      const a=Math.hypot(ax,ay),b=Math.hypot(bx,by);
+      if(!a||!b){ctx.lineTo(x,y);continue;}
+      const corner=(ax*bx+ay*by)/(a*b);
+      const radius=Math.min(a*.49,b*.49,(corner>-.2?1.15:3.2)*size);
+      ctx.lineTo(x+ax*radius/a,y+ay*radius/a);
+      ctx.quadraticCurveTo(x,y,x+bx*radius/b,y+by*radius/b);
     }
     ctx.stroke();
   }
@@ -3950,7 +4487,7 @@ async function fullDir(c,path,listing){
   const inkRow=it=>({id:it.id,hash:stamp(questionKey(it)),kind:stamp(typeOfQuestion(it)),answer:[[]],scratch:[[]]});
   function writeLocal(d){
     if(d!==ink||!d.key)return;
-    d.data.at=Date.now();
+    tallyInk(d);d.data.at=Date.now();
     const rev=++d.rev;d.notSaved=true;
     const label=d.root.querySelector('.ink-status');
     if(label)label.textContent='正在保存…';
@@ -3965,12 +4502,15 @@ async function fullDir(c,path,listing){
   }
   function destroyInk(){
     if(!ink)return;
+    clearInterval(ink.watchId);
+    document.removeEventListener('visibilitychange',ink.watchChange);
     window.removeEventListener('resize',ink.resize);
     window.removeEventListener('beforeunload',ink.unload);
     ink.root.remove();ink=null;document.body.classList.remove('writing-now');
   }
   async function leaveInk(){
     const d=ink;if(!d||d.busy)return;
+    if(d.started)writeLocal(d);
     await inkWrite;
     if(d!==ink||d.busy)return;
     if(d.notSaved&&!confirm('本机没有存下笔迹。仍要退出吗？'))return;
@@ -3998,10 +4538,15 @@ async function fullDir(c,path,listing){
     document.getElementById('modal-root').append(root);
     const d=ink={root,data,items:valid,i:0,s:0,a:0,key:draftKey(data.code),client:state.client,rev:0,
       color:0,size:5,tool:'pen',open:innerWidth>=740,ptr:null,penOnly:false,busy:false,undo:new WeakMap(),redo:new WeakMap()};
+    try{const width=Number(localStorage.getItem('wq.rough.width'));if(width>0)d.width=width}catch(_){}
+    d.started=!!record;
+    d.watchChange=()=>tallyInk(d);
+
+    document.addEventListener('visibilitychange',d.watchChange);
     d.prevW=innerWidth;
     d.resize=()=>{
       if(Math.abs(innerWidth-d.prevW)>90){
-        d.prevW=innerWidth;d.width=d.x=d.y=undefined;
+        d.prevW=innerWidth;d.x=d.y=undefined;
         if(innerWidth<740)d.open=false;
       }
       placeRough(d);
@@ -4010,7 +4555,22 @@ async function fullDir(c,path,listing){
     window.addEventListener('resize',d.resize);window.addEventListener('beforeunload',d.unload);
     root.oncancel=e=>{e.preventDefault();leaveInk();};
     root.addEventListener('click',e=>onInkButton(e,d));
-    document.body.classList.add('writing-now');root.showModal();drawSpace(d);
+    document.body.classList.add('writing-now');root.showModal();drawSpace(d);d.watchId=setInterval(d.watchChange,500);
+  }
+  function inkTime(ms){
+    const t=Math.floor((Number.isSafeInteger(ms)&&ms>=0?ms:0)/1000);
+    return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');
+  }
+  function tallyInk(d,end=false){
+    const now=performance.now(),pad=d.data.pads[d.i];
+    if(d.lastTick!=null){
+      const delta=Math.max(0,Math.round(now-d.lastTick));
+      pad.spent=(Number.isSafeInteger(pad.spent)&&pad.spent>=0?pad.spent:0)+Math.min(3000,delta);
+    }
+    d.lastTick=end||document.hidden||d.busy||d.paused||curtain||document.querySelector('#study-focus[open]')?null:now;
+    const btn=d.root.querySelector('[data-pen=watch]');
+    const label=(d.paused?'▶ ':'Ⅱ ')+inkTime(pad.spent);
+    if(btn&&btn.textContent!==label)btn.textContent=label;
   }
   function penBtn(act,label,title='',disabled=false){
     return '<button type="button" data-pen="'+act+'" '+(disabled?'disabled':'')+(title?' aria-label="'+title+'" title="'+title+'"':'')+'>'+label+'</button>';
@@ -4020,7 +4580,7 @@ async function fullDir(c,path,listing){
     const n=d.items.length,done=d.data.pads.filter(p=>boardHas(p.answer)).length;
     const pageBtns=(r,j,len,max)=>penBtn(r+'prev','‹','上一页',j===0)+'<span>'+ (j+1)+' / '+len+'</span>'+penBtn(r+'next','›','下一页',j>=len-1)+penBtn(r+'add','＋','加一页',len>=max);
     const knob=(name,label,on)=>'<label><input type="checkbox" id="ink-'+name+'" '+(on?'checked':'')+'>'+label+'</label>';
-    d.root.innerHTML='<div class="ink-header"><div>'+penBtn('exit',glyph('left'),'保存到本机并退出')+'<strong>手写练习</strong><span class="ink-counter"></span></div><div>'+
+    d.root.innerHTML='<div class="ink-header"><div>'+penBtn('exit',glyph('left'),'保存到本机并退出')+'<strong>手写练习</strong><span class="ink-counter"></span>'+focusClock.button()+'</div><div>'+
       penBtn('save','存到云端')+penBtn('submit','交卷批改')+'</div></div>'+
       '<div class="ink-body"><main class="ink-main"><div class="ink-nav"><span>卷号 '+d.data.code+'</span><div>'+
       penBtn('prev',glyph('left'),'上一题',!d.i)+'<select id="ink-jump" aria-label="切换题目">'+d.items.map((v,i)=>'<option '+(i===d.i?'selected':'')+' value="'+i+'">第 '+(i+1)+' / '+n+' 题'+(boardHas(d.data.pads[i].answer)?' · 已写':'')+'</option>').join('')+'</select>'+
@@ -4029,26 +4589,28 @@ async function fullDir(c,path,listing){
       penColors.map((c,i)=>penBtn('color'+i,'<i style="background:'+c+'"></i>',['墨黑','蓝色','红色'][i])).join('')+
       penBtn('erase','橡皮')+penBtn('move','移动')+'</div><div>'+penBtn('aundo','↶','撤销答题笔画')+penBtn('aredo','↷','重做答题笔画')+penBtn('rough','草稿纸')+'</div></div>'+
       '<div class="ink-options">'+knob('smooth','笔迹平滑',d.data.smooth)+knob('ai','AI 誊写',d.data.ai)+knob('penOnly','仅手写笔',d.penOnly)+'</div>'+
-      '<div class="ink-pad"><div class="ink-pages"><b>正式作答</b><div>'+pageBtns('a',d.a,pad.answer.length,3)+'</div>'+penBtn('aclear','清空本页')+'</div>'+
+      '<div class="ink-copy" hidden><div class="copy-top">'+penBtn('copy','誊写本题')+'<span role="status"></span></div><div class="ink-transcript" hidden></div></div>'+
+      '<div class="ink-pad"><div class="ink-pages"><b>正式作答</b>'+penBtn('watch','00:00','暂停或继续本题计时')+'<div>'+pageBtns('a',d.a,pad.answer.length,3)+'</div>'+penBtn('aclear','清空本页')+'</div>'+
       '<canvas aria-label="正式答题纸" id="ink-answer" width="1280" height="1060"></canvas></div>'+
-      '<div class="ink-foot">交卷只批改正式作答。原笔迹和草稿会存入私有 GitHub。AI 誊写在批改后显示，可与原迹对照，不替换原稿。</div></main></div>'+
-      '<aside id="ink-rough" aria-label="浮动草稿纸"><div class="ink-handle"><b>⠿　草稿纸</b><small>不参与评分</small>'+penBtn('rough','−','收起草稿纸')+'</div>'+
+      '<div class="ink-foot">交卷只批改正式作答。原笔迹和草稿会存入私有 GitHub。可单独誊写当前题，或交卷后查看。笔迹平滑只改变显示，评分仍用原笔迹。</div></main></div>'+
+      '<aside id="ink-rough" aria-label="浮动草稿纸"><div class="ink-handle"><b>⠿ 草稿纸</b><small>不计分</small>'+penBtn('rough','−','收起草稿纸')+'</div>'+
+      '<div class="ink-scale">'+penBtn('shrink','−','缩小草稿纸')+'<input aria-label="草稿纸大小" type="range" step="1">'+penBtn('grow','＋','放大草稿纸')+penBtn('fit','还原','还原草稿纸大小')+'</div>'+
       '<canvas id="ink-scratch" aria-label="草稿书写区" width="960" height="760"></canvas>'+
-      '<div class="ink-pages">'+penBtn('sundo','↶','撤销草稿笔画')+penBtn('sredo','↷','重做草稿笔画')+'<div>'+pageBtns('s',d.s,pad.scratch.length,12)+'</div>'+penBtn('sclear','清空','清空本页草稿')+'<span class="ink-grip" title="拖动缩放">◢</span></div></aside>'+
+      '<div class="ink-pages">'+penBtn('sundo','↶','撤销草稿笔画')+penBtn('sredo','↷','重做草稿笔画')+'<div>'+pageBtns('s',d.s,pad.scratch.length,12)+'</div>'+penBtn('sclear','清空','清空本页草稿')+'<span class="ink-grip" title="左右或上下拖动缩放">⤡</span></div></aside>'+
       '<div class="ink-mask" hidden></div>';
     const el=s=>d.root.querySelector(s);
     const o=(it.options||[]).map((v,i)=>/^\s*[（(]?[A-H][.．、)）]/i.test(v)?v:String.fromCharCode(65+i)+'. '+v);
     renderRich(el('.ink-stem'),[it.question_md,...o].join('\n\n'));
     el('#ink-jump').onchange=e=>jumpInk(d,+e.target.value);
-    el('#ink-smooth').onchange=e=>{d.data.smooth=e.target.checked;paintPads(d);writeLocal(d);};
-    el('#ink-ai').onchange=e=>{d.data.ai=e.target.checked;writeLocal(d);};
+    el('#ink-smooth').onchange=e=>{d.data.smooth=e.target.checked;paintPads(d);writeLocal(d);inkNotice(d,d.data.smooth?'已平滑当前笔迹，原迹保留':'已显示原始笔迹');};
+    el('#ink-ai').onchange=e=>{d.data.ai=e.target.checked;syncCopy(d);writeLocal(d);};
     el('#ink-penOnly').onchange=e=>{d.penOnly=e.target.checked;};
     el('.ink-status').textContent=d.notSaved?'本机未保存':d.rev?'草稿已存本机':'写完自动暂存本机';
-    wirePad(d,false);wirePad(d,true);dragPad(d);placeRough(d);paintPads(d);
+    tallyInk(d);wirePad(d,false);wirePad(d,true);dragPad(d);placeRough(d);paintPads(d);syncCopy(d);
   }
   function jumpInk(d,i){
     if(i<0||i>=d.items.length||d.busy||d.ptr)return;
-    d.i=i;d.s=d.a=0;drawSpace(d);
+    tallyInk(d,true);d.i=i;d.s=d.a=0;drawSpace(d);
   }
   function placeRough(d){
     if(ink!==d)return;
@@ -4057,31 +4619,53 @@ async function fullDir(c,path,listing){
     card.hidden=!d.open;
     const w=d.root.clientWidth,h=d.root.clientHeight;
     const clamp=(v,min,max)=>Math.max(min,Math.min(v,max));
-    const width=clamp(d.width??w*.314,Math.min(275,w-18),Math.min(625,w-18,(h-135)*960/760));
-    const x=clamp(d.x??w-width-16,6,w-width-6),y=clamp(d.y??Math.max(95,h*.21),54,h-88-width*760/960);
+    const top=d.root.querySelector('.ink-header').offsetHeight+4;
+    const bottom=h-6,chrome=card.querySelector('.ink-handle').offsetHeight+card.querySelector('.ink-pages').offsetHeight+card.querySelector('.ink-scale').offsetHeight+3;
+    const max=Math.max(1,Math.floor(Math.min(850,w-12,(bottom-top-chrome)*960/760)));
+    const min=Math.min(244,max);
+    const width=clamp(Math.round(d.width??Math.min(w*.35,420)),min,max);
+    const x=clamp(d.x??w-width-14,6,w-width-6),y=clamp(d.y??Math.max(95,h*.2),top,bottom-chrome-width*760/960);
+    const bar=card.querySelector('.ink-scale input');
+    bar.min=min;bar.max=max;bar.value=width;bar.setAttribute('aria-valuetext',width+' 像素');
+    for(const [id,bound] of [['shrink',min],['grow',max]])card.querySelector('[data-pen='+id+']').disabled=width===bound;
     Object.assign(card.style,{width:width+'px',left:x+'px',top:y+'px'});
     const large=d.open&&w>=740;
-    d.root.querySelector('.ink-body').style.paddingRight=large?Math.min(w-x+12,w*.42)+'px':'';
+    d.root.querySelector('.ink-body').style.paddingRight=large?Math.min(w-x+12,w*.55)+'px':'';
     d.root.querySelector('[data-pen=rough]').setAttribute('aria-pressed',String(d.open));
+  }
+  function scalePaper(d,width){
+    if(d.ptr||d.busy)return;
+    const card=d.root.querySelector('#ink-rough'),bar=card.querySelector('.ink-scale input');
+    const right=card.offsetLeft+card.offsetWidth;
+    d.width=width==null?undefined:Math.max(+bar.min,Math.min(+bar.max,Math.round(width)));
+    d.x=d.width?Math.max(6,right-d.width):undefined;
+    if(!d.width)d.y=undefined;
+    placeRough(d);
+    try{if(!d.width)localStorage.removeItem('wq.rough.width');else localStorage.setItem('wq.rough.width',d.width)}catch(_){}
   }
   function dragPad(d){
     const card=d.root.querySelector('#ink-rough');
+    card.querySelector('.ink-scale input').oninput=e=>scalePaper(d,+e.target.value);
     for(const cls of ['.ink-handle','.ink-grip']){
       const handle=card.querySelector(cls),grow=cls==='.ink-grip';
       let p=null;
       handle.onpointerdown=e=>{
-        if(d.busy||p||e.target.closest('button'))return;
+        if(d.busy||d.ptr||p||e.target.closest('button'))return;
         const r=card.getBoundingClientRect();
         p={id:e.pointerId,x:e.clientX,y:e.clientY,l:r.left,t:r.top,w:r.width};
         handle.setPointerCapture(p.id);e.preventDefault();
       };
       handle.onpointermove=e=>{
         if(e.pointerId!==p?.id)return;
-        if(grow){d.width=p.w+e.clientX-p.x;d.x=p.l;d.y=p.t;}
+        if(grow){
+          const dx=e.clientX-p.x,dy=(e.clientY-p.y)*960/760;
+          const change=Math.abs(dx)>Math.abs(dy)?dx:dy;
+          d.width=p.w+change;d.x=p.l;d.y=p.t;
+        }
         else {d.x=p.l+e.clientX-p.x;d.y=p.t+e.clientY-p.y;}
         placeRough(d);
       };
-      handle.onlostpointercapture=()=>{p=null;};
+      handle.onlostpointercapture=()=>{if(grow&&p)scalePaper(d,card.offsetWidth);p=null;};
     }
   }
   function activePage(d,s){
@@ -4110,7 +4694,7 @@ async function fullDir(c,path,listing){
     const stack=map.get(page)||[];stack.push(snapshot);if(stack.length>150)stack.shift();map.set(page,stack);
   }
   function saveStroke(d,page,before){
-    historyPush(d.undo,page,before);d.redo.delete(page);inkTools(d);writeLocal(d);
+    if(activePage(d,false)===page)changedAnswer(d);historyPush(d.undo,page,before);d.redo.delete(page);inkTools(d);writeLocal(d);
   }
   function nearStroke(a,x,y,r){
     const p=a[2];
@@ -4140,7 +4724,7 @@ async function fullDir(c,path,listing){
     }
     c.onpointerdown=e=>{
       if(d.ptr||d.busy||d.tool==='move'||d.penOnly&&e.pointerType!=='pen'||e.pointerType==='mouse'&&e.button!==0)return;
-      e.preventDefault();c.setPointerCapture(e.pointerId);d.ptr={id:e.pointerId,canvas:c};
+      d.started=true;e.preventDefault();c.setPointerCapture(e.pointerId);d.ptr={id:e.pointerId,canvas:c};
       before=page.slice();rect=c.getBoundingClientRect();
       path=d.tool==='erase'||e.button===5?null:[d.color,Math.max(3,Math.round(2.1*c.width/rect.width)),[]];
       if(path)page.push(path);track(e);
@@ -4160,6 +4744,9 @@ async function fullDir(c,path,listing){
 function onInkButton(e,d){
     const act=e.target.closest('[data-pen]')?.dataset.pen;
     if(!act||ink!==d||d.busy||d.ptr)return;
+    if(act==='watch'){d.paused=!d.paused;tallyInk(d);return;}
+    if(act==='copy')return previewCopy(d);
+    if(['shrink','grow','fit'].includes(act))return scalePaper(d,act==='fit'?null:d.root.querySelector('#ink-rough').offsetWidth+(act==='grow'?60:-60));
     if(act==='exit')return leaveInk();
     if(act==='save'||act==='submit')return sendInk(d,act==='submit');
     if(act==='prev'||act==='next')return jumpInk(d,d.i+(act==='prev'?-1:1));
@@ -4176,7 +4763,7 @@ function onInkButton(e,d){
         const next=d[op].get(page)?.pop();
         if(!next)return;
         historyPush(op==='undo'?d.redo:d.undo,page,page.slice());
-        page.splice(0,page.length,...next);writeLocal(d);
+        page.splice(0,page.length,...next);if(!s)changedAnswer(d);writeLocal(d);
       }else{
         const pos=d.root.querySelector('.ink-body').scrollTop;
         if(op==='add'){if(pages.length>=(s?12:3))return;pages.push([]);d[k]=pages.length-1;}
@@ -4185,29 +4772,29 @@ function onInkButton(e,d){
         return;
       }
     }
-    paintPads(d);
+    paintPads(d);syncCopy(d);
   }
   function busyInk(d,message){
-    d.busy=!!message;const mask=d.root.querySelector('.ink-mask');
+    d.busy=!!message;tallyInk(d);const mask=d.root.querySelector('.ink-mask');
     mask.hidden=!message;mask.textContent=message||'';
     for(const child of d.root.children)if(child!==mask)child.inert=d.busy;
   }
   function inkNotice(d,msg){
-    const target=d.root.querySelector('.ink-status');
-    target.textContent=msg;
+    d.root.querySelector('.ink-notice')?.remove();const target=d.root.querySelector('.ink-status');
+    if(msg.length<17)target.textContent=msg;
     const tip=document.createElement('div');tip.className='ink-notice';tip.setAttribute('role','status');tip.textContent=msg;
     d.root.append(tip);setTimeout(()=>tip.remove(),4000);
   }
-  async function answerPhotos(d){
+  async function answerPhotos(d,only=-1){
     await ensurePdfLibs();
     const holder=document.createElement('div');holder.className='exp-canvas-root';document.body.append(holder);
     const photos=[];
     try{
       for(let i=0;i<d.items.length;i++){
         const pad=d.data.pads[i],it=d.items[i];
-        if(!boardHas(pad.answer))continue;
+        if((only>=0&&i!==only)||!boardHas(pad.answer))continue;
         if(d!==ink||d.client!==state.client)throw new Error('已锁定，停止提交');
-        busyInk(d,'正在整理第 '+(i+1)+' 题的原笔迹…');
+        if(only<0)busyInk(d,'正在整理第 '+(i+1)+' 题的原笔迹…');
         const box=await buildPracticeQuestionDom({num:i+1,mode:'text',question_md:it.question_md,options:it.options||[]});
         holder.append(box);
         await new Promise(r=>setTimeout(r,18));
@@ -4383,7 +4970,7 @@ function onInkButton(e,d){
       container.innerHTML='<div class="ink-view-title"><b>手写原稿 · '+doc.code+'</b><select aria-label="查看题目原稿"></select></div><div class="ink-options"><label><input type="checkbox" class="ink-type">AI 誊写</label><label><input class="ink-sc" type="checkbox">查看草稿</label></div><div class="ink-gallery"></div>';
       const sel=container.querySelector('select'),ai=container.querySelector('.ink-type'),rough=container.querySelector('.ink-sc'),gallery=container.querySelector('.ink-gallery');
       ai.checked=!!doc.ai;
-      doc.pads.forEach((pad,i)=>sel.add(new Option('第 '+(i+1)+' 题',i)));
+      doc.pads.forEach((pad,i)=>sel.add(new Option('第 '+(i+1)+' 题'+(pad.spent?' · '+inkTime(pad.spent):''),i)));
       function show(){
         const i=Number(sel.value),pad=doc.pads[i],pages=penPaths(pad,rough.checked);
         gallery.innerHTML='';ai.disabled=rough.checked;
@@ -4394,12 +4981,12 @@ function onInkButton(e,d){
           const cv=document.createElement('canvas');[cv.width,cv.height]=boardSize(rough.checked);
           cv.className=rough.checked?'rough-page':'original-page';paintBoard(cv,lines,false);original.append(cv);
         }
-        if(rough.checked||!ai.checked)return;
+        if(rough.checked||!ai.checked||!boardHas(pages))return;
         const n=doc.submitted.indexOf(i+1)+1;
         const rows=data.items.filter(row=>n&&Number(row.page)===n);
         const row=rows.length===1?rows[0]:null;
         const t=document.createElement('div');t.className='ink-transcript';gallery.append(t);
-        if(!row?.student_work_md||row.verdict==='uncertain'||row.confidence==='low'||row.legible_note){
+        if(!row?.student_work_md||row.legible_note||row.legible===false||row.legible!==true&&(row.verdict==='uncertain'||row.confidence==='low')){
           t.textContent='识别不够确定，请以原迹为准。';return;
         }
         t.innerHTML='<b>AI 誊写稿 · 待核对</b><p>请核对数字、正负号和上下标。此稿只供阅读。</p><div class="rich"></div>';
@@ -4409,6 +4996,77 @@ function onInkButton(e,d){
     }).catch(()=>{if(container.isConnected)container.textContent='未能读取笔迹档案，可稍后重开报告。';});
   }
   window.WQBridge.inkReview=inkReview;
+function syncCopy(d){
+    const panel=d.root.querySelector('.ink-copy');
+    panel.hidden=!d.data.ai;
+    if(panel.hidden)return;
+    const pad=d.data.pads[d.i],job=d.jobs?.get(pad);
+    const ready=boardHas(pad.answer),same=job?.version===padRevision(d,pad);
+    const btn=panel.querySelector('button'),status=panel.querySelector('[role=status]'),result=panel.querySelector('.ink-transcript');
+    result.hidden=true;result.replaceChildren();
+    btn.disabled=!ready||!!job?.loading;btn.textContent=job?.loading?'正在誊写…':same&&job?.pending?'查看进度':'誊写本题';
+    status.textContent=!ready?'先在正式作答区写字。':job&&!same?'笔迹已变更，请重新誊写。':job?.msg||'可先预览，也可等交卷后查看。草稿不参与。';
+    if(same&&job?.text){
+      btn.disabled=true;btn.textContent='已誊写';
+      result.hidden=false;result.innerHTML='<div class="rich"></div>';renderRich(result.firstChild,job.text);
+    }
+  }
+  const padRevision=(d,pad)=>d.versions?.get(pad)||0;
+  function changedAnswer(d){
+    const pad=d.data.pads[d.i];d.versions??=new WeakMap();d.versions.set(pad,padRevision(d,pad)+1);syncCopy(d);
+  }
+  async function previewCopy(d){
+    const i=d.i,pad=d.data.pads[i],version=padRevision(d,pad),c=d.client;
+    d.jobs??=new WeakMap();
+    let job=d.jobs.get(pad);
+    if(job?.loading||!d.data.ai||!boardHas(pad.answer))return;
+    const current=()=>d===ink&&c===state.client&&state.mode==='unlocked'&&version===padRevision(d,pad);
+    if(!job?.pending||job.version!==version){
+      if(!confirm('将本题题干和正式作答图存入私有 GitHub，并调用云端模型誊写。可能消耗额度，不上传草稿、不评分。继续吗？'))return;
+      job={version};d.jobs.set(pad,job);
+    }
+    const update=msg=>{job.msg=msg;if(d===ink&&i===d.i)syncCopy(d)};
+    d.root.querySelector('.ink-notice')?.remove();job.loading=true;update('正在核对本题，可以继续学习。');
+    try{
+      await ensurePrivate(c);
+      if(!current())return;
+      if(!job.pending){
+        const [image]=await answerPhotos(d,i);
+        if(!current()||!d.data.ai||d.ptr)return;
+        const sha=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await image.blob.arrayBuffer())),b=>b.toString(16).padStart(2,'0')).join('');
+        job.id='copy_'+sha;
+        if(!current()||!d.data.ai)return;
+        const cached=await c.getRawText('grading_batches/transcripts/'+job.id+'.json','main');
+        if(!current()||!d.data.ai)return;
+        if(cached.status===404){
+          await window.WQGrading.copyImage(job.id,image,c,()=>current()&&d.data.ai);
+          job.pending=true;
+        }else if(cached.status===200){
+          const existing=JSON.parse(cached.text);
+          if(existing.batch_id!==job.id)throw new Error();
+          if(!existing.legible){update('这份笔迹此前未能可靠识别。请写清后再试。');return}
+        }else throw new Error();
+      }
+      update('云端识别中，可切到其他题。');
+      for(let n=0;n<42&&current();n++){
+        const response=await c.getRawText('grading_batches/transcripts/'+job.id+'.json','main');
+        if(!current())return;
+        if(response.status===200){
+          const obj=JSON.parse(response.text);
+          if(obj.batch_id!==job.id)throw new Error();
+          job.pending=false;
+          if(obj.status==='done'&&obj.legible===true&&typeof obj.text==='string'&&obj.text.trim()){
+            job.text=obj.text;update('请对照原迹核对符号与上下标，誊写稿不替换原稿。');
+          }else update('本次未能可靠识别。请核对原迹，写清后重试。');
+          return;
+        }
+        if(response.status!==404)throw new Error();
+        await new Promise(resolve=>setTimeout(resolve,n<6?3500:7000));
+      }
+      job.pending=false;update('等待超时。请先检查云端批改状态，重试可能消耗额度。');
+    }catch(_){update(job.pending?'暂时读不到结果，可稍后查看进度。':'誊写未完成，请检查网络和云端权限。原迹已保留。')}
+    finally{job.loading=false;if(d===ink&&i===d.i)syncCopy(d)}
+  }
 // Only local identifiers, compact comparison keys, dates and outcomes. Never save stems or answers here.
   const emptyLog=()=>({papers:[],batches:[],votes:[],excluded:[]});
   let logbook=emptyLog(), stats=null, drill=null, refTask=null, draftPaper=null, transient=false;
@@ -5040,7 +5698,7 @@ const missingMedia=s=>/如图|见图|下图|图示|图中|图所示|下表|如�
       }
     });
     document.addEventListener('keydown',e=>{
-      if(curtain||e.isComposing||e.defaultPrevented||e.metaKey||e.ctrlKey||e.altKey||state.modalOpen||document.querySelector('.wqg-root,.wqs-mask,[role="dialog"]:not([hidden])'))return;
+      if(curtain||document.querySelector('#study-focus[open]')||e.isComposing||e.defaultPrevented||e.metaKey||e.ctrlKey||e.altKey||state.modalOpen||document.querySelector('.wqg-root,.wqs-mask,[role="dialog"]:not([hidden])'))return;
       if(e.target.matches('input,textarea,select,[contenteditable]'))return;
       if(e.key==='/'&&document.getElementById('search-input')){e.preventDefault();document.getElementById('search-input').focus();}
       if(e.target.matches('.q-row-card') && ['Enter',' '].includes(e.key)){e.preventDefault();e.target.click();}
@@ -5056,7 +5714,7 @@ function renderUnlock(errMsg) {
       '<input type="password" name="password" id="unlock-pw" autocomplete="current-password" placeholder="输入密码"><button type="button" class="pwd-eye" data-act="toggle-pw" data-target="unlock-pw">显示</button></div>'+
       deviceOption()+(errMsg?'<p role="alert">'+escHtml(errMsg)+'</p>':'')+
       '<button id="btn-unlock" type="submit" class="btn btn-'+(matchesDevice()?"soft":"primary")+' btn-block">解锁题库 '+glyph('next')+'</button></form>'+
-      '<div class="lock-links"><button data-act="demo">浏览演示题库</button><button data-act="goto-setup">更换密码 / 令牌</button></div>'+
+      focusClock.button()+'<div class="lock-links"><button data-act="demo">浏览演示题库</button><button data-act="goto-setup">更换密码 / 令牌</button></div>'+
       '<div class="trust">'+glyph('lock')+' 题目和照片保存在你的 GitHub 私有仓库</div></section></div></main>';
     const input=document.getElementById('unlock-pw'); window.dispatchEvent(new Event('wq-ready'));
     bindDevice();
@@ -5405,16 +6063,26 @@ function renderUnlock(errMsg) {
     if(enrolled&&enrolled.fp!==deviceTag()){await idbDel(deviceStore);enrolled=null;}
   }
   function deviceHTML(){
-    if(!platformOK())return '<p class="unlock-tip">本环境请用密码或系统自动填充。</p>';
+    if(!platformOK())return '<p class="unlock-tip">本环境请用密码或系统自动填充。苹果设备可用 Safari 直接打开正式网址，再启用通行密钥。</p>';
     if(matchesDevice())return '<button type="button" id="device-get" class="btn btn-primary btn-block">'+glyph('lock')+deviceName()+'</button><div class="device-or">或使用专属密码</div>';
     return '';
   }
   function deviceOption(){
     if(!platformOK())return '';
-    if(matchesDevice())return '<button type="button" class="device-remove" id="device-remove">在此浏览器停用设备解锁</button>';
-    return '<label class="device-check"><input type="checkbox" id="device-enable"><span>在这台设备启用 '+deviceName()+'</span></label><p class="unlock-tip">仅在个人设备启用。系统也可能允许使用设备密码。</p>';
+    if(matchesDevice())return '<label class="device-check"><input type="checkbox" id="device-auto" '+(autoEnabled()?'checked':'')+'><span>打开题库时自动请求设备验证</span></label><button type="button" class="device-remove" id="device-remove">在此浏览器停用设备解锁</button>';
+    return '<label class="device-check"><input type="checkbox" id="device-enable"><span>在这台设备启用 '+deviceName()+'</span></label><p class="unlock-tip">首次需输入专属密码并按系统提示绑定。仅在个人设备启用，系统也可能允许设备密码。</p>';
+  }
+  const autoEnabled=()=>{try{return localStorage.getItem('wq.autoDevice')!=='off'}catch(_){return true}};
+  function requestOnOpen(){
+    const btn=document.getElementById('device-get');
+    if(!btn||!autoEnabled()||location.hash==='#focus'||document.hidden||document.visibilityState!=='visible'||!matchesDevice()||state.mode!=='locked')return;
+    const pw=document.getElementById('unlock-pw');
+    if(!pw||pw.value||document.activeElement===pw||document.querySelector('dialog[open]'))return;
+    unlockByDevice(btn,true);
   }
   function bindDevice(){
+    const automatic=document.getElementById('device-auto');
+    if(automatic)automatic.onchange=()=>{try{localStorage.setItem('wq.autoDevice',automatic.checked?'on':'off')}catch(_){automatic.checked=autoEnabled();toast('此浏览器不能保存偏好。')}};
     const get=document.getElementById('device-get'),rm=document.getElementById('device-remove');
     if(get)get.onclick=()=>unlockByDevice(get);
     if(rm)rm.onclick=async()=>{
@@ -5433,9 +6101,9 @@ function renderUnlock(errMsg) {
     if(auth&&((new Uint8Array(auth)[32]&5)!==5))throw new Error();
     return auth;
   }
-  async function proofKey(rec){
+  async function proofKey(rec,signal){
     const challenge=randomBytes(32);
-    const c=await navigator.credentials.get({publicKey:{
+    const c=await navigator.credentials.get({signal,publicKey:{
       challenge,rpId:location.hostname,allowCredentials:[{type:'public-key',id:b64ToBytes(rec.id)}],
       timeout:60000,userVerification:'required',extensions:{prf:{eval:{first:b64ToBytes(rec.salt)}}}
     }});
@@ -5474,7 +6142,7 @@ function renderUnlock(errMsg) {
         timeout:60000,attestation:'none',extensions:{prf:{}}
       }});
       checkDeviceReply(c,challenge,'webauthn.create');
-      if(c.getClientExtensionResults().prf?.enabled!==true)throw new Error();
+      if(c.getClientExtensionResults().prf?.enabled!==true)throw new DOMException('PRF','NotSupportedError');
       return {fp,id:bytesToB64(new Uint8Array(c.rawId)),salt:bytesToB64(randomBytes(32)),iv:bytesToB64(randomBytes(12))};
     });
     const key=await askDevice('验证设备解锁','再验证一次，确认这台设备可以安全解密。','验证并启用',()=>proofKey(rec));
@@ -5487,10 +6155,10 @@ function renderUnlock(errMsg) {
     if(!await idbSet(deviceStore,rec))throw new Error();
     enrolled=rec;
   }
-  async function verifyDevice(){
+  async function verifyDevice(signal){
     const rec=enrolled;
     if(!matchesDevice())throw new Error();
-    const proof=await proofKey(rec);
+    const proof=await proofKey(rec,signal);
     const saved=await idbGet(deviceStore);
     if(!saved||saved.id!==rec.id||saved.fp!==deviceTag()||saved.iv!==rec.iv)throw new Error();
     const raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64ToBytes(rec.iv),additionalData:deviceData(rec.fp,rec.id)},proof,rec.data);
@@ -5501,14 +6169,25 @@ function renderUnlock(errMsg) {
       return {payload,key,fp:rec.fp};
     }finally{new Uint8Array(raw).fill(0);}
   }
-  async function unlockByDevice(button){
+  async function unlockByDevice(button,auto=false){
     if(unlocking)return;
     unlocking=button.disabled=true;
+    const controller=new AbortController(),cancel=()=>controller.abort(),pw=document.getElementById('unlock-pw');
+    pw?.addEventListener('focus',cancel,{once:true});
+    const timer=setTimeout(cancel,auto?25000:60000);
     try{
-      const result=await verifyDevice();
-      if(button.isConnected&&state.mode==='locked')await finishUnlock(result.payload,result.key,result.fp);
-    }catch(_){if(button.isConnected)renderUnlock('未完成设备验证。可以重试，或使用专属密码。');}
-    finally{unlocking=false;button.disabled=false;}
+      const result=await verifyDevice(controller.signal);
+      if(controller.signal.aborted)return;
+      if(button.isConnected&&state.mode==='locked'&&!document.hidden&&!document.querySelector('#study-focus[open]'))await finishUnlock(result.payload,result.key,result.fp);
+    }catch(_){
+      if(!button.isConnected)return;
+      const form=document.getElementById('device-login');
+      if(!form)return;
+      let note=form.querySelector('[role=alert]');
+      if(!note){note=document.createElement('p');note.setAttribute('role','alert');form.querySelector('#btn-unlock').before(note)}
+      note.textContent=auto?'未完成自动验证。可轻点上方按钮重试，或输入专属密码。':'未完成设备验证。可以重试，或使用专属密码。';
+    }
+    finally{clearTimeout(timer);pw?.removeEventListener('focus',cancel);unlocking=false;button.disabled=false;}
   }
   async function doUnlock(){
     const input=document.getElementById('unlock-pw'),btn=document.getElementById('btn-unlock');
@@ -5524,7 +6203,7 @@ function renderUnlock(errMsg) {
       let msg='';
       if(enroll){
         try{await registerDevice(pw,vault);msg='已启用设备解锁。下次打开可直接验证。';}
-        catch(_){msg='设备验证已取消或此环境不支持安全解锁。仍可用系统自动填充或密码。';}
+        catch(e){msg=e.name==='NotSupportedError'?'通行密钥不支持安全解密。请更新系统或使用密码。':'未完成绑定，仍可用专属密码或系统自动填充。';}
       }
       if(!input.isConnected||state.vault!==vault)return;
       input.value='';
@@ -5565,7 +6244,7 @@ function renderUnlock(errMsg) {
     if(curtain||state.mode!=='unlocked'||!state.client||unlocking)return;
     const el=curtain=document.createElement('dialog');
     el.id='study-shield';
-    el.innerHTML='<section><h2>题库已暂停</h2><p>验证后回到刚才的位置</p>'+
+    el.innerHTML='<section><div class="fc-locked" role="timer" hidden></div><h2>题库已暂停</h2><p>验证后回到刚才的位置</p>'+
       (matchesDevice()?'<button class="btn btn-primary btn-block" type="button">'+deviceName()+'</button>':'')+
       '<form><input type="password" autocomplete="current-password" placeholder="专属密码" aria-label="专属密码"><button type="submit" class="btn btn-ghost btn-block">用密码继续</button></form><small role="alert"></small></section>';
     let busy=false;
@@ -5580,7 +6259,7 @@ function renderUnlock(errMsg) {
     const btn=el.querySelector('button[type=button]');if(btn)btn.onclick=()=>resume(true);
     el.querySelector('form').onsubmit=e=>{e.preventDefault();resume(false);};
     el.oncancel=e=>e.preventDefault();
-    document.body.append(el);el.showModal();
+    document.body.append(el);el.showModal();focusClock.refresh();
   }
   for(const ev of ['pointerdown','keydown','wheel','input'])window.addEventListener(ev,checkInteraction,{passive:false,capture:true});
   function maybePause(){
@@ -5624,7 +6303,7 @@ function renderUnlock(errMsg) {
   }
 
   async function lockApp() {
-    curtain?.remove();curtain=null;stopPolling(); clearDrafts(); clearLastExportUrls();
+    focusClock.clear();curtain?.remove();curtain=null;stopPolling(); clearDrafts(); clearLastExportUrls();
     resetStudy(); releasePreviews(); stopPreviewObserver(); state.syncing = false; state.queuedSync = false;
     tutorSessions.forEach(s => { if (s.job) { s.job.controller.abort(); s.job = null; } });
     tutorSessions.clear();
@@ -6623,7 +7302,7 @@ const studyGlyphs={
   }
   function topbarHtml(subtitle){
     return '<header class="study-top"><div class="study-top-in"><button class="s-brand" data-act="go-home">'+bookLogo()+'<span>我的错题库</span></button>'+
-      '<div class="s-actions">'+(state.mode==='demo' ? '<span class="demo-note">演示</span><button class="btn btn-sm btn-ghost" data-act="back-locked">返回解锁</button>':
+      '<div class="s-actions">'+focusClock.button()+(state.mode==='demo' ? '<span class="demo-note">演示</span><button class="btn btn-sm btn-ghost" data-act="back-locked">返回解锁</button>':
       '<button class="sync-pill '+(state.syncError||!navigator.onLine?'warn':'')+'" data-act="refresh" title="立即同步题库"><i></i><span id="sync-badge-text">'+escHtml(syncLabel())+'</span>'+glyph('refresh')+'</button>'+
       '<span class="rule"></span>'+iconButton('hard-reload','refresh','重新加载页面','reload-page')+
       iconButton('open-settings','settings','模型设置')+iconButton('lock','lock','锁定题库'))+'</div></div></header>';
@@ -9999,7 +10678,7 @@ if(state.uploading)return;
     for(const ev of ['pointerdown','touchstart','keydown','input','wheel'])
       document.addEventListener(ev,activity,{passive:true,capture:true});
     function safe(){
-      if (curtain || unlocking || leaving || document.hidden || navigator.onLine===false || location.hash==='#setup' ||
+      if (focusClock.busy() || curtain || unlocking || leaving || document.hidden || navigator.onLine===false || location.hash==='#setup' ||
           location.hash==='#demo' || state.modalOpen || state.uploading || state.draftBusy ||
           state.drafts.length || state.exporting || state.selectMode || state.batchDeleting ||
           document.querySelector('.wqs-mask,.wqg-root,[aria-modal="true"]:not([hidden])')) return false;
@@ -10110,7 +10789,7 @@ if(state.uploading)return;
     state.repoPreset = readInitialConfig().repoPreset || null;
 
     if (state.vault) {
-    renderUnlock('');
+    renderUnlock('');focusClock.ready();requestOnOpen();
 
     } else {
       renderWelcome();
@@ -10584,13 +11263,13 @@ if(state.uploading)return;
     var box = $('wqs-status-box');
     if (!box || !st) return;
     var target = (st.base_url || '') + ' · ' + (st.model || '');
-    var quotaMsg = !!(st.balance_text && (st.balance_text.indexOf('额度已用完') >= 0 || st.balance_text.indexOf('欠费') >= 0 || st.balance_text.indexOf('余额不足') >= 0)) ||
-      !!(st.message && (st.message.indexOf('额度已用完') >= 0 || st.message.indexOf('欠费') >= 0 || st.message.indexOf('余额不足') >= 0));
+    var quotaMsg = st.is_available === false && !st.ok && /(?:HTTP\s*402\b|余额不足)/i.test(st.message||'') && !/401|429|限流|超时/.test(st.message||'') && !/[1-9]/.test(st.balance_text||'');
+
     var authFail = !!(st.message && /401|认证失败|Key 无效|未授权/i.test(st.message));
     var big = '';
     var cls = st.ok ? 'wqs-status-ok' : 'wqs-status-err';
     if (quotaMsg) {
-      big = '⚠ 当前 API Key 额度已用完（请充值或更换 Key）';
+    big = '上次查询返回余额不足，请重新查询当前账户确认。';
       cls = 'wqs-status-err';
     } else if (st.balance_text) {
       big = st.balance_text;
@@ -11411,7 +12090,7 @@ if(state.uploading)return;
             if (!stBase || stBase === wantBase) {
               if (btn) restoreBtn(btn);
               var ok = st.is_available === true || st.ok === true;
-              var avail = st.is_available === false ? '额度不足 / 不可用' : (st.model_available === false ? '模型不可用' : (ok ? '接口可用' : (st.message || '已返回状态')));
+              var avail = st.is_available === false ? '接口暂不可用，余额待确认' : (st.model_available === false ? '模型不可用' : (ok ? '接口可用' : (st.message || '已返回状态')));
               var bal = st.balance_text ? ('可用余额 ' + st.balance_text) : avail;
               var cls = (st.is_available === false || st.balance_text === '¥0.00') ? 'wqs-status-err' : (ok || st.is_available !== false ? 'wqs-status-ok' : '');
               var html = '<div class="wqs-status-target">查询目标：' + esc(st.base_url || p.base_url) + ' · ' + esc(st.model || p.model) + '</div>' +
@@ -12990,6 +13669,12 @@ if(state.uploading)return;
     state._cloudThumbsLoaded = false;
   }
 
+  async function copyImage(id,image,c,valid){
+    if(!/^copy_[0-9a-f]{64}$/.test(id)||!valid()||c!==client())throw new Error();
+    await uploadGradingImagesAtomic(id,[image],null,null);
+    if(!valid()||c!==client())throw new Error();
+    await triggerGradeDispatch(id);
+  }
   async function saveInk(photos,data){
     if(!bridge().isUnlocked()||state.uploading)throw new Error('无法提交');
     const id=genBatchId()+'_ink_'+data.code;
@@ -13002,7 +13687,7 @@ if(state.uploading)return;
     return startGrading(true);
   }
   function refreshInk(id){if(root&&state.batchId===id&&state.view==='detail'&&state.data?.status==='done')renderDetail();}
-  global.WQGrading = { saveInk,gradeInk,refreshInk,open: open, close: close };
+  global.WQGrading = { copyImage,saveInk,gradeInk,refreshInk,open: open, close: close };
 
 })(window);
 

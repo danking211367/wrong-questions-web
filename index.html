@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="wq-version" content="v11.13.0-study">
+<meta name="wq-version" content="v11.14.0-study">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f6f8f5">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -5316,68 +5316,20 @@ const missingMedia=s=>/如图|见图|下图|图示|图中|图所示|下表|如�
     }
     return out.sort((a,b)=>b.score-a.score);
   }
-/* 同类练习预匹配核心算法（纯函数、无 DOM 依赖，网页与离线 Node 校验共用同一份实现） */
-const DP_TARGET_COUNT = 16;
-const DP_MAX_VARIANTS = 4;
-const DP_GENERIC_TERMS = new Set(['函数', '极限', '导数', '微分', '积分', '矩阵', '向量', '概率', '方程', '级数', '连续', '收敛', '随机变量', '分布函数', '统计量', '方程组', '随机事件']);
-const DP_WEAK_FAMS = new Set(['正负号', '缺项漏项', '边界条件', '定义域']);
-const DP_STOP_TAGS = new Set(['函数极限', '求极限', '极限', '高等数学', '数学', '选择题', '填空题', '解答题', '计算题', '证明题', '单选题', '多选题', '函数', '微分', '积分', '一元函数微分学', '一元函数积分学', '多元函数微分学', '多元函数积分学', '无穷级数', '常微分方程', '向量代数与空间解析几何', '线性代数', '概率论与数理统计', '数据结构', '计算机组成原理', '操作系统', '计算机网络', '政治', 'high_math']);
-const DP_SEC_HINTS = [
-  [/^函数极限$/, ['极限', '无穷小', '连续', '渐近线']],
-  [/函数与极限|极限存在|数列极限|极限$/, ['极限', '无穷小', '连续']],
-  [/一元函数微分学|^微分学$|导数/, ['导数', '微分', '一元微分', '中值定理', '洛必达', '极值', '凹凸', '渐近线', '泰勒']],
-  [/一元函数积分学|^积分学$|不定积分|定积分/, ['一元积分', '积分计算', '定积分', '不定积分', '反常积分', '积分应用']],
-  [/多元函数微分学|偏导|全微分/, ['多元微分', '偏导', '多元函数', '重极限']],
-  [/多元函数积分学|二重积分|三重积分|曲线积分|曲面积分/, ['二重积分', '三重积分', '重积分', '线面积分', '曲线', '曲面']],
-  [/无穷级数|级数/, ['级数', '幂级数', '数项级数', '傅里叶']],
-  [/常微分方程|微分方程/, ['微分方程']],
-  [/向量代数|空间解析几何/, ['空间解析几何', '向量代数', '向量']],
-  [/行列式/, ['行列式']],
-  [/矩阵(?!的秩)/, ['矩阵', '逆矩阵', '初等变换', '矩阵运算', '分块矩阵']],
-  [/矩阵的秩|^秩$/, ['矩阵的秩', '秩', '矩阵']],
-  [/向量组|线性相关|线性无关|向量/, ['向量', '线性相关', '线性表出', '极大线性无关组', '向量空间']],
-  [/线性方程组|方程组/, ['线性方程组', '方程组', '解的结构', '齐次', '非齐次']],
-  [/特征值|特征向量/, ['特征值', '特征向量', '特征多项式']],
-  [/相似|对角化/, ['相似', '对角化', '相似矩阵']],
-  [/二次型|正定/, ['二次型', '正定', '合同', '标准形']],
-  [/随机事件|概率$|古典概型|条件概率/, ['随机事件', '概率', '条件概率', '古典概型', '全概率', '贝叶斯', '独立性']],
-  [/随机变量|分布函数|离散型|连续型|正态分布|二项分布/, ['随机变量', '分布', '正态', '二项', '泊松', '均匀', '指数分布']],
-  [/多维随机|联合分布|边缘分布|独立性/, ['多维', '二维', '联合分布', '边缘分布', '条件分布']],
-  [/数字特征|期望|方差|协方差|相关系数/, ['期望', '方差', '数字特征', '协方差', '相关系数']],
-  [/大数定律|中心极限/, ['大数定律', '中心极限']],
-  [/数理统计|统计量|抽样分布/, ['数理统计', '统计量', '抽样分布', '卡方', 't分布', 'F分布', '样本']],
-  [/参数估计|矩估计|最大似然|极大似然/, ['参数估计', '矩估计', '最大似然', '极大似然', '点估计', '区间估计']],
-  [/假设检验/, ['假设检验']],
-  [/链表|线性表|顺序表/, ['线性表', '链表', '顺序表']],
-  [/栈|队列/, ['栈', '队列', '栈和队列', '递归', '表达式求值']],
-  [/串|KMP/, ['串', 'KMP', '模式匹配']],
-  [/树|二叉树|线索二叉树|树与二叉树/, ['树', '二叉树', '线索', '遍历', '哈夫曼']],
-  [/森林/, ['森林', '树与森林', '并查集']],
-  [/图$|^图|图论|最短路径|拓扑|关键路径|最小生成树/, ['图', '图的', '最短路径', '拓扑', '关键路径', '最小生成树', '图遍历']],
-  [/查找|二分查找|散列|哈希|B树|B\+树/, ['查找', '散列', '哈希', '折半', 'B树', 'B+树', '平衡二叉树', '红黑树']],
-  [/排序/, ['排序', '希尔', '快排', '归并', '堆排', '基数排序', '插入排序', '选择排序']],
-  [/数据表示|进制|补码|原码|浮点|IEEE|定点数|校验码/, ['数据表示', '补码', '原码', '浮点', '定点', '进制', '编码', '溢出', '校验']],
-  [/运算器|ALU|加法器|乘法器/, ['运算器', '运算方法', 'ALU', '加法', '乘法', '除法']],
-  [/存储器|Cache|cache|主存|虚拟存储|TLB|页式/, ['存储', 'Cache', '主存', '虚拟存储', '存储系统', '高速缓冲']],
-  [/指令系统|寻址|指令格式/, ['指令', '寻址', '指令系统', '指令格式', '扩展操作码']],
-  [/CPU|控制器|数据通路|流水线|微程序|硬布线/, ['CPU', '中央处理器', '控制器', '数据通路', '流水线', '微程序', '指令执行']],
-  [/总线/, ['总线']],
-  [/中断|异常|I\/O|输入输出|DMA/, ['中断', '异常', 'I/O', '输入输出', 'DMA', '通道']],
-  [/进程|线程|进程状态|调度/, ['进程', '线程', '处理机调度', '调度算法', '进程调度', '上下文']],
-  [/同步|互斥|信号量|PV|死锁|临界区|管程/, ['同步', '互斥', '信号量', '死锁', '临界', '管程', '生产者', '哲学家', '读者写者']],
-  [/内存管理|虚拟内存|页面置换|分页|分段|LRU|OPT/, ['内存', '存储管理', '虚拟内存', '页面置换', '分页', '分段', '内存分配', '置换算法']],
-  [/文件系统|文件管理|索引节点|目录|磁盘/, ['文件', '磁盘', '目录', '索引', '外存', '磁道']],
-  [/设备管理|设备分配|SPOOLing|缓冲区/, ['设备', 'I/O', 'IO', 'SPOOLing', '缓冲', '磁盘调度']],
-  [/OS概述|操作系统概述|内核|系统调用|操作系统引论/, ['概述', '引论', '系统调用', '内核', '用户态', '核心态', '操作系统']],
-  [/物理层|奈奎斯特|香农|编码|调制|曼彻斯特|信道|波特|比特率/, ['物理层', '奈奎斯特', '香农', '编码', '信道', '通信', '波特', '传输介质', '接口']],
-  [/数据链路|链路层|CSMA|滑动窗口|GBN|SR|HDLC|PPP|CRC/, ['数据链路', '链路层', 'CSMA', '滑动窗口', '可靠传输', '差错控制', '流量控制', 'CRC', '帧']],
-  [/网络层|IP地址|子网|CIDR|路由|NAT|ARP|ICMP|IPv6/, ['网络层', 'IP', '子网', '路由', 'NAT', 'ARP', 'ICMP', 'IPv6', '分组转发', '网络互联']],
-  [/传输层|TCP|UDP|三次握手|四次挥手|拥塞|滑动窗口|可靠传输/, ['传输层', 'TCP', 'UDP', '拥塞', '流量控制', '可靠传输', '连接管理', '端口号', '报文段']],
-  [/应用层|HTTP|DNS|FTP|SMTP|DHCP|邮件|万维网/, ['应用层', 'HTTP', 'DNS', 'FTP', 'SMTP', 'DHCP', '电子邮件', 'WWW', '域名', '万维网']],
-  [/体系结构|计算机网络概述|网络体系结构|OSI|ISO/, ['体系结构', '概述', 'OSI', 'TCP/IP', '分层', '网络性能', '时延', '带宽', '速率']]
-];
-const DP_KEYWORDS = ('泰勒展开 泰勒公式 麦克劳林 洛必达 等价无穷小 无穷小 高阶无穷小 同阶无穷小 幂指函数 单调有界 单调性 有界性 夹逼 迫敛 重要极限 极限存在 左右极限 单侧极限 连续性 间断点 可导 导数定义 导数几何 切线 法线 高阶导数 反函数 反函数求导 复合函数 复合函数求导 有理化 未定式 复合函数求导 隐函数求导 参数方程求导 对数求导 微分中值定理 罗尔定理 拉格朗日 柯西中值定理 零点定理 介值定理 极值 最值 拐点 凹凸性 渐近线 斜渐近线 曲率 泰勒 待定系数 凑微分 换元积分 分部积分 有理函数 三角有理式 定积分 反常积分 广义积分 积分上限 变限积分 积分中值定理 定积分应用 面积 体积 弧长 旋转体 偏导数 全微分 复合函数偏导 隐函数偏导 极值条件 条件极值 拉格朗日乘数 方向导数 梯度 重极限 二重积分 三重积分 交换积分次序 极坐标 球坐标 柱坐标 曲线积分 格林公式 曲面积分 高斯公式 斯托克斯公式 散度 旋度 数项级数 正项级数 交错级数 绝对收敛 条件收敛 比值判别 根值判别 比较判别 幂级数 收敛半径 收敛域 幂级数展开 傅里叶级数 一阶微分方程 可分离变量 齐次方程 一阶线性 伯努利 全微分方程 高阶微分方程 可降阶 二阶常系数 特征方程 特解 通解 行列式 代数余子式 克莱姆法则 逆矩阵 伴随矩阵 矩阵乘法 初等变换 初等矩阵 分块矩阵 矩阵的秩 秩 向量组 线性相关 线性无关 线性组合 线性表出 极大无关组 向量空间 基变换 过渡矩阵 齐次方程组 非齐次方程组 基础解系 通解 解的结构 特征值 特征向量 特征多项式 相似矩阵 相似对角化 正交矩阵 正交化 施密特 二次型 正定 合同 标准形 规范形 惯性指数 随机事件 古典概型 几何概型 条件概率 乘法公式 全概率公式 贝叶斯公式 独立性 伯努利概型 分布函数 分布律 概率密度 离散型 连续型 0-1分布 二项分布 泊松分布 均匀分布 指数分布 正态分布 标准正态 二维随机变量 联合分布 边缘分布 条件分布 相互独立 协方差 相关系数 数学期望 期望 方差 切比雪夫 大数定律 中心极限定理 独立同分布 统计量 样本均值 样本方差 抽样分布 卡方分布 t分布 F分布 矩估计 最大似然估计 极大似然估计 无偏性 置信区间 区间估计 假设检验 线性表 顺序表 链表 单链表 双链表 循环链表 静态链表 栈 队列 循环队列 链队列 双端队列 后缀表达式 中缀表达式 括号匹配 串 模式匹配 KMP next数组 二叉树 完全二叉树 满二叉树 平衡二叉树 二叉排序树 线索二叉树 先序遍历 中序遍历 后序遍历 层次遍历 树 森林 哈夫曼树 哈夫曼编码 并查集 图 有向图 无向图 邻接矩阵 邻接表 十字链表 深度优先 广度优先 DFS BFS 最小生成树 Prim Kruskal 最短路径 Dijkstra Floyd 拓扑排序 关键路径 AOE AOV 折半查找 二分查找 分块查找 散列表 哈希表 哈希函数 冲突 拉链法 开放定址 B树 B+树 红黑树 直接插入排序 折半插入 希尔排序 冒泡排序 快速排序 简单选择 堆排序 归并排序 基数排序 外部排序 时间复杂度 空间复杂度 原码 反码 补码 移码 定点数 浮点数 阶码 尾数 规格化 IEEE754 溢出 奇偶校验 CRC校验 海明校验 海明码 运算器 ALU 加法器 超前进位 阵列乘法 布斯乘法 恢复余数 不恢复余数 存储器 SRAM DRAM ROM 主存储器 多模块存储器 交叉存储 低位交叉 高位交叉 Cache 高速缓存 直接映射 全相联 组相联 替换算法 LRU 写策略 写直达 写回 虚拟存储器 页式 段式 段页式 页表 快表 TLB 指令系统 指令格式 操作码 地址码 扩展操作码 寻址方式 立即寻址 直接寻址 间接寻址 寄存器寻址 基址寻址 变址寻址 相对寻址 堆栈寻址 CISC RISC 控制器 运算控制器 CPU功能 指令周期 时钟周期 机器周期 数据通路 单周期 多周期 硬布线 微程序 微指令 微操作 控制存储器 流水线 流水段 吞吐率 加速比 效率 结构冒险 数据冒险 控制冒险 旁路 转发 总线 总线仲裁 总线事务 总线带宽 中断 异常 中断向量 中断响应 中断屏蔽 多重中断 DMA 通道 I/O接口 统一编址 独立编址 程序查询 程序中断 操作系统 进程 线程 管程 进程控制块 PCB 进程状态 就绪 阻塞 创建 撤销 挂起 调度 先来先服务 短作业优先 优先级 时间片轮转 多级反馈队列 进程同步 进程互斥 临界区 临界资源 信号量 记录型信号量 PV操作 生产者消费者 读者写者 哲学家进餐 死锁 死锁预防 死锁避免 银行家算法 安全状态 死锁检测 死锁解除 资源分配图 内存管理 连续分配 固定分区 动态分区 首次适应 最佳适应 最坏适应 分页 页表 页号 页内偏移 分段 段表 页面置换 OPT FIFO CLOCK 最近最久未使用 Belady 抖动 工作集 颠簸 文件系统 文件 目录 路径名 索引节点 inode 文件控制块 FCB 文件分配 连续分配 链接分配 索引分配 空闲空间 位示图 磁盘调度 先来先服务 最短寻道 SSTF SCAN CSCAN LOOK 旋转调度 设备管理 I/O控制方式 设备分配 缓冲区 单缓冲 双缓冲 假脱机 SPOOLing 物理层 信道 带宽 波特率 码元 比特率 奈奎斯特 香农公式 信噪比 曼彻斯特 差分曼彻斯特 归零 不归零 幅度调制 频率调制 相位调制 多路复用 FDM TDM WDM CDMA 码分复用 数据交换 电路交换 报文交换 分组交换 虚电路 数据报 数据链路层 帧 成帧 透明传输 字节填充 比特填充 差错检测 奇偶校验 循环冗余 CRC 海明码 流量控制 可靠传输 停止等待 GBN 后退N帧 选择重传 SR 信道利用率 CSMA CSMA/CD CSMA/CA 碰撞检测 碰撞避免 以太网 MAC地址 MAC帧 交换机 网桥 VLAN 虚拟局域网 生成树 PPP HDLC 网络层 IP地址 IPv4 IPv6 子网掩码 子网划分 子网 超网 CIDR 无分类编址 路由选择 路由表 静态路由 动态路由 RIP OSPF BGP 内部网关 外部网关 距离向量 链路状态 IP数据报 分片 首部校验和 NAT 网络地址转换 ARP 地址解析 ICMP 网际控制报文 ping  traceroute 默认网关 广播地址 组播 传输层 端口 套接字 TCP UDP 三次握手 四次挥手 SYN ACK FIN 序列号 确认号 滑动窗口 接收窗口 拥塞窗口 慢开始 拥塞避免 快重传 快恢复 超时重传 流量控制 糊涂窗口 应用层 DNS 域名系统 递归查询 迭代查询 域名服务器 HTTP HTTPS FTP SMTP POP3 IMAP DHCP 电子邮件 简单邮件传输 超文本传输 万维网 URL Cookie Web缓存 代理服务器 对称加密 非对称加密 数字签名 数字证书 马原 唯物论 辩证法 矛盾 对立统一 质量互变 否定之否定 实践 认识 真理 价值 社会存在 社会意识 生产力 生产关系 经济基础 上层建筑 商品 货币 价值量 使用价值 抽象劳动 具体劳动 剩余价值 资本积累 资本循环 资本周转 平均利润 垄断 毛中特 新民主主义 社会主义改造 社会主义本质 改革开放 市场经济 科学发展观 新时代 史纲 鸦片战争 洋务运动 戊戌变法 辛亥革命 五四运动 新文化运动 建党 大革命 土地革命 遵义会议 长征 抗日战争 解放战争 新中国成立 思修 人生观 价值观 理想信念 中国精神 爱国主义 道德 法治 法律权利 法律义务 宪法').split(/\s+/).filter(Boolean).sort((a,b)=>b.length-a.length);
+/* 同类练习同考点精确配对核心 v2（纯函数、无 DOM 依赖，网页与离线 Node 校验共用） */
+const DP_TARGET_COUNT = 12;
+const DP_TOPIC_NAMES = {"lim_eqiv": "等价无穷小求极限", "lim_tay": "泰勒展开求极限", "lim_root": "根式有理化求极限", "lim_pow": "幂指函数极限计算", "lim_inf": "无穷大比阶与有理分式极限", "lim_side": "左右极限与分段函数极限", "lim_param": "已知极限反求常数", "tay_coeff": "泰勒展开比较系数求常数", "inf_comp": "无穷小阶数高低比较", "inf_param": "无穷小等价/同阶反求参数", "seq_rec": "递推数列极限与单调有界", "seq_sum": "数列和式乘积极限与夹逼", "seq_misc": "具体通项数列极限", "lim_concept": "极限概念与性质辨析", "cont_point": "连续性与间断点判断", "asymp": "曲线渐近线方程与条数", "lop_concept": "洛必达法则适用条件辨析", "hd_calc": "高阶导数值计算", "inv_deriv": "反函数求导", "imp_deriv": "隐函数求导", "par_deriv": "参数方程求导", "comp_deriv": "复合函数求导与微分计算", "der_def": "导数定义与可导性求值", "diff_concept": "微分概念辨析", "tangent": "切线与法线方程", "mon_extr": "单调性与极值最值", "concav_infl": "凹凸性与拐点", "curv": "曲率与曲率圆", "mvt_eq": "微分中值定理等式证明", "ineq_proof": "函数不等式证明", "roots": "方程根与零点个数讨论", "tay_app": "泰勒中值与余项应用", "indef_int": "不定积分计算", "def_int": "定积分计算", "var_int": "变限积分函数求导与极限", "imp_int_calc": "反常积分计算", "imp_int_conv": "反常积分敛散判别", "int_app": "定积分几何应用", "int_phys": "定积分物理应用", "int_proof": "积分等式与不等式证明", "int_concept": "定积分概念性质与大小比较", "m_diff_concept": "多元连续偏导可微概念辨析", "m_partial": "多元复合函数一阶偏导计算", "m_high_partial": "多元高阶偏导数计算", "m_implicit": "多元隐函数偏导计算", "m_extreme": "多元函数无条件极值", "m_cond_ext": "条件极值与闭区域最值", "m_tplane": "曲面切平面与曲线切线", "m_grad": "方向导数与梯度", "m_lim": "二元函数重极限", "dint_calc": "二重积分计算", "dint_swap": "交换积分次序与坐标系转化", "tint": "三重积分计算", "line1": "第一类曲线积分", "line2": "第二类曲线积分与格林公式", "surf1": "第一类曲面积分", "surf2": "第二类曲面积分与高斯公式", "ser_conv": "数项级数敛散性判别", "ser_ps_dom": "幂级数收敛半径与收敛域", "ser_ps_sum": "幂级数与数项级数求和", "ser_expand": "函数展开成幂级数", "ser_fourier": "傅里叶级数", "ode_1st": "一阶微分方程求解", "ode_reduc": "可降阶高阶微分方程", "ode_lin2": "常系数线性微分方程求解", "ode_struct": "线性微分方程解的结构", "ode_app": "微分方程综合应用", "sp_vec": "空间向量运算", "sp_plane": "平面与空间直线方程", "sp_surf": "曲面方程与空间曲线", "la_det_num": "具体行列式计算", "la_det_abs": "抽象行列式求值", "la_mat_op": "矩阵运算与逆矩阵", "la_adj": "伴随矩阵性质与计算", "la_elem": "初等矩阵与初等变换", "la_rank": "矩阵的秩", "la_vec_rel": "线性相关与线性表出", "la_vec_basis": "极大无关组与向量空间", "la_sys": "线性方程组解的结构与求解", "la_eig": "特征值与特征向量", "la_sim": "相似矩阵与相似对角化", "la_sym": "实对称矩阵正交对角化", "la_quad": "二次型化标准形与惯性指数", "la_posdef": "正定二次型与合同判定", "p_event": "事件概率与全概率贝叶斯", "p_classic": "古典几何概型与伯努利试验", "p_indep": "随机事件独立性", "p_dist1": "一维随机变量分布函数与密度", "p_common": "常见一维概率分布", "p_func1": "一维随机变量函数的分布", "p_joint": "二维联合边缘条件分布与独立性", "p_func2": "二维随机变量函数的分布", "p_expvar": "数学期望与方差计算", "p_cov": "协方差相关系数与相关性", "p_lln": "切比雪夫大数定律与中心极限", "p_stat": "统计量数字特征与抽样分布", "p_est": "矩估计与最大似然估计", "p_eval": "估计评选标准与区间估计"};
+const DP_TOPIC_CODES = new Set(["asymp", "comp_deriv", "concav_infl", "cont_point", "curv", "def_int", "der_def", "diff_concept", "dint_calc", "dint_swap", "hd_calc", "imp_deriv", "imp_int_calc", "imp_int_conv", "indef_int", "ineq_proof", "inf_comp", "inf_param", "int_app", "int_concept", "int_phys", "int_proof", "inv_deriv", "la_adj", "la_det_abs", "la_det_num", "la_eig", "la_elem", "la_mat_op", "la_posdef", "la_quad", "la_rank", "la_sim", "la_sym", "la_sys", "la_vec_basis", "la_vec_rel", "lim_concept", "lim_eqiv", "lim_inf", "lim_param", "lim_pow", "lim_root", "lim_side", "lim_tay", "line1", "line2", "lop_concept", "m_cond_ext", "m_diff_concept", "m_extreme", "m_grad", "m_high_partial", "m_implicit", "m_lim", "m_partial", "m_tplane", "mon_extr", "mvt_eq", "ode_1st", "ode_app", "ode_lin2", "ode_reduc", "ode_struct", "p_classic", "p_common", "p_cov", "p_dist1", "p_est", "p_eval", "p_event", "p_expvar", "p_func1", "p_func2", "p_indep", "p_joint", "p_lln", "p_stat", "par_deriv", "roots", "seq_misc", "seq_rec", "seq_sum", "ser_conv", "ser_expand", "ser_fourier", "ser_ps_dom", "ser_ps_sum", "sp_plane", "sp_surf", "sp_vec", "surf1", "surf2", "tangent", "tay_app", "tay_coeff", "tint", "var_int"]);
 
+function dpIsMathSubject(base) {
+  const s = String(base && base.subject || '');
+  if (/高等数学|线性代数|概率论|概率统计|数学|微积分/.test(s)) return true;
+  const ch = String(base && base.chapter || '');
+  return /^(函数极限|一元函数|多元函数|无穷级数|常微分方程|向量代数|行列式|矩阵|线性方程组|特征值|二次型|随机事件|随机变量|数理统计|参数估计|假设检验)/.test(ch) && !/数据结构|操作系统|计算机组成|计算机网络/.test(s);
+}
+function dpTopicLabel(code) {
+  return DP_TOPIC_NAMES[code] || '同考点专题';
+}
 function dpSubjectGroup(s, hint) {
   s = String(s || '').trim();
   if (/高等数学|线性代数|高等代数|概率论|概率统计|微积分|数理统计/.test(s) || s === '数学') return '数学';
@@ -5402,6 +5354,53 @@ function dpBfModOf(base) {
   const g = catSubjectOf(base);
   return g === '数学' ? dpChapterModule(String(base.chapter || '') + ' ' + (Array.isArray(base.tags) ? base.tags.join(' ') : '') + ' ' + String(base.question_md || '').slice(0, 80), base.subject || '') : '';
 }
+function dpSplitChoiceText(q) {
+  q = String(q || '');
+  // 优先行首标签；若无足够行首标签，再尝试行内分隔标签
+  const tryParse = (pattern) => {
+    const all = [...q.matchAll(pattern)];
+    for (let end = all.length; end >= 2; end--) {
+      // 从后往前找以 A 开头且后续严格 B, C, D... 的序列
+      for (let start = end - 2; start >= 0; start--) {
+        if (all[start][1] !== 'A') continue;
+        const seq = [];
+        let ok = true;
+        for (let k = start; k < all.length && seq.length < 6; k++) {
+          if (all[k][1] !== String.fromCharCode(65 + seq.length)) break;
+          seq.push(all[k]);
+        }
+        if (seq.length < 2) continue;
+        // seq 之后紧跟着的标签（如果有）应是 seq 的最后一个之后，且距离不能塞进非选项正文标签
+        const lastLabel = seq[seq.length - 1];
+        // 检查 labels 之间文本长度合理（单个选项不应超过 600 字符或跨越多行段落）
+        let spanOk = true;
+        for (let i = 0; i < seq.length; i++) {
+          const a = seq[i].index + seq[i][0].length;
+          const b = (i + 1 < seq.length) ? seq[i + 1].index : q.length;
+          const seg = q.slice(a, b);
+          if (!seg.trim() || seg.length > 600) { spanOk = false; break; }
+        }
+        if (!spanOk) continue;
+        const head = q.slice(0, seq[0].index).trim();
+        if (!head || head.length < 4) continue;
+        const opts = seq.map((m, i) => q.slice(m.index + m[0].length, i + 1 < seq.length ? seq[i + 1].index : q.length).trim()).filter(Boolean);
+        if (opts.length !== seq.length || opts.length < 2) continue;
+        // 最后一个选项末尾若有多余的编号/下一题残留不管，交由质量过滤
+        return { stem: head, opts };
+      }
+      break;
+    }
+    return null;
+  };
+  const r1 = tryParse(/^[ \t]*[（(]?([A-F])[.、．:：)）][ \t]*/gm);
+  if (r1) return r1;
+  const r2 = tryParse(/(?:^|[\s\n])[（(]?([A-F])[.．、][ \t]*/g);
+  if (r2) return r2;
+  return { stem: q.trim(), opts: [] };
+}
+
+// 章节所属大模块分类：base.chapter 与参考库 chapter_hint 共用，保证同类只在同模块内匹配
+
 function dpSplitChoiceText(q) {
   q = String(q || '');
   // 优先行首标签；若无足够行首标签，再尝试行内分隔标签
@@ -5607,367 +5606,540 @@ function dpHasVarRadicalLim(text) {
   return false;
 }
 
-const DP_SHAPES = [
-  ['recur_seq', '递推数列极限', /递推/, t => (/递推/.test(t)) || (/[xubay]\s*_\s*\{?\s*n\s*[-+]\s*\d/.test(t) && /\\lim|极限|数列/.test(t))],
-  ['seq_limit', '数列极限', /\\lim\s*_\s*\{?\s*n\s*(?:\\to|→)/, t => /\\lim\s*_\s*\{?\s*n\s*(?:\\to|→)/.test(t) || /数列/.test(t) && /\\lim/.test(t)],
-  ['power_exp_lim', '幂指型极限', /幂指/, t => /幂指/.test(t) || dpHasPowerExpLim(t)],
-  ['inf_order', '无穷小阶数比较', /无穷小.{0,8}阶|阶数最高|高阶无穷小|同阶无穷小|等价无穷小/, t => /无穷小/.test(t) && /阶|等价|比较|高阶|低阶/.test(t)],
-  ['param_from_lim', '反求极限参数', /常数|参数|确定.{0,6}[a-zA-Z]|求.{0,4}[a-zA-Z]\s*[,，与]\s*[a-zA-Z]/, t => /(?:常数|参数)\s*[a-zA-Z（(]|确定.{0,6}(?:值|常数|参数)|求常数|求参数/.test(t) && (/\\lim|无穷小/.test(t))],
-  ['taylor_coeff', '泰勒待定系数', /待定系数|泰勒|麦克劳林/, t => (/泰勒|麦克劳林/.test(t) && /系数|常数|参数|展开式/.test(t)) || (/o\s*\(\s*x\s*\^?\s*\{?3/.test(t) && /[=＝].*A|B/.test(t))],
-  ['lhopital', '洛必达法则', /洛[必比]达|罗[必比]达/, t => /洛[必比]达|罗[必比]达/.test(t)],
-  ['equiv_inf', '等价无穷小替换', /等价无穷小/, t => /等价无穷小|无穷小替换/.test(t) || (/\\sim/.test(t) && /\\lim/.test(t))],
-  ['taylor_lim', '泰勒求极限', /泰勒|麦克劳林/, t => /泰勒|麦克劳林/.test(t) && (/\\lim/.test(t) || /极限/.test(t))],
-  ['rationalize_lim', '根式有理化极限', /有理化/, t => /有理化/.test(t) || dpHasVarRadicalLim(t)],
-  ['left_right_lim', '左右极限/分段极限', /左右极限|单侧极限|x\\to\s*0\^|x\s*\\to\s*x_?0/, t => /左右极限|单侧极限|左极限|右极限/.test(t) || (/\\lim/.test(t) && /\\to\s*\d?\^?[+-]\b|\\to\s*0\^/.test(t)) || (/\\lim/.test(t) && /cases/.test(t))],
-  ['cont_interm', '连续与间断点', /连续|间断/, t => /连续|间断点/.test(t) && !/积分中值/.test(t)],
-  ['der_def_lim', '导数定义求极限', /导数定义/, t => /导数定义|可导/.test(t) && /\\lim/.test(t) || (/\\lim/.test(t) && /f\s*'\s*\(|f'\s*\(/.test(t))],
-  ['inv_deriv', '反函数求导', /反函数/, t => /反函数|\\frac\s*\{\s*d\s*x\s*\}\s*\{\s*d\s*y\s*\}|\\frac\s*\{\s*d\^\d\s*x/.test(t)],
-  ['comp_param_deriv', '复合与参数求导', /复合函数求导|参数方程求导|隐函数求导|链式法则/, t => (/\\frac\s*\{\s*d[²2]?\s*y/.test(t) && /\\frac\s*\{\s*d[²2]?\s*x/.test(t)) || /\\frac\s*\{\s*d\\theta|参数方程/.test(t) || (/隐函数/.test(t) && /导数|求导/.test(t))],
-  ['high_deriv', '高阶导数计算', /高阶导数|n\s*阶导数/, t => /高阶导数|n\s*阶导数|\\frac\s*\{\s*d\s*\^\s*\{?\s*n|\[f\^\{?\(n\)\}\]|f\^\{\(\d\)\}/.test(t) && !/泰勒/.test(t)],
-  ['tangent_normal', '切线与法线', /切线|法线/, t => /切线|法线/.test(t)],
-  ['asymptote', '渐近线', /渐近线/, t => /渐近线/.test(t)],
-  ['mean_value_thm', '微分中值定理证明', /罗尔定理|拉格朗日|柯西中值|中值定理/, t => /罗尔|拉格朗日中值|柯西中值|中值定理|ξ|xi\s*\)/.test(t) && /可导|连续|证明|存在/.test(t)],
-  ['extreme_concave', '极值与凹凸拐点', /极值|拐点|凹凸/, t => /极值|极大值|极小值|拐点|凹凸/.test(t) || /单调递增|单调递减|单调增加|单调减少/.test(t)],
-  ['def_int_eval', '定积分与不定积分计算', /不定积分|定积分计算|换元积分|分部积分/, t => /\\int(?!\s*_\s*\{?\s*0\s*\}\s*\^\s*\{?x)/.test(t) && /求|计算|\\\\int/.test(t) && !/级数/.test(t)],
-  ['var_limit_int', '变限积分函数', /变限积分|积分上限|变上限/, t => /\\int\s*_\s*\{?\s*[0-9a-z]\s*\}?\s*\^\s*\{?\s*[0-9a-z\\].*?\}/.test(t) && (/求导|导数|极限|\\lim|f'\s*\(/.test(t))],
-  ['improper_int', '反常积分敛散与计算', /反常积分|广义积分/, t => /反常积分|广义积分/.test(t) || (/\\int\s*_\s*\{?0\s*\}?\s*\^\s*\{?\+?\\?infty/.test(t) && /收敛|发散/.test(t))],
-  ['partial_deriv', '偏导数与全微分', /偏导|全微分/, t => /偏导|全微分|\\frac\s*\{\s*\\partial/.test(t)],
-  ['multi_extreme', '多元函数极值', /条件极值|多元.*极值|拉格朗日乘数/, t => (/极值|最大值|最小值/.test(t) && /二元|多元|\\partial/.test(t)) || /拉格朗日乘数/.test(t)],
-  ['double_integral', '二重积分计算', /二重积分|交换积分次序|极坐标/, t => /二重积分|重积分|交换.*积分.*次序/.test(t) || /\\iint|\\int.*\\int/.test(t)],
-  ['series_conv', '级数敛散性判别', /数项级数|正项级数|级数敛散|收敛判别/, t => (/级数/.test(t) && /收敛|发散|敛散/.test(t) && !/收敛半径|收敛域/.test(t))],
-  ['power_series', '幂级数收敛域与和函数', /幂级数|收敛半径/, t => /幂级数|收敛半径|收敛区间|收敛域|和函数/.test(t) || /\\sum.*\^\s*\{?\s*n/.test(t)],
-  ['ode_solve', '微分方程求解', /微分方程/, t => /微分方程/.test(t) || /y'\s*\*|\\frac\{dy\}\{dx\}/.test(t) && /通解|特解|求解/.test(t)],
-  ['det_calc', '行列式计算', /行列式/, t => /行列式/.test(t)],
-  ['matrix_rank', '矩阵的秩', /矩阵.{0,3}秩|秩/, t => /秩\s*(?:为|是|等于|=)|\\mathrm\s*\{\s*r\s*\}|r\s*\(\s*A\s*\)|矩阵.{0,3}秩/.test(t)],
-  ['lin_depend', '线性相关性判定', /线性相关|线性无关/, t => /线性相关|线性无关|线性表出/.test(t)],
-  ['lin_sys', '线性方程组求解', /线性方程组|基础解系/, t => /线性方程组|基础解系|齐次方程组|非齐次方程组/.test(t)],
-  ['eigen', '特征值与特征向量', /特征值|特征向量/, t => /特征值|特征向量/.test(t)],
-  ['similar_diag', '相似对角化', /相似对角化|相似矩阵/, t => /相似对角化|可相似|相似矩阵|相似于/.test(t)],
-  ['quad_form', '二次型与正定', /二次型|正定/, t => /二次型|正定/.test(t)],
-  ['cond_bayes', '条件概率与全概率贝叶斯', /条件概率|全概率|贝叶斯/, t => /条件概率|全概率|贝叶斯|P\s*\(\s*[A-Z]\s*\||P\s*\(\s*A\s*\|/.test(t)],
-  ['rv_dist', '随机变量分布', /随机变量|分布函数|概率密度|正态分布|二项分布|泊松分布/, t => /分布函数|概率密度|分布律|正态分布|泊松分布|二项分布/.test(t)],
-  ['expect_var', '期望方差与协方差', /数学期望|方差|协方差|相关系数/, t => /数学期望|期望|方差|协方差|相关系数|E\s*\(\s*X\s*\)|D\s*\(\s*X\s*\)/.test(t)],
-  ['mle_moment', '矩估计与最大似然估计', /矩估计|最大似然|极大似然/, t => /矩估计|最大似然|极大似然|似然函数/.test(t)],
-  ['linked_list', '链表算法', /链表/, t => /单链表|双链表|链表/.test(t) && /结点|指针|删除|插入|逆置/.test(t)],
-  ['stack_queue', '栈与队列', /栈|队列/, t => /栈|队列/.test(t) && /入栈|出栈|入队|出队|容量|元素/.test(t)],
-  ['tree_traverse', '树与二叉树遍历', /二叉树|遍历/, t => /二叉树/.test(t) && /遍历|先序|中序|后序|高度|结点/.test(t)],
-  ['graph_path', '图与最短路径拓扑', /图|最短路径|拓扑/, t => /有向图|无向图|最短路径|拓扑排序|关键路径|生成树/.test(t)],
-  ['hash_sort', '查找与排序', /查找|排序/, t => /散列表|哈希表|折半查找|二分查找/.test(t) || /排序/.test(t) && /趟|比较次数|稳定性/.test(t)],
-  ['float_ieee', '浮点数与补码运算', /补码|浮点|IEEE/, t => /补码|原码|IEEE\s*754|浮点数/.test(t)],
-  ['cache_map', 'Cache映射与主存', /Cache|cache|高速缓存|组相联/, t => /Cache|高速缓存|组相联|直接映射|全相联|TLB|快表/.test(t)],
-  ['cpu_pipe', 'CPU流水线与数据通路', /流水线|数据通路|微指令/, t => /流水线|指令周期|微程序|数据通路|吞吐率/.test(t)],
-  ['pv_deadlock', '进程同步与死锁', /信号量|PV|死锁|同步/, t => /信号量|PV操作|死锁|互斥|银行家算法|临界区/.test(t)],
-  ['page_replace', '页面置换与虚拟内存', /页面置换|缺页|分页/, t => /页面置换|缺页率|缺页次数|页表|LRU|FIFO.*缺页/.test(t)],
-  ['subnet_cidr', '子网划分与路由', /子网|CIDR|IP地址/, t => /子网掩码|子网划分|CIDR|划分子网|IP地址/.test(t)],
-  ['tcp_ctrl', 'TCP拥塞与流量控制', /拥塞|TCP/, t => /拥塞窗口|慢开始|拥塞避免|TCP.*窗口|三次握手|四次挥手/.test(t)]
-];
-function dpShapeTags(text) {
-  const t = String(text || '');
-  const out = [];
-  for (const [key, label, re, fn] of DP_SHAPES) {
-    try { if (fn ? fn(t) : re.test(t)) out.push(key); } catch (_) {}
-  }
-  return out;
+/* ---------- 1. 用户原题数学细分考点分类器（参考候选一律查表，不依赖本分类器猜测） ---------- */
+function dpKindForCalc(stem, optsLen, defaultKind) {
+  const hasProve = /证明|试证/.test(stem);
+  if (hasProve) return 'm';
+  const hasConstAsk = /求常数|求参数|确定常数|确定参数|求未知|反求|求常数/.test(stem) || /求.{0,10}常数\s*[A-Za-z]/.test(stem);
+  if (hasConstAsk) return 'r';
+  if (optsLen >= 2 && /哪[个些]|下列.*(?:是|有)|命题.*正确|正确的个数|不正确的是|收敛.*是|敛散/.test(stem) && !/求|计算/.test(stem.replace(/求下列|求解/g, ''))) return 'k';
+  return defaultKind || 's';
 }
-const DP_SHAPE_LABEL = Object.fromEntries(DP_SHAPES.map(([k, l]) => [k, l]));
 
-function dpPrepareRefRow(x) {
+function dpClassifyLa(q, qAll, qCompact, meta, isChoiceQ, optsLen) {
+  const m = meta + ' ' + q;
+  if (/正定|正惯性指数|负惯性指数/.test(m)) return { topic: 'la_posdef', kind: dpKindForCalc(q, optsLen, 'k') };
+  if (/二次型|标准形|规范形|合同/.test(m)) return { topic: 'la_quad', kind: /参数|常数/.test(q) ? 'r' : 's' };
+  if (/实对称/.test(m) || (/正交/.test(m) && /对角化|相似|Q/.test(m))) return { topic: 'la_sym', kind: 's' };
+  if (/相似对角化|相似矩阵|可对角化|相似于/.test(m)) return { topic: 'la_sim', kind: isChoiceQ && !/求/.test(q) ? 'k' : 's' };
+  if (/特征值|特征向量|特征多项式/.test(m)) return { topic: 'la_eig', kind: /求.*参数|参数.*值/.test(q) ? 'r' : dpKindForCalc(q, optsLen, 's') };
+  if (/线性方程组|基础解系|齐次方程|非齐次方程|导出组/.test(m) || (/通解/.test(q) && /矩阵|向量|秩|方程组/.test(m))) {
+    if (isChoiceQ && /有解|无解|唯一解|无穷多解|解的.*判别|同解|公共解|解向量/.test(q) && !/求通解|求基础解系/.test(q)) return { topic: 'la_sys', kind: 'k' };
+    return { topic: 'la_sys', kind: /求常数|求参数|参数.*为何值|参数.*取值/.test(q) ? 'r' : 's' };
+  }
+  if (/向量空间|基变换|过渡矩阵|维数|坐标.*基/.test(m)) return { topic: 'la_vec_basis', kind: 's' };
+  if (/极大无关组|极大线性无关组/.test(m)) return { topic: 'la_vec_basis', kind: 's' };
+  if (/线性相关|线性无关|线性表出|线性表示|线性组合/.test(m) || (/向量组/.test(q) && /相关|无关/.test(q))) {
+    return { topic: 'la_vec_rel', kind: (isChoiceQ && /是否|相关的是|无关的是|相关性/.test(q) && !/参数/.test(q)) ? 'k' : dpKindForCalc(q, optsLen, 's') };
+  }
+  if (/伴随矩阵/.test(m) || qCompact.includes('A*') || /A\s*\^\s*\{\s*\*/.test(qAll)) return { topic: 'la_adj', kind: dpKindForCalc(q, optsLen, 's') };
+  if (/秩/.test(m) && !/矩阵的秩的定义/.test(m)) {
+    return { topic: 'la_rank', kind: isChoiceQ && !/求.*参数|参数.*为何值/.test(q) ? 'k' : dpKindForCalc(q, optsLen, 's') };
+  }
+  if (/初等矩阵|初等变换/.test(m) && (isChoiceQ || /初等矩阵/.test(q))) return { topic: 'la_elem', kind: 's' };
+  if (/行列式/.test(m) || /\\det/.test(qAll) || qCompact.includes('vmatrix')) {
+    if (/vmatrix/.test(qAll) || /计算.*行列式|求行列式|行列式\s*D\s*=|行列式\s*\$?\s*\|/.test(q)) return { topic: 'la_det_num', kind: dpKindForCalc(q, optsLen, 's') };
+    if (/\\begin\{pmatrix\}|\\begin\{bmatrix\}/.test(qAll) && /求.*值/.test(q) && /矩阵/.test(m)) {
+      return { topic: 'la_det_num', kind: 's' };
+    }
+    return { topic: 'la_det_abs', kind: 's' };
+  }
+  if (/\\det\s*\(|\\begin\{bmatrix\}|\\begin\{vmatrix\}/.test(qAll) && !/求逆|逆矩阵/.test(q)) return { topic: 'la_det_num', kind: dpKindForCalc(q, optsLen, 's') };
+  return { topic: 'la_mat_op', kind: dpKindForCalc(q, optsLen, 's') };
+}
+
+function dpClassifyProb(q, qAll, qCompact, meta, isChoiceQ, optsLen) {
+  const m = meta + ' ' + q;
+  if (/矩估计|最大似然估计|极大似然估计/.test(m)) return { topic: 'p_est', kind: 's' };
+  if (/无偏|有效性|一致估计|置信区间|区间估计|假设检验|拒绝域/.test(m)) return { topic: 'p_eval', kind: dpKindForCalc(q, optsLen, 's') };
+  if (/切比雪夫|大数定律|中心极限/.test(m)) return { topic: 'p_lln', kind: dpKindForCalc(q, optsLen, 's') };
+  if (/统计量|样本均值|样本方差|抽样分布|卡方分布|t分布|F分布|chi\^2/.test(m) || /\\chi/.test(qAll)) return { topic: 'p_stat', kind: dpKindForCalc(q, optsLen, 'k') };
+  if (/协方差|相关系数|相关性|不相关/.test(m)) return { topic: 'p_cov', kind: dpKindForCalc(q, optsLen, 's') };
+  if (/二维.*函数.*分布|函数的分布|Z\s*=/.test(q) && /X\s*[+*,]\s*Y|max\s*\(|min\s*\(|X\s*\\cdot\s*Y/.test(qCompact) && !/已知.*\\(X,\s*Y\\)|联合/.test(q)) return { topic: 'p_func2', kind: 's' };
+  if (/联合分布|边缘分布|联合密度|边缘密度|条件密度|联合概率/.test(m) || (qCompact.includes('X,Y') || qCompact.includes('(x,y)')) && /密度/.test(q)) return { topic: 'p_joint', kind: dpKindForCalc(q, optsLen, 's') };
+  if (/数学期望|期望|方差|二阶矩/.test(m) && /求|计算/.test(q)) return { topic: 'p_expvar', kind: 's' };
+  if (/随机变量.*函数.*分布|Y\s*=/.test(qCompact) && /分布|密度/.test(q)) return { topic: 'p_func1', kind: 's' };
+  if (/正态分布|标准正态|二项分布|泊松分布|均匀分布|指数分布|几何分布/.test(m) || /\\sim\s*[NUBEP]\s*\(|N\s*\(\s*0\s*,\s*1\s*\)/.test(qAll.replace(/\s/g,''))) return { topic: 'p_common', kind: dpKindForCalc(q, optsLen, 's') };
+  if (/分布函数|概率密度|分布律|概率分布/.test(m)) return { topic: 'p_dist1', kind: /求常数|确定常数/.test(q) ? 'r' : 's' };
+  if (/相互独立|独立性/.test(m) && /事件/.test(q)) return { topic: 'p_indep', kind: dpKindForCalc(q, optsLen, 's') };
+  if (/古典概型|几何概型|摸球|掷骰子|取球|抽签/.test(m)) return { topic: 'p_classic', kind: 's' };
+  return { topic: 'p_event', kind: dpKindForCalc(q, optsLen, 's') };
+}
+
+function dpClassifyMathTopic(base) {
+  if (!base || !dpIsMathSubject(base)) return null;
+  const ch = String(base.chapter || '');
+  const tags = Array.isArray(base.tags) ? base.tags.join(' ') : String(base.tags || '');
+  const meta = ch + ' ' + tags;
+  const rawQ = String(base.question_md || '');
+  const split = dpSplitChoiceText(rawQ);
+  const pureQ = split.stem || rawQ;
+  const optsArr = Array.isArray(base.options) && base.options.length ? base.options : split.opts;
+  const optsLen = optsArr ? optsArr.length : 0;
+  const q = pureQ;
+  const qAll = rawQ;
+  const qCompact = q.replace(/\\(?:mathrm|mathbf|operatorname|text)\s*\{([^{}]*)\}/g, '$1').replace(/[\s$]/g, '').replace(/\\left|\\right/g, '');
+  const isChoiceQ = optsLen >= 2 || /（\s*）|\(\s*\)/.test(q) || /A[.、．]/.test(qAll);
+  const hasLim = /\\lim|\blim\b/.test(qAll) || (/极限/.test(ch) && /求|求值/.test(q));
+
+  // ---------- 大模块收窄分流：每个分支内只返回该模块 topic，绝不跨模块串 ----------
+  const laSubj = String(base.subject || '').includes('线性代数');
+  const laGate = laSubj || /行列式|矩阵|向量组|特征值|特征向量|二次型|线性方程组|齐次方程组|非齐次方程组|线性代数/.test(meta + q) || (/行列式|矩阵/.test(meta));
+  if (laGate && !/曲线积分|曲面积分|二重积分|幂级数/.test(ch)) return dpClassifyLa(q, qAll, qCompact, meta, isChoiceQ, optsLen);
+
+  const pSubj = /概率|数理统计/.test(String(base.subject || ''));
+  const pGate = pSubj || /随机变量|概率密度|分布律|分布函数|统计量|似然估计|古典概型|几何概型|条件概率|全概率|贝叶斯|协方差|相关系数/.test(meta + q) || (/概率/.test(ch) && /概率/.test(q));
+  if (pGate) return dpClassifyProb(q, qAll, qCompact, meta, isChoiceQ, optsLen);
+
+  // 多元积分（重积分与线面积分）
+  const multiIntGate = /二重积分|三重积分|重积分|曲线积分|曲面积分|线面积分/.test(meta + ch) ||
+    qCompact.includes('iint') || qCompact.includes('iiint') || qCompact.includes('oint') ||
+    (qCompact.includes('\\int_') && (qCompact.includes('Sigma') || qCompact.includes('Gamma') || /\\int_?\{?L\b/.test(qCompact)));
+  if (multiIntGate) {
+    if (/三重积分/.test(meta + q) || qCompact.includes('iiint')) return { topic: 'tint', kind: 's' };
+    if (/交换.*积分.*次序|交换积分次序|改变积分次序/.test(meta + q)) return { topic: 'dint_swap', kind: 's' };
+    // 曲线积分 vs 曲面积分
+    const isSurf = /曲面积分|对面积|对坐标.*曲面|高斯公式|高斯散度|斯托克斯/.test(meta + q) || /Sigma/.test(qAll) && !/曲线/.test(meta + q);
+    const isLine = /曲线积分|对弧长|格林公式|格林定理/.test(meta + q) || /\\int_?\{?\\?Gamma|\\oint|\\int_L/.test(qAll) || (/Gamma|曲线/.test(q) && !isSurf);
+    if (isLine && !isSurf) {
+      const second = /第二类|对坐标|格林/.test(meta + q) || (qCompact.includes('dx') && qCompact.includes('dy')) || (!qCompact.includes('ds') && qCompact.includes('dx'));
+      return { topic: second ? 'line2' : 'line1', kind: 's' };
+    }
+    if (isSurf) {
+      const second = /第二类|对坐标|高斯|斯托克斯|通量/.test(meta + q) || /dydz|dxdy|dzdx/.test(qCompact) || (!qCompact.includes('dS') && /Sigma/.test(qAll) && !/对面积/.test(meta));
+      return { topic: second ? 'surf2' : 'surf1', kind: 's' };
+    }
+    return { topic: 'dint_calc', kind: dpKindForCalc(q, optsLen, 's') };
+  }
+
+  // 多元微分
+  const multiDiffGate = /多元函数|多元微分|偏导|全微分|方向导数|梯度|二元函数|多元复合|条件极值|多元极值/.test(meta + ch) || qCompact.includes('\\partial');
+  if (multiDiffGate) {
+    if (/切平面|法线.*曲面|曲面.*法线/.test(meta + q)) return { topic: 'm_tplane', kind: 's' };
+    if (/方向导数|梯度/.test(meta + q)) return { topic: 'm_grad', kind: 's' };
+    if (/重极限|二重极限|二元函数.*极限|极限.*(x,y)/.test(meta + q)) return { topic: 'm_lim', kind: dpKindForCalc(q, optsLen, 's') };
+    if (/拉格朗日乘数|(?<!无)条件极值|约束条件下的极值|条件约束.*最值/.test(meta + q)) return { topic: 'm_cond_ext', kind: 's' };
+    if (/多元.*极值|多元.*最值|二元函数.*极值|二元函数.*最值|无条件极值|闭区域.*最值|极值/.test(meta + q) && !/一阶导|单调/.test(meta)) return { topic: 'm_extreme', kind: dpKindForCalc(q, optsLen, 's') };
+    if (/可微|偏导.*连续|连续.*偏导/.test(meta + q) && (isChoiceQ || /关系|可微性|是否存在/.test(q))) return { topic: 'm_diff_concept', kind: 'k' };
+    if (/隐函数/.test(meta + q) || (/方程/.test(q) && /确定/.test(q) && /偏导|\\partial/.test(q))) return { topic: 'm_implicit', kind: 's' };
+    if (/高阶偏导|二阶偏导|混合偏导/.test(meta + q) || /\\partial\s*\^\s*\{?\s*2/.test(q) || /\\frac\s*\{\s*\\partial\s*\^\s*2/.test(q)) return { topic: 'm_high_partial', kind: 's' };
+    return { topic: 'm_partial', kind: dpKindForCalc(q, optsLen, 's') };
+  }
+
+  // 无穷级数
+  if (/级数/.test(meta + ch) && !/积分/.test(ch)) {
+    if (/傅里叶|傅立叶/.test(meta + q)) return { topic: 'ser_fourier', kind: 's' };
+    if (/展开成|展开为|幂级数展开|麦克劳林级数|泰勒级数/.test(meta + q)) return { topic: 'ser_expand', kind: 's' };
+    if (/收敛半径|收敛域|收敛区间/.test(meta + q) && !/和函数/.test(q)) return { topic: 'ser_ps_dom', kind: 's' };
+    if (/和函数|求.*级数.*和|幂级数求和|数项级数求和/.test(meta + q)) return { topic: 'ser_ps_sum', kind: 's' };
+    if (/收敛半径|收敛域|收敛区间/.test(meta + q)) return { topic: 'ser_ps_dom', kind: 's' };
+    return { topic: 'ser_conv', kind: isChoiceQ || /判别|判断/.test(q) ? 'k' : 's' };
+  }
+
+  // 空间解析几何
+  if (/向量代数|空间解析/.test(ch) || (/平面方程|直线方程/.test(q) && !/切线|法线/.test(q))) {
+    if (/旋转曲面|旋转面|柱面|投影曲面|投影/.test(meta + q)) return { topic: 'sp_surf', kind: 's' };
+    if (/平面方程|直线方程/.test(q)) return { topic: 'sp_plane', kind: 's' };
+    return { topic: 'sp_vec', kind: 's' };
+  }
+
+  // 常微分方程
+  const odeGate = /微分方程|常微分方程/.test(meta + ch) ||
+    ((/y''|y\^\{?\\?prime|y\s*''|y'|\\frac\{dy\}\{dx\}|\\frac\{d^2y\}\{dx^2\}/.test(q)) && /通解|特解|微分方程|求解/.test(q));
+  if (odeGate && !/线性方程组|矩阵/.test(ch)) {
+    if (/特解.*形式|特解.*为\(|特解形式|通解.*结构|解的结构|叠加原理|特解应设为|通解形式/.test(q)) return { topic: 'ode_struct', kind: 'k' };
+    if (/可降阶/.test(meta + q)) return { topic: 'ode_reduc', kind: 's' };
+    const y2 = /y\s*''|y\^\{?\s*\\?prime\s*\\?prime|\\frac\{d\^?2y\}\{dx\^?2\}/.test(qCompact) || qCompact.includes('primeprime');
+    const hasConstCoe = /常系数|特征方程/.test(meta + q) || (y2 && /y''\s*[+-][^=]{0,20}y'|y''\s*[+-].*y\s*[=+\-]|\\frac\{d\^\{?2\}?y\}\{dx/.test(qCompact));
+    if (/二阶常系数|常系数线性/.test(meta) || (/常系数/.test(q) && y2) || (y2 && /y''/.test(qCompact))) return { topic: 'ode_lin2', kind: 's' };
+    if (/应用|几何应用|变化率|冷却|增长|衰变/.test(meta)) return { topic: 'ode_app', kind: 's' };
+    return { topic: 'ode_1st', kind: 's' };
+  }
+
+  // 一元积分（严格无下限定积分与不定积分分开，变限积分与反常积分优先）
+  const singleIntGate = /一元函数积分|一元积分|定积分|不定积分|变限积分|反常积分|广义积分/.test(meta) ||
+    (/积分/.test(ch) && !/线|面|重/.test(ch)) ||
+    (qCompact.includes('\\int') && !/极限|级数/.test(ch));
+  if (singleIntGate && !/变限积分/.test(meta) || (/积分/.test(meta) && !/多元|二重|曲线|曲面|三重/.test(meta))) {
+    if (!/极限/.test(ch) || qCompact.includes('\\int')) {
+      const hasBoundInt = /\\int_/.test(qCompact) || /\\int_/.test(qCompact.replace(/\\limits/g, '')) || /\\int\s*_\s*\{/.test(q);
+      const isVarUpper = /\\int_\{?[^}]{1,5}\}?\^\{?x\}?/.test(qCompact) || /\\int_0\^x/.test(qCompact);
+      if (/变限积分|积分上限|变上限|变限/.test(meta) || (isVarUpper && /求导|导数|极限|极值|最值|单调|奇偶|拐点/.test(q))) {
+        return { topic: 'var_int', kind: dpKindForCalc(q, optsLen, 's') };
+      }
+      if (/反常积分|广义积分|无穷积分|瑕积分/.test(meta + q) || (hasBoundInt && /\\infty/.test(q) && !/\\lim/.test(q))) {
+        const isConvAsk = (/敛散|收敛还是发散|判别.*敛散|是否收敛|收敛的是|发散的是|收敛的有/.test(q) || (isChoiceQ && optsArr.join(' ').includes('\\int') && /收敛|发散/.test(q))) && !/收敛.*的值|计算/.test(q);
+        return { topic: isConvAsk ? 'imp_int_conv' : 'imp_int_calc', kind: isConvAsk ? 'k' : 's' };
+      }
+      if (/物理应用|做功|变力|水压力|引力|质心|形心|抽水/.test(meta + q)) return { topic: 'int_phys', kind: 's' };
+      if (/面积|体积|弧长|旋转体|侧面积|绕.*轴旋转|所围.*图形|围成.*面积/.test(q) && !/切线方程|法线方程/.test(q)) {
+        return { topic: 'int_app', kind: 's' };
+      }
+      if (/证明/.test(q) && hasBoundInt) return { topic: 'int_proof', kind: 'm' };
+      if (/比较.*大小|大小关系|积分的性质/.test(q) && isChoiceQ) return { topic: 'int_concept', kind: 'k' };
+      if (!hasBoundInt && (qCompact.includes('\\int') || /不定积分/.test(meta + q))) return { topic: 'indef_int', kind: 's' };
+      if (hasBoundInt || /定积分/.test(meta + q)) return { topic: 'def_int', kind: dpKindForCalc(q, optsLen, 's') };
+      if (/积分/.test(meta)) return { topic: 'def_int', kind: dpKindForCalc(q, optsLen, 's') };
+    }
+  }
+
+  // ===== 一元微分特殊细分（顺序严格：反函数 > 泰勒待定系数 > 高阶导/隐/参/复合） =====
+  const isInvDeriv = (/反函数/.test(meta) && !/反三角/.test(meta) && /导数|求导/.test(meta + q)) ||
+    (/反函数/.test(q) && /导数|求导|g\s*'\s*\(|f\s*'\s*\(/.test(q)) ||
+    /\\frac\s*\{\s*d\s*x\s*\}\s*\{\s*d\s*y\s*\}|\\frac\s*\{\s*d\s*\^\s*\{?\s*\d\s*\}?\s*x\s*\}\s*\{\s*d\s*y\s*\^\s*\{?\s*\d/.test(qAll);
+  if (isInvDeriv) return { topic: 'inv_deriv', kind: 's' };
+
+  if (/待定系数/.test(meta) || (/o\s*\(/.test(q) && /求常数|求常数项|求\s*[A-Za-z]\s*[,，、]|求参数/.test(q)) || (/泰勒/.test(meta) && /求常数/.test(q) && !/\\lim/.test(q))) {
+    return { topic: 'tay_coeff', kind: 'r' };
+  }
+
+  // 渐近线（即使题干涉及极限/等价无穷小/泰勒，只要考求渐近线即归渐近线考点）
+  if (/积分应用/.test(ch)) {
+    return { topic: /物理/.test(meta + q) ? 'int_phys' : 'int_app', kind: 's' };
+  }
+  if (/渐近线/.test(meta + q) && !/面积|体积|围成/.test(q)) {
+    return { topic: 'asymp', kind: /条数|几条/.test(q) ? 'k' : 's' };
+  }
+
+  // ===== 极限与无穷小体系（幂指优先于根式，泰勒极限优先于根式，概念辨析独立于计算） =====
+  if (hasLim || /\\lim/.test(qAll)) {
+    // 幂指函数极限：底和指数同时含变量（排除底为纯 e 的自然指数），优先于根式
+    const chPower = /幂指/.test(meta) && /\\lim|极限/.test(qAll);
+    if (dpHasPowerExpLim(qAll) || chPower) return { topic: 'lim_pow', kind: 's' };
+
+    // 泰勒/等价展开型复杂分式极限（如 arcsin-sin、ln(1+x) 分式差、含泰勒章节标签的含根式极限）
+    const chTayLim = /泰勒展开求极限|泰勒求极限|等价无穷小与泰勒/.test(ch) || (/泰勒展开|泰勒公式/.test(meta) && !/待定系数/.test(meta) && !/证明/.test(q));
+    const arcsinDiff = /\\arcsin/.test(q) && /\\sin|\\tan/.test(q);
+    const lnDiffPow = /\\ln\s*\(\s*1\s*[+-]/.test(q) && /\\frac|\/|x\s*\^\s*\{?\s*[23]/.test(q) && !/x\s*-\\frac/.test('');
+    if (chTayLim || arcsinDiff || (lnDiffPow && /泰勒|洛必达/.test(meta) && /\\sin|\\tan/.test(q))) {
+      return { topic: 'lim_tay', kind: 's' };
+    }
+  }
+
+  // 无穷小参数反求（等价/同阶/高阶无穷小反求常数）优先于无穷小比较
+  const optEqParam = isChoiceQ && /[a-zA-Z]\s*=\s*-?\d/.test(optsArr.join(' ')) && /[a-zA-Z]/.test(q);
+  if (/无穷小/.test(meta + q) && /等价|同阶|高阶/.test(meta + q) && (/求常数|求参数|求正数|确定常数|常数\s*\$?[A-Za-z]|参数\s*\$?[A-Za-z]/.test(q) || (isChoiceQ && (/使.*等价|满足.*同阶/.test(q) || optEqParam) && !/阶数最高|阶数最低|阶数.*排序/.test(q)))) {
+    if (/求常数|求参数|常数\s*\$?[A-Za-z]\s*[的值]|确定/.test(q) || optEqParam || isChoiceQ) return { topic: 'inf_param', kind: 'r' };
+  }
+
+  // 无穷小阶数比较 / 几阶无穷小
+  const isInfOrder = /无穷小.{0,8}阶|阶数比较|无穷小阶数/.test(meta) ||
+    /阶数最高|阶数最低|阶数由低|阶数由高|按阶数|高阶无穷小|低阶无穷小|同阶无穷小|等价无穷小的是|是\s*\$?x.*几阶|几阶无穷小/.test(q);
+  if (isInfOrder) {
+    if (/几阶无穷小|是多少阶|几阶\?|几阶（/.test(q) && !/最高|最低|排序|排列/.test(q)) {
+      return { topic: 'inf_comp', kind: 's' };
+    }
+    return { topic: 'inf_comp', kind: 'k' };
+  }
+
+  // 无穷小等价参数（其余带常数 a,b 使等价的场景）
+  if (/无穷小/.test(meta + q) && /等价|同阶/.test(meta + q) && /参数|常数/.test(meta + q) && /求|确定/.test(q)) {
+    return { topic: 'inf_param', kind: 'r' };
+  }
+
+  // 已知函数极限值反求常数
+  if (/\\lim/.test(qAll) && /求常数|求参数|确定常数|确定参数|常数\s*\$?[A-Za-z]\s*的值|实数\s*\$?[A-Za-z]\s*的值/.test(q)) {
+    return { topic: 'lim_param', kind: 'r' };
+  }
+
+  // 递推数列极限（含单调有界证明）
+  const isRecur = /递推数列|单调有界/.test(meta) ||
+    /[xabyu]\s*_\s*\{?\s*n\s*\+\s*1\s*\}?/.test(qAll) ||
+    (/[xabyu]\s*_\s*\{?\s*n\s*-\s*1/.test(qAll) && /\\lim/.test(qAll));
+  if (isRecur) {
+    return { topic: 'seq_rec', kind: /证明/.test(q) ? 'm' : 's' };
+  }
+
+  if (hasLim || /\\lim/.test(qAll)) {
+    // 根式有理化极限：纯根式共轭/根式分式结构（前面已拦截幂指和泰勒）
+    const hasVarRad = dpHasVarRadicalLim(qAll) || /\\sqrt\s*\{/.test(q);
+    const conjRad = /\\sqrt[\s\S]{0,60}[-+]\s*x|x\s*[-+]\s*\\sqrt|\\sqrt[\s\S]{0,50}-\s*\\sqrt|\\sqrt\{\s*1\s*\+/.test(q);
+    if (hasVarRad && (/根式|有理化/.test(meta) || conjRad || (hasVarRad && !/arcsin|arctan|\\ln\s*\(/.test(q) && /求.*极限|\\lim/.test(q)))) {
+      // 排除以 n 为变量的数列根式（如 sqrt(n^2+...) / n）
+      if (!/\\lim\s*_\s*\{?\s*n/.test(qAll)) return { topic: 'lim_root', kind: 's' };
+    }
+
+    // 等价无穷小求极限
+    if (/等价无穷小/.test(meta) || /等价无穷小求极限/.test(ch) || (/\\sim/.test(q) && /\\lim/.test(qAll))) {
+      return { topic: 'lim_eqiv', kind: 's' };
+    }
+    // 泰勒求极限（泛兜底：题干 tags/ch 带泰勒求极限）
+    if (/泰勒/.test(meta) && /极限/.test(meta)) {
+      return { topic: 'lim_tay', kind: 's' };
+    }
+    // 洛必达法则概念辨析（仅当题干本身问洛必达适用条件/方法选择）
+    if (/洛[必比]达/.test(q) && /适用|条件|能用|可以用|使用.*法则.*极限/.test(q)) {
+      return { topic: 'lop_concept', kind: 'k' };
+    }
+    // 左右极限 / 分段函数极限
+    if (/左右极限|单侧极限|左极限|右极限/.test(meta + q)) {
+      return { topic: 'lim_side', kind: dpKindForCalc(q, optsLen, 's') };
+    }
+    // 数列和式/乘积/夹逼极限
+    if (/\\lim\s*_\s*\{?\s*n/.test(qAll)) {
+      if (/\\sum|数列.*和|前\s*n\s*项和/.test(q)) return { topic: 'seq_sum', kind: 's' };
+      return { topic: 'seq_misc', kind: 's' };
+    }
+    // 无穷大比阶 / 有理分式极限
+    if (/\\lim\s*_\s*\{?\s*x\s*(?:\\to|→)\s*(?:\\infty|\+\\infty)/.test(qAll) && /\\frac/.test(q) && !/\\sqrt|\\ln|\\mathrm\{e\}|e\s*\^/.test(q)) {
+      return { topic: 'lim_inf', kind: 's' };
+    }
+    // 极限概念与性质辨析（不直接求具体极限值的命题辨析）
+    if (isChoiceQ && (/概念|性质|存在.*充要|保号性|有界性.*是|收敛.*必有/.test(q) || /极限概念|极限性质|极限存在/.test(meta))) {
+      return { topic: 'lim_concept', kind: 'k' };
+    }
+  }
+
+  // 连续性与间断点（严格限定考点本身是连续性/间断点，不因「在区间上连续可导」前提误判）
+  const cpMeta = /连续与间断|连续性与间断|间断点|函数的连续性/.test(meta);
+  const cpStem = /间断点|可去间断|跳跃间断|无穷间断|振荡间断|间断点的个数/.test(q) ||
+    (/连续/.test(q) && /(函数|设.*为|f\s*\(|g\s*\()[\s\S]{0,40}(?:在\s*x\s*=|在.*处).*连续/.test(q) && !/证明|围成|面积|体积|曲线积分|曲面|偏导/.test(q) && (/间断|可去|跳跃|连续点|在.*点.*连续.*求/.test(q) || /f\s*\(x\)\s*=.*\begin\{cases\}/.test(qAll)));
+  if (cpMeta || cpStem) {
+    if (/可导性|导数定义/.test(meta) && /可导/.test(q) && !cpMeta) return { topic: 'der_def', kind: 'k' };
+    const k = /求常数|求参数|常数.*值/.test(q) ? 'r' : (isChoiceQ && /间断|类型|可去|跳跃|无穷|振荡/.test(qAll) ? 'k' : (isChoiceQ && /连续|可导/.test(q) && !/求/.test(q) ? 'k' : 's'));
+    return { topic: 'cont_point', kind: k };
+  }
+
+
+  // 导数与高阶导数计算（在反函数、隐函数、参数方程之后再判高阶导的泛匹配）
+  if (/高阶导数|莱布尼茨/.test(meta) || /[yf]\s*\^\s*\{\s*\(\s*(?:\d+|n)\s*\)\s*\}/.test(q) || /\\frac\s*\{\s*d\s*\^\s*\{?\s*\d+\s*\}?\s*y/.test(q)) {
+    return { topic: 'hd_calc', kind: /证明/.test(q) ? 'm' : 's' };
+  }
+
+  // 参数方程求导
+  if (/参数方程/.test(meta + q) || (/\{\s*\\begin\{cases\}[\s\S]*x\s*=/.test(q) && /求导|\\frac\{d/.test(q))) {
+    return { topic: 'par_deriv', kind: /二阶|d\^2/.test(q) ? 's' : 's' };
+  }
+  // 隐函数求导
+  if (/隐函数/.test(meta) || (/由方程/.test(q) && /确定/.test(q) && /导数|求导|切线|\\frac\{dy\}/.test(q))) {
+    return { topic: 'imp_deriv', kind: 's' };
+  }
+
+  // 导数定义与可导性求值
+  if (/导数定义/.test(meta) || (/可导/.test(q) && /\\lim|极限/.test(q) && !/可微/.test(q)) || (/分段函数/.test(q) && /可导/.test(q) && /导数/.test(q)) || (isChoiceQ && /可导|不可导/.test(optsArr.join(' ')) && /连续/.test(q))) {
+    return { topic: 'der_def', kind: /求常数|常数.*值/.test(q) ? 'r' : 's' };
+  }
+  // 微分概念辨析
+  if (/微分概念|可微与可导|微分的几何意义/.test(meta) || (isChoiceQ && /可微.*可导|微分.*增量/.test(q))) {
+    return { topic: 'diff_concept', kind: 'k' };
+  }
+
+  // 切线与法线方程（平面曲线；曲面切平面在后面 m_tplane）
+  if (/切线|法线/.test(meta + q) && !/切平面/.test(meta)) {
+    return { topic: 'tangent', kind: 's' };
+  }
+  // 曲率
+  if (/曲率/.test(meta + q)) return { topic: 'curv', kind: 's' };
+
+  // 泰勒中值定理与余项应用（证明类）
+  if (/泰勒中值|泰勒余项|麦克劳林余项/.test(meta) || (/泰勒/.test(meta + q) && /证明/.test(q) && !/\\lim/.test(q))) {
+    return { topic: 'tay_app', kind: 'm' };
+  }
+  // 微分中值定理等式证明
+  if (/罗尔|拉格朗日中值|柯西中值|微分中值定理|中值定理/.test(meta + q) && /证明|存在.*使/.test(q)) {
+    return { topic: 'mvt_eq', kind: 'm' };
+  }
+  // 函数不等式证明
+  if (/不等式/.test(q) && /证明|求证/.test(q)) return { topic: 'ineq_proof', kind: 'm' };
+  // 方程根与零点个数
+  if (/零点个数|实根个数|方程.*根的个数|根的个数|零点个数|零点.*个数|实根.*个数/.test(meta + q) || (isChoiceQ && /零点.*个|实根.*个/.test(optsArr.join(' ')))) {
+    return { topic: 'roots', kind: isChoiceQ ? 'k' : 's' };
+  }
+  // 凹凸性与拐点
+  if (/凹凸|拐点/.test(meta + q)) return { topic: 'concav_infl', kind: dpKindForCalc(q, optsLen, 's') };
+  // 单调性与极值最值
+  if ((/极值|最值|单调性|单调递增|单调递减/.test(meta + q) || (isChoiceQ && /极值|极大值|极小值|单调/.test(optsArr.join(' ')))) && !/多元|偏导|二元/.test(meta)) {
+    return { topic: 'mon_extr', kind: dpKindForCalc(q, optsLen, 's') };
+  }
+
+  // 复合函数求导 / 对数求导 / 微分计算（兜底到求导类）
+  if (/复合函数求导|对数求导|链式法则/.test(meta) || /复合函数.*求导/.test(q)) {
+    return { topic: 'comp_deriv', kind: 's' };
+  }
+
+
+  return null;
+}
+
+/* ---------- 2. 候选池构造（参考题走人工标签表，精编题自带精确标签） ----------
+ ---------- */
+function dpPrepareRefTopicRow(x, tagStr) {
   const q = typeof x.question === 'string' ? x.question : '';
   const sol = typeof x.solution === 'string' ? x.solution : '';
   const parts = dpSplitChoiceText(q);
   const group = dpSubjectGroup(x.subject, x.chapter_hint);
-  const fine = group === '数学' ? dpFineMathFrom(x.subject) : group;
-  const mod = group === '数学' ? dpChapterModule(x.chapter_hint || '', x.subject || '') : '';
-  const doc = String(x.chapter_hint || '') + ' ' + parts.stem;
-  const terms = dpExtractTerms(doc);
-  const fams = familyNames(doc);
+  const tagParts = String(tagStr || '').split('.');
+  const topic = tagParts[0] || '';
+  const kind = tagParts[1] || 's';
   const answerInfo = parts.opts.length ? dpExtractRefAnswer(parts.stem, sol, parts.opts) : null;
-  const isChoiceMeta = /choice|选择/i.test(String(x.qtype || ''));
-  // 选择题如果没能从题干拆出完整选项且元数据标明是选择题，则不能当独立练习（缺选项）
-  const badChoice = isChoiceMeta && parts.opts.length < 2 && /（\s*）|\(\s*\)|选择/.test(parts.stem);
   const bad = !parts.stem || parts.stem.trim().length < 6 || !sol || sol.trim().length < 8 ||
-    badChoice || missingMedia(parts.stem) || showsAnswer(parts.stem) ||
-    missingMedia(sol) || /略解|解答略|答案不详|暂无解析|见原题|待补充|过程略|解析略/.test(sol) ||
-    parts.opts.some(o => showsAnswer(o) || missingMedia(o) || o.trim().length === 0) ||
-    /\$\s*[B-H]\s*[.、．]\s*\$|\n\s*[A-H][.、．]/.test(parts.stem) || parts.opts.some(o => /\n\s*[A-H][.、．]/.test(o));
+    missingMedia(parts.stem) || showsAnswer(parts.stem) || missingMedia(sol) ||
+    /略解|解答略|答案不详|暂无解析|见原题|待补充|过程略|解析略/.test(sol);
   return {
-    isRef: true, raw: x, id: x.id, group, fine, mod, stem: parts.stem, opts: parts.opts,
-    solution: sol, answerText: answerInfo ? answerInfo.text : '', fams, terms, shapes: dpShapeTags(doc), solFams: familyNames(sol).filter(f => ['泰勒展开','洛必达法则','等价无穷小','单调有界','换元积分','分部积分'].includes(f)), bad,
-    fp: dpStemFinger(parts.stem), hint: String(x.chapter_hint || ''), difficulty: x.difficulty || ''
+    isRef: true, isExtra: false, id: String(x.id || ''), group, topic, kind,
+    stem: parts.stem.trim(), opts: parts.opts.map(o => o.trim()), solution: sol.trim(),
+    answerText: answerInfo ? answerInfo.text : '', difficulty: x.difficulty || '中等',
+    fp: dpStemFinger(parts.stem), bad
   };
 }
+
+function dpPrepareExtraRow(x) {
+  const qmd = String(x.question_md || '').trim();
+  const opts = Array.isArray(x.options) ? x.options.map(o => String(o).replace(/^\s*[A-H][.、．]\s*/i, '').trim()) : [];
+  return {
+    isRef: true, isExtra: true, id: String(x.id || ''), group: '数学',
+    topic: String(x.topic || ''), kind: String(x.kind || 's'),
+    stem: qmd, opts, solution: String(x.solution_md || '').trim(),
+    answerText: String(x.answer_md || '').trim(), difficulty: x.difficulty || '中等',
+    fp: dpStemFinger(qmd), bad: !qmd || !x.solution_md || !DP_TOPIC_CODES.has(String(x.topic || ''))
+  };
+}
+
 function dpPrepareOwnRow(it) {
-  const g = catSubjectOf(it), fine = g === '数学' ? dpBaseGroupFine(it).fine : g;
+  const g = catSubjectOf(it);
+  const mt = g === '数学' ? dpClassifyMathTopic(it) : null;
   const stem = displayStem(it) || String(it.question_md || '');
-  const sol = String(it.solution_md || it.answer_md || '');
-  const doc = String(it.chapter || '') + ' ' + (it.tags || []).join(' ') + ' ' + stem;
-  const c = concepts(it);
-  const mod = g === '数学' ? dpChapterModule(String(it.chapter || '') + ' ' + (it.tags || []).join(' '), it.subject || '') : '';
   return {
-    isRef: false, raw: it, id: it.id, group: g, fine, mod, stem, opts: Array.isArray(it.options) ? it.options.slice() : [],
-    solution: sol, answerText: it.answer_md || '', fams: [...new Set(familyNames(doc))],
-    tags: c.tags, typ: c.typ, sec: c.sec, terms: dpExtractTerms(String(it.chapter || '') + ' ' + stem + ' ' + (it.tags || []).join(' ')), shapes: dpShapeTags(String(it.chapter || '') + ' ' + (it.tags || []).join(' ') + ' ' + stem),
-    typeKey: typeOfQuestion(it), difficulty: it.difficulty || '', itObj: it
+    isRef: false, isExtra: false, raw: it, id: it.id, group: g,
+    topic: mt ? mt.topic : '', kind: mt ? mt.kind : 's',
+    stem, opts: Array.isArray(it.options) ? it.options : [],
+    solution: String(it.solution_md || it.answer_md || ''), answerText: String(it.answer_md || ''),
+    difficulty: it.difficulty || '中等', fp: dpStemFinger(it.question_md || stem),
+    bad: !verified(it) || !readyToPractice(it)
   };
 }
-function dpQualityOwn(p) {
-  if (!p.raw || !verified(p.raw)) return false;
-  if (!readyToPractice(p.raw)) return false;
-  return !/略解|解答略|答案不详|暂无解析|见原题|待补充|过程略/.test(p.solution);
-}
-function dpCompatibleFine(a, b, sharedKw, famHit) {
-  if (!a || !b || a === b) return true;
-  // 数学内跨细科目：必须至少有强方法或 >=2 个硬核术语重合，且不是纯章节凑数
-  return famHit >= 1 || sharedKw >= 2;
-}
 
-function dpTagRoot(t) {
-  let r = String(t || '').trim();
-  r = r.replace(/(?:法则|准则|定理|公式)$/u, '');
-  return r.length >= 2 ? r : String(t || '').trim();
-}
-function dpTagMatchesIn(t, text) {
-  const raw = String(t || '').trim();
-  if (!raw || !text) return false;
-  if (text.includes(raw)) return true;
-  if (/高阶导数/.test(raw)) return /高阶导数|[二三四五六七八九十n]\s*阶导数/.test(text);
-  if (/链式/.test(raw)) return /链式|复合函数求导/.test(text);
-  const root = dpTagRoot(raw);
-  return root.length >= 2 && text.includes(root);
-}
-
-function dpScoreCandidate(baseFeat, cand, isOwn) {
-  if (!cand || cand.group !== baseFeat.group || cand.group === '') return null;
-  if (!cand.fp || !baseFeat.fp) return null;
-  if (cand.fp === baseFeat.fp) return null;
-  if (cand.fp.length >= 10 && baseFeat.fp.length >= 10 && (cand.fp.includes(baseFeat.fp) || baseFeat.fp.includes(cand.fp))) return null;
-
-  const famSet = new Set((baseFeat.fams || []).filter(f => !DP_WEAK_FAMS.has(f)));
-  const candFamSet = new Set((cand.fams || []).filter(f => !DP_WEAK_FAMS.has(f)));
-  const famHits = [...candFamSet].filter(f => famSet.has(f));
-  const crossAllowedFams = new Set(['洛必达法则', '泰勒展开', '等价无穷小']);
-  const crossFamHits = famHits.filter(f => crossAllowedFams.has(f));
-
-  const bTerms = new Set(baseFeat.terms || []);
-  const sharedTerms = (cand.terms || []).filter(t => bTerms.has(t));
-  const realSharedTerms = sharedTerms.filter(t => t.length >= 2 && !DP_GENERIC_TERMS.has(t));
-
-  const secHit = baseFeat.sec ? (dpSecHitHints(baseFeat.sec, cand.hint || '') || (cand.sec && dpNormChapter(cand.sec) === dpNormChapter(baseFeat.sec))) : false;
-  const typCore = topicKey(baseFeat.typ || '');
-  const candTypNorm = topicKey(cand.typ || '');
-  const candHintNorm = topicKey(cand.hint || '');
-  const typHit = typCore.length >= 2 && !broad.test(baseFeat.typ) && !DP_STOP_TAGS.has(baseFeat.typ) &&
-    (candTypNorm === typCore || candHintNorm.includes(typCore) || (candTypNorm && candTypNorm.includes(typCore)));
-
-  const specificTags = (baseFeat.tags || []).filter(t => t && t.length >= 2 && t.length <= 24 && !broad.test(t) && !DP_STOP_TAGS.has(t) && !DP_WEAK_FAMS.has(t) && !(baseFeat.fams || []).includes(t));
-  const candDocNorm = cand.hint + ' ' + cand.stem + ' ' + (cand.tags || []).join(' ') + ' ' + (cand.sec || '') + ' ' + (cand.typ || '');
-  const tagHits = specificTags.filter(t => dpTagMatchesIn(t, candDocNorm));
-  const shapeSet = new Set(baseFeat.shapes || []);
-  const shapeHits = (cand.shapes || []).filter(k => shapeSet.has(k));
-  const stemTagHits = specificTags.filter(t => dpTagMatchesIn(t, cand.stem));
-
-  const exactType = isOwn && baseFeat.typeKey && baseFeat.typeKey === cand.typeKey;
-
-  if (!dpCompatibleFine(baseFeat.fine, cand.fine, realSharedTerms.length, famHits.length)) return null;
-
-  // 章节大模块一致性：高数内不同模块（如极限 vs 一元积分/级数/多元微分）绝不互串，仅明确通用方法可跨
-  if (baseFeat.group === '数学' && baseFeat.mod && cand.mod && baseFeat.mod !== cand.mod) {
-    const bothAsymp = baseFeat.mod === '渐近线' && ((cand.hint || '') + (cand.stem || '')).includes('渐近线');
-    if (!bothAsymp && !(crossFamHits.length >= 1 && Math.abs(realSharedTerms.length) >= 1) && !exactType) return null;
+function dpBuildRefIndex(kbRows, topicMap, extraRows) {
+  const tMap = topicMap || {};
+  const byTopic = new Map();
+  const nonMathRef = [];
+  const addToTopic = (cand) => {
+    if (!cand || cand.bad || !cand.topic || !DP_TOPIC_CODES.has(cand.topic)) return;
+    if (!cand.fp) return;
+    if (!byTopic.has(cand.topic)) byTopic.set(cand.topic, []);
+    byTopic.get(cand.topic).push(cand);
+  };
+  // 1) 先放精编题（同 kind 与难度相同时适当优先），再逐题放入 1,210 道人工标签参考题
+  for (const x of extraRows || []) {
+    try { addToTopic(dpPrepareExtraRow(x)); } catch (_) {}
   }
-  // 数学对象硬规则（吸收并保留原网页验证过的防串题规则）
-  if (!exactType && baseFeat.group === '数学') {
-    const bText = (baseFeat.sec || '') + ' ' + (baseFeat.typ || '');
-    const cQ = cand.stem, cH = cand.hint || '';
-    if (/极限/.test(bText) && !/极限|\\lim|lim[\s{]|趋于|\\to|x\\to|n\\to/.test(cQ)) return null;
-    if (/渐近线/.test(bText) && !cQ.includes('渐近线') && !cH.includes('渐近线')) return null;
-    if (/待定系数/.test(bText + (baseFeat.tags || []).join(' ')) && !/系数|常数|参数|求.{0,8}[A-Za-z]/.test(cQ)) return null;
-  }
-
-  const secOrModMatch = secHit || (baseFeat.mod && cand.mod && baseFeat.mod === cand.mod);
-  const strongEvidence = exactType || shapeHits.length >= 1 || famHits.length >= 1 || typHit || realSharedTerms.length >= 2 || tagHits.length >= 1 || (secOrModMatch && (realSharedTerms.length >= 1 || tagHits.length >= 1 || (baseFeat.group === '数学' && secOrModMatch)));
-  if (!strongEvidence) return null;
-
-  const levels = ['基础', '中等', '较难'];
-  const aD = levels.indexOf(baseFeat.difficulty), bD = levels.indexOf(cand.difficulty);
-  if (aD >= 0 && bD >= 0 && Math.abs(aD - bD) > 1) return null;
-
-  let score = 0;
-  score += Math.min(shapeHits.length, 3) * 65;
-  if ((baseFeat.shapes || []).includes('recur_seq') && !(cand.shapes || []).includes('recur_seq')) score -= 45;
-  if ((baseFeat.shapes || []).includes('inv_deriv') && !(cand.shapes || []).includes('inv_deriv')) score -= 20;
-  if (exactType) score += 160;
-  if (cand.fine && baseFeat.fine && cand.fine === baseFeat.fine) score += 20;
-  if (baseFeat.mod && cand.mod && baseFeat.mod === cand.mod) score += 24;
-  score += Math.min(famHits.length, 4) * 34;
-  const solFHits = (cand.solFams || []).filter(f => (baseFeat.fams || []).includes(f) && !(cand.fams || []).includes(f));
-  score += Math.min(solFHits.length, 2) * 20;
-  score += Math.min(realSharedTerms.length, 6) * 11;
-  if (typHit) score += 44;
-  if (secHit) score += 10;
-  score += Math.min(stemTagHits.length, 4) * 22 + Math.min(tagHits.length - stemTagHits.length, 3) * 12;
-  if (aD >= 0 && bD >= 0 && aD === bD) score += 10; else if (aD >= 0 && bD >= 0) score += 4;
-  const bChoice = Array.isArray(baseFeat.opts) && baseFeat.opts.length >= 2;
-  const cChoice = Array.isArray(cand.opts) && cand.opts.length >= 2;
-  if (bChoice && cChoice) score += 10; else if (!bChoice && !cChoice) score += 6;
-  if (isOwn) score += 32;
-
-  const hintShort = String(cand.hint || '').split('/').map(x => x.trim()).filter(Boolean).pop() || '';
-  const secFallback = (baseFeat.mod === '函数极限' ? '极限计算' : (baseFeat.mod || hintShort || baseFeat.sec || '同类考点'));
-  const rawWhy = shapeHits.length ? DP_SHAPE_LABEL[shapeHits[0]] : (famHits[0] || (tagHits.length ? tagHits[0] : (typHit ? baseFeat.typ : (realSharedTerms[0] || hintShort || secFallback))));
-  const why = (DP_STOP_TAGS.has(rawWhy) || DP_GENERIC_TERMS.has(rawWhy) || !rawWhy)
-    ? ((baseFeat.typ && baseFeat.typ !== '极限' && !DP_STOP_TAGS.has(baseFeat.typ) ? baseFeat.typ : '') || (baseFeat.mod === '函数极限' ? '极限计算' : (baseFeat.mod || '同章考点'))) : rawWhy;
-  return { score, why: String(why || '同类考点').slice(0, 40), levelTag: bD < 0 ? '难度适中' : (cand.difficulty || '难度适中') };
-}
-
-function dpBuildRefIndex(kbRows) {
-  const refPrepared = [], refByGroup = new Map(), termIndex = new Map();
   for (const x of kbRows || []) {
-    const p = dpPrepareRefRow(x);
-    if (p.bad) continue;
-    const idx = refPrepared.length;
-    refPrepared.push(p);
-    if (!refByGroup.has(p.group)) refByGroup.set(p.group, []);
-    refByGroup.get(p.group).push(p);
-    for (const f of p.fams) { const k = 'f:' + f; if (!termIndex.has(k)) termIndex.set(k, new Set()); termIndex.get(k).add(idx); }
-    for (const t of p.terms) { if (!termIndex.has(t)) termIndex.set(t, new Set()); termIndex.get(t).add(idx); }
-    for (const shKey of p.shapes || []) { const fk = 'sh:' + shKey; if (!termIndex.has(fk)) termIndex.set(fk, new Set()); termIndex.get(fk).add(idx); }
-  }
-  const refByGroupIdx = new Map(); refPrepared.forEach((p, i) => refByGroupIdx.set(p, i));
-  return { refPrepared, refByGroup, refByGroupIdx, termIndex };
-}
-function dpBuildOwnPool(solvedItems) {
-  return (solvedItems || []).map(dpPrepareOwnRow).filter(dpQualityOwn);
-}
-
-function dpComputePackItems(base, refIdx, ownPool, targetCount) {
-  const c = concepts(base);
-  const bf = {
-    id: base.id, group: catSubjectOf(base), fine: dpBaseGroupFine(base).fine,
-    stem: displayStem(base) || String(base.question_md || ''), opts: Array.isArray(base.options) ? base.options : [],
-    fams: [...new Set([...c.named, ...c.fromError])].filter(f => !DP_WEAK_FAMS.has(f)),
-    tags: c.tags, typ: c.typ, sec: c.sec,
-    mod: dpBfModOf(base),
-    terms: dpExtractTerms(String(base.chapter || '') + ' ' + (base.tags || []).join(' ') + ' ' + (displayStem(base) || base.question_md || '')),
-    fp: dpStemFinger(base.question_md), difficulty: base.difficulty || '', typeKey: typeOfQuestion(base),
-    shapes: dpShapeTags(String(base.chapter || '') + ' ' + (Array.isArray(base.tags) ? base.tags.join(' ') : '') + ' ' + String(displayStem(base) || base.question_md || ''))
-  };
-  const scored = [], usedFp = new Set([bf.fp]);
-  const pushCand = (cand, item, why, levelText, srcScore, isRef, refQid) => {
-    const fp = dpStemFinger(item.question_md);
-    if (!fp) return;
-    if (usedFp.has(fp)) return;
-    for (const seen of usedFp) {
-      if (fp.length >= 12 && seen.length >= 12 && (fp.includes(seen) || seen.includes(fp))) return;
-    }
-    usedFp.add(fp);
-    scored.push({ item, why, score: srcScore, levelText, isRef: !!isRef, refQid: refQid || '' });
-  };
-
-  // 1. 我的错题库：同科目可练错题（数量不多，全量打分）
-  for (const oc of ownPool) {
-    if (oc.id === base.id) continue;
-    const r = dpScoreCandidate(bf, oc, true);
-    if (!r) continue;
-    const it = oc.raw;
-    const levelText = oc.difficulty ? (oc.difficulty + (oc.difficulty === bf.difficulty ? ' · 同难度' : '')) : '错题库精选';
-    pushCand(oc, {
-      question_md: displayStem(it), options: Array.isArray(it.options) ? it.options : [],
-      answer_md: it.answer_md || '', solution_md: it.solution_md || '',
-      difficulty: it.difficulty || ''
-    }, r.why, levelText, r.score, false);
-  }
-  const ownScoredCount = scored.length;
-
-  // 2. 参考题库：倒排索引召回 + 同细科目章节补充候选
-  const candIdx = new Set();
-  for (const f of bf.fams) { const s = refIdx.termIndex.get('f:' + f); if (s) s.forEach(i => candIdx.add(i)); }
-  for (const t of bf.terms) { const s = refIdx.termIndex.get(t); if (s) s.forEach(i => candIdx.add(i)); }
-  for (const shKey of bf.shapes || []) { const s = refIdx.termIndex.get('sh:' + shKey); if (s) s.forEach(i => candIdx.add(i)); }
-  // 补充同细科目中章节 hint 匹配的候选（保证章节内相关题也能捞到，不因术语表没收录而漏）
-  const groupArr = refIdx.refByGroup.get(bf.group) || [];
-  const wantTypKey = topicKey(bf.typ || '');
-  for (let gi = 0; gi < groupArr.length; gi++) {
-    const rc = groupArr[gi];
-    const idxGlobal = refIdx.refByGroupIdx.get(rc);
-    if (idxGlobal < 0 || candIdx.has(idxGlobal)) continue;
-    if (bf.mod && rc.mod && bf.mod === rc.mod) { candIdx.add(idxGlobal); continue; }
-    if (bf.fine && rc.fine && rc.fine !== bf.fine) continue;
-    if (bf.sec && dpSecHitHints(bf.sec, rc.hint)) { candIdx.add(idxGlobal); continue; }
-    if (wantTypKey.length >= 3 && topicKey(rc.hint || '').includes(wantTypKey)) candIdx.add(idxGlobal);
-  }
-
-  const refScored = [];
-  for (const idx of candIdx) {
-    const rc = refIdx.refPrepared[idx];
-    if (!rc) continue;
-    const r = dpScoreCandidate(bf, rc, false);
-    if (!r) continue;
-    const opts = rc.opts.map(s => s.trim());
-    const qmd = opts.length ? rc.stem : rc.stem;
-    refScored.push({
-      item: {
-        question_md: qmd, options: opts,
-        answer_md: rc.answerText || (rc.solution ? '答案与推导见下方解析' : ''),
-        solution_md: rc.solution.length > 9000 ? rc.solution.slice(0, 9000) + '\n（解析过长，已保留前段要点）' : rc.solution, difficulty: rc.difficulty || '中等'
-      },
-      why: r.why, score: r.score, levelText: rc.difficulty ? rc.difficulty : '参考精选', isRef: true, refQid: rc.id
-    });
-  }
-  refScored.sort((a, b) => b.score - a.score);
-
-  // 我的错题库已按 score 压入 scored，先把它们排出来
-  const ownScored = scored.slice(0, ownScoredCount).sort((a, b) => b.score - a.score);
-  const refTop = refScored.slice(0, Math.max((targetCount || DP_TARGET_COUNT) * 2, 40));
-  const merged = [...ownScored, ...refTop];
-  merged.sort((a, b) => b.score - a.score);
-
-  // 交错融合：前部保证同类高分题优先，同时穿插我的错题与参考题库，避免单一来源刷屏
-  const out = [], outFps = new Set();
-  const tryPush = entry => {
-    if (out.length >= (targetCount || DP_TARGET_COUNT)) return;
-    const fp = dpStemFinger(entry.item.question_md);
-    if (!fp || outFps.has(fp)) return;
-    for (const s of outFps) if (fp.length >= 12 && (fp.includes(s) || s.includes(fp))) return;
-    outFps.add(fp);
-    out.push({
-      question_md: entry.item.question_md,
-      options: entry.item.options || [],
-      answer_md: entry.item.answer_md || '',
-      solution_md: entry.item.solution_md || '',
-      sourceName: entry.sourceName,
-      level: entry.levelText,
-      why: entry.why
-    });
-  };
-
-  // 精选我的题库与参考库按名次交错（同分高的优先在前）
-  let io = 0, ir = 0, turn = 0;
-  while (out.length < (targetCount || DP_TARGET_COUNT) && (io < ownScored.length || ir < refTop.length)) {
-    const pickOwnNext = (io < ownScored.length && (ir >= refTop.length || (turn % 3 === 0 && ownScored[io].score >= refTop[ir].score - 25) || ownScored[io].score >= refTop[ir].score + 30));
-    if (pickOwnNext) {
-      const e = ownScored[io++];
-      tryPush({ ...e, sourceName: '我的错题' });
+    const tag = tMap[x && x.id];
+    if (tag) {
+      try { addToTopic(dpPrepareRefTopicRow(x, tag)); } catch (_) {}
     } else {
-      const e = refTop[ir++];
-      tryPush({ ...e, sourceName: '同类题库' });
+      // 非数学题参考行仅供非数学保守同 chapter 匹配
+      try {
+        const q = String(x.question || ''), sol = String(x.solution || '');
+        const parts = dpSplitChoiceText(q);
+        nonMathRef.push({
+          isRef: true, id: String(x.id || ''), group: dpSubjectGroup(x.subject, x.chapter_hint),
+          chNorm: dpNormChapter(String(x.chapter_hint || '').split('/').pop()),
+          stem: parts.stem, opts: parts.opts, solution: sol, answerText: '', difficulty: x.difficulty || '中等',
+          fp: dpStemFinger(parts.stem), bad: parts.stem.length < 6 || sol.length < 8
+        });
+      } catch (_) {}
     }
-    turn++;
-    if (turn > 300) break;
+  }
+  return { byTopic, nonMathRef, topicSize: byTopic.size };
+}
+
+function dpBuildOwnPool(solvedItems) {
+  return (solvedItems || []).map(dpPrepareOwnRow).filter(p => !p.bad);
+}
+
+/* ---------- 3. 严格同考点配对器：topic 严格相等为硬门槛，绝不跨考点凑数、不用参数变式 ---------- */
+function dpComputePackItems(base, refIdx, ownPool, targetCount) {
+  if (!base || !refIdx) return [];
+  const limit = Math.max(1, Math.min(Number(targetCount) || DP_TARGET_COUNT, 20));
+  const bfFp = dpStemFinger(base.question_md || '');
+  const bGroup = catSubjectOf(base);
+
+  const dedupPush = (out, usedFps, entry) => {
+    const fp = dpStemFinger(entry.question_md);
+    if (!fp) return false;
+    if (usedFps.has(fp)) return false;
+    for (const seen of usedFps) {
+      if (fp.length >= 12 && seen.length >= 12 && (fp.includes(seen) || seen.includes(fp))) return false;
+    }
+    if (bfFp && bfFp.length >= 12) {
+      if (fp === bfFp || (fp.length >= 12 && (fp.includes(bfFp) || bfFp.includes(fp)))) return false;
+    }
+    usedFps.add(fp);
+    out.push(entry);
+    return true;
+  };
+
+  // 非数学科目：保守同精确 chapter 内少量匹配，不专门扩展（用户明确先不搞 408）
+  if (bGroup !== '数学') {
+    const bCh = dpNormChapter(String(base.chapter || '').split('·').pop());
+    if (!bCh || bCh.length < 2) return [];
+    const out = [], used = new Set();
+    for (const oc of ownPool || []) {
+      if (out.length >= 6) break;
+      if (!oc || oc.group !== bGroup || oc.id === base.id) continue;
+      const chN = dpNormChapter(String(oc.raw.chapter || '').split('·').pop());
+      if (!chN || chN !== bCh) continue;
+      dedupPush(out, used, {
+        question_md: oc.stem, options: (oc.opts || []).slice(), answer_md: oc.answerText,
+        solution_md: oc.solution.slice(0, 12000), sourceName: '我的错题', level: oc.difficulty || '难度适中',
+        why: String(base.chapter || '同章节考点').slice(0, 30)
+      });
+    }
+    return out;
   }
 
-  // 若真实题不够补足且属于数学指定专题，补充少量参数变式（标明来源，排在后部）
-  const target = targetCount || DP_TARGET_COUNT;
-  if (out.length < target) {
-    try {
-      const vars = variantExamples(base).slice(0, DP_MAX_VARIANTS);
-      for (const v of vars) {
-        tryPush({
-          item: { question_md: v.question_md, options: [], answer_md: v.answer_md, solution_md: v.solution_md },
-          why: v.why, levelText: '参数变式', sourceName: '参数变式'
-        });
+  const bt = dpClassifyMathTopic(base);
+  if (!bt || !bt.topic || !DP_TOPIC_CODES.has(bt.topic)) return [];
+  const label = dpTopicLabel(bt.topic);
+  const levels = ['基础', '中等', '较难'];
+  const bD = levels.indexOf(base.difficulty);
+  const bChoice = (Array.isArray(base.options) && base.options.length >= 2) || /A[.、．]/.test(String(base.question_md || '')) && /（\s*）|\(\s*\)/.test(String(base.question_md || ''));
+
+  const candidates = [];
+  const pushCand = (cand, srcScore, srcLabel, isOwn, isExtra, isRef) => {
+    if (!cand || cand.topic !== bt.topic || cand.bad || !cand.stem) return;
+    if (!isOwn && cand.id && cand.id === base.id) return;
+    const cD = levels.indexOf(cand.difficulty);
+    let score = srcScore;
+    if (cand.kind === bt.kind) score += 60;
+    if (bD >= 0 && cD >= 0) score += (bD === cD ? 18 : (Math.abs(bD - cD) === 1 ? 8 : 0));
+    const cChoice = (cand.opts && cand.opts.length >= 2);
+    if (bChoice && cChoice) score += 12;
+    else if (!bChoice && !cChoice) score += 6;
+    if (isExtra) score += 10;
+    const ans = String(cand.answerText || '').trim();
+    const sol = String(cand.solution || '').trim();
+    candidates.push({
+      sortKey: score, tie: String(cand.id || ''),
+      item: {
+        question_md: cand.stem,
+        options: (cand.opts || []).slice(),
+        answer_md: ans,
+        solution_md: sol.length > 12000 ? sol.slice(0, 12000) : sol,
+        sourceName: isOwn ? '我的错题' : (isExtra ? '考点精编题' : '同类题库'),
+        level: cand.difficulty ? String(cand.difficulty) + '难度' : '难度适中',
+        why: label
       }
-    } catch (_) {}
+    });
+  };
+
+  // 参考人工标签候选 + 精编候选（全部 topic 严格等于 bt.topic）
+  const pool = refIdx.byTopic.get(bt.topic) || [];
+  for (const c of pool) pushCand(c, 100, c.isExtra ? '考点精编题' : '同类题库', false, c.isExtra, true);
+
+  // 同 topic 的本库错题少量补充（仅作候选，不会抢占参考题前部）
+  for (const oc of ownPool || []) {
+    if (oc.id === base.id || oc.group !== '数学' || oc.topic !== bt.topic) continue;
+    pushCand(oc, 70, '我的错题', true, false, false);
+  }
+
+  candidates.sort((a, b) => (b.sortKey - a.sortKey) || a.tie.localeCompare(b.tie));
+
+  const out = [], usedFps = new Set();
+  for (const entry of candidates) {
+    if (out.length >= limit) break;
+    dedupPush(out, usedFps, entry.item);
   }
   return out;
 }
@@ -5977,7 +6149,7 @@ function dpComputePackItems(base, refIdx, ownPool, targetCount) {
  * 用户点击「同类再练」时直接读取已备好的题包，绝不现场去题库翻找匹配。
  */
 const DP_PACK_DIR = 'notes_study/drill_packs';
-const DP_ALGO_VER = '1';
+const DP_ALGO_VER = '2';
 const DP_BUCKET_COUNT = 32;
 const DP_LOCAL_CACHE_KEY = 'drillPacksLocal';
 let dpPackMem = new Map();          // questionId -> pack { updated_at, sig, items }
@@ -6110,6 +6282,7 @@ function dpLoadBucket(b, force){
     if (ep !== dpEpoch || cl !== state.client) return {};
     let data = null;
     if (r && r.status === 200 && r.text) { try { data = JSON.parse(r.text); } catch (_) {} }
+    if (!data || data.algo !== DP_ALGO_VER) data = null;
     const cloudPacks = (data && typeof data.packs === 'object' && data.packs) ? data.packs : {};
     const mergedForBucket = {};
     for (const [id, p] of Object.entries(cloudPacks)) {
@@ -6260,10 +6433,26 @@ async function dpEnsureRefIndex(){
   if (dpRefIndex && dpSessionClient === cl) return dpRefIndex;
   if (dpRefIndexPromise) return dpRefIndexPromise;
   dpRefIndexPromise = (async () => {
-    const rows = await refSource();
+    const branch = cl.branch || 'main';
+    const parseRaw = (r) => {
+      if (!r || r.status !== 200 || !r.text) return null;
+      try { return JSON.parse(r.text); } catch (_) { return null; }
+    };
+    const [rows, tRes, eRes] = await Promise.all([
+      refSource(),
+      cl.getRawText('kb/math_topics.json', branch).catch(() => null),
+      cl.getRawText('kb/math_extra.json', branch).catch(() => null)
+    ]);
     await dpSleep(20);
     if (cl !== state.client || state.mode !== 'unlocked') throw new Error('会话已变化');
-    const idx = dpBuildRefIndex(rows);
+    const tObj = parseRaw(tRes);
+    const topicMap = (tObj && tObj.m && typeof tObj.m === 'object') ? tObj.m : {};
+    const extraRows = parseRaw(eRes);
+    const extraArr = Array.isArray(extraRows) ? extraRows : (extraRows && Array.isArray(extraRows.items) ? extraRows.items : []);
+    if (!Array.isArray(rows) || !rows.length || Object.keys(topicMap).length < 100) {
+      throw new Error('同考点标签数据暂未就绪');
+    }
+    const idx = dpBuildRefIndex(rows, topicMap, extraArr);
     dpRefIndex = idx;
     dpSessionClient = cl;
     return idx;
@@ -6476,8 +6665,8 @@ function dpStopSession(){
 
 /* ---------- 调试与验证接口 ---------- */
 window.WQDrillPrep = {
-  version: 'v11.13.0-study',
-  status(){ return { queue: dpQueue.length, queuedIds: [...dpQueuedSet], running: dpRunning, cachedPacks: dpPackMem.size, loadedBuckets: dpBucketMeta.size, refIndexed: !!dpRefIndex, watching: dpWatchingIds.size, stagedWrites: dpStageWrites.size }; },
+  version: 'v11.14.0-study',
+  status(){ return { algo: DP_ALGO_VER, queue: dpQueue.length, queuedIds: [...dpQueuedSet], running: dpRunning, cachedPacks: dpPackMem.size, loadedBuckets: dpBucketMeta.size, refIndexed: !!dpRefIndex, watching: dpWatchingIds.size, stagedWrites: dpStageWrites.size }; },
   packItems(id){ const p = dpGetPackRecord(id); return p ? JSON.parse(JSON.stringify(p.items)) : null; },
   packMeta(id){ const p = dpPackMem.get(id); return p ? { sig: p.sig, updated_at: p.updated_at, count: (p.items || []).length } : null; },
   async flush(){ await dpFlushPendingWrites(true); if (dpFlushTimer) { clearTimeout(dpFlushTimer); dpFlushTimer = null; } if (dpStageWrites.size) await dpFlushPendingWrites(true); return true; },
@@ -6520,7 +6709,7 @@ window.WQDrillPrep = {
     const step=d.idx+1;
     const last=step>=d.list.length&&d.looked;
     const button=(k,label,fill=false)=>'<button class="btn btn-'+(fill?'primary':'ghost')+'" data-drill="'+k+'">'+label+'</button>';
-    const emptyMsg=d.busy?(d.waitingPackId?'正在为这道题备好同类练习，马上开始…':'正在打开已备好的同类练习…'):(d.failed?'这道题暂未备好可靠的同类练习，请稍后再试。':'这组练习已练完。');
+    const emptyMsg=d.busy?(d.waitingPackId?'正在为这道题备好同类练习，马上开始…':'正在打开已备好的同类练习…'):(d.failed?'暂未找到足够同考点的练习（为保证考点准确，不拿其他考点凑数），请稍后再试。':'这组练习已练完。');
     root.innerHTML='<div class="overlay"><section class="sheet" id="drill-sheet" role="dialog" aria-modal="true" aria-label="同类再练">'+
       '<div class="sheet-head"><h2>同类再练</h2>'+button('end','返回原题')+'</div>'+
       (x?'<div class="drill-sub">第 '+step+' / '+d.list.length+' 题 · '+escHtml(x.sourceName)+' · '+escHtml(x.level)+'</div><div class="rich" id="drill-question"></div>'+
@@ -12486,17 +12675,17 @@ if(state.uploading)return;
 
       '<div class="wqs-card">' +
       '  <div class="wqs-card-title">AI 接口用量与额度</div>' +
-      '  <div class="wqs-hint">上方 4 格统计的是错题库解析历史累计消耗的 Token；下方状态框展示的是实时查询到的账户剩余余额（仅平台开放余额接口时返回具体金额）。</div>' +
+      '  <div class="wqs-hint">四格分别展示账户剩余余额、累计解答题数、每道题平均解题花费与累计解题花费（后三项按 DeepSeek 官方单价估算）。点下方按钮可实时刷新余额。</div>' +
       '  <div class="wqs-current">' +
       '    <span>Base URL：<span class="wqs-mono" id="wqs-cfg-base">—</span></span>' +
       '    <span>模型：<span class="wqs-mono" id="wqs-cfg-model">—</span></span>' +
       '    <span id="wqs-key-badge"></span>' +
       '  </div>' +
       '  <div class="wqs-usage-grid">' +
-      '    <div class="wqs-usage-cell"><div class="wqs-usage-num" id="wqs-u-calls">—</div><div class="wqs-usage-label">累计调用次数</div></div>' +
-      '    <div class="wqs-usage-cell"><div class="wqs-usage-num" id="wqs-u-prompt">—</div><div class="wqs-usage-label">累计输入 Token</div></div>' +
-      '    <div class="wqs-usage-cell"><div class="wqs-usage-num" id="wqs-u-completion">—</div><div class="wqs-usage-label">累计输出 Token</div></div>' +
-      '    <div class="wqs-usage-cell"><div class="wqs-usage-num" id="wqs-u-total">—</div><div class="wqs-usage-label">累计总 Token</div></div>' +
+      '    <div class="wqs-usage-cell"><div class="wqs-usage-num" id="wqs-u-balance">—</div><div class="wqs-usage-label">剩余余额</div></div>' +
+      '    <div class="wqs-usage-cell"><div class="wqs-usage-num" id="wqs-u-solved">—</div><div class="wqs-usage-label">累计解答题数</div></div>' +
+      '    <div class="wqs-usage-cell"><div class="wqs-usage-num" id="wqs-u-avg">—</div><div class="wqs-usage-label">每题平均花费</div></div>' +
+      '    <div class="wqs-usage-cell"><div class="wqs-usage-num" id="wqs-u-cost">—</div><div class="wqs-usage-label">累计解题花费</div></div>' +
       '  </div>' +
       '  <div class="wqs-split" id="wqs-split"></div>' +
       '  <div id="wqs-status-box" class="wqs-status-box wqs-status-neutral"><div>正在读取当前接口配置与额度快照…</div></div>' +
@@ -12672,7 +12861,8 @@ if(state.uploading)return;
       apiGet(p + '/contents/data/usage.json?ref=main'),
       apiGet(p + '/contents/data/ai_status.json?ref=main'),
       apiGet(p + '/actions/variables/ACTIVE_LLM_KEY_SLOT').catch(function () { return null; }),
-      apiGet(p + '/contents/model_profiles.json?ref=main').catch(function () { return null; })
+      apiGet(p + '/contents/model_profiles.json?ref=main').catch(function () { return null; }),
+      apiGet(p + '/contents/data/index.json?ref=main').catch(function () { return null; })
     ];
     return Promise.all(jobs.map(function (r) { return r.catch(function () { return null; }); }))
       .then(function (rs) {
@@ -12705,6 +12895,15 @@ if(state.uploading)return;
               badge.innerHTML = state.hasKey
                 ? '<span class="wqs-badge wqs-badge-ok">● Key 已配置（加密保管）</span>'
                 : '<span class="wqs-badge wqs-badge-warn">● 未配置 Key</span>';
+            });
+          }
+          return null;
+        }).then(function () {
+          var idxRes = rs[7];
+          state.solvedCount = null;
+          if (idxRes && idxRes.ok) {
+            return decodeContents(idxRes).then(function (idxObj) {
+              if (idxObj && Array.isArray(idxObj.items)) state.solvedCount = idxObj.items.length;
             });
           }
           return null;
@@ -12758,22 +12957,86 @@ if(state.uploading)return;
     return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
   }
 
+  function dpWqsIsPeakHour(d) {
+    try {
+      var bj = new Date(d.getTime() + (8 * 60 + d.getTimezoneOffset()) * 60000);
+      var wd = bj.getDay();
+      if (wd === 0 || wd === 6) return false;
+      var hm = bj.getHours() + bj.getMinutes() / 60;
+      return (hm >= 9 && hm < 12) || (hm >= 14 && hm < 18);
+    } catch (e) { return false; }
+  }
+
+  function dpWqsFeeByUsage(p, c, peak) {
+    var pin = peak ? 2 : 1;
+    var pout = peak ? 8 : 4;
+    return (Number(p) || 0) / 1000000 * pin + (Number(c) || 0) / 1000000 * pout;
+  }
+
+  function dpWqsMoney(n, digits) {
+    if (n == null || isNaN(Number(n))) return '—';
+    return '¥' + Number(n).toFixed(digits == null ? 2 : digits);
+  }
+
+  function dpWqsExtractBalance(balanceText) {
+    var m = String(balanceText || '').match(/[¥$]\s*([0-9]+(?:\.[0-9]+)?)/);
+    return m ? ('¥' + m[1]) : '';
+  }
+
+  function dpWqsUpdateCostLedger(auto, grading) {
+    var ledger = null;
+    try {
+      var raw = localStorage.getItem('wq_auto_cost_ledger_v1');
+      if (raw) ledger = JSON.parse(raw);
+    } catch (e) { ledger = null; }
+    var p = Number(auto.prompt_tokens) || 0, c = Number(auto.completion_tokens) || 0;
+    var gp = Number(grading.prompt_tokens) || 0, gc = Number(grading.completion_tokens) || 0;
+    var peakNow = dpWqsIsPeakHour(new Date());
+    if (!ledger || typeof ledger.cost !== 'number' || typeof ledger.p0 !== 'number' || typeof ledger.c0 !== 'number') {
+      ledger = {
+        p0: p, c0: c, gp0: gp, gc0: gc,
+        cost: dpWqsFeeByUsage(p, c, peakNow),
+        gcost: dpWqsFeeByUsage(gp, gc, peakNow)
+      };
+    } else {
+      var dp = Math.max(0, p - ledger.p0), dc = Math.max(0, c - ledger.c0);
+      var gdp = Math.max(0, gp - ledger.gp0), gdc = Math.max(0, gc - ledger.gc0);
+      if (dp > 0 || dc > 0) {
+        ledger.cost += dpWqsFeeByUsage(dp, dc, peakNow);
+        ledger.p0 = p; ledger.c0 = c;
+      }
+      if (gdp > 0 || gdc > 0) {
+        ledger.gcost += dpWqsFeeByUsage(gdp, gdc, peakNow);
+        ledger.gp0 = gp; ledger.gc0 = gc;
+      }
+    }
+    try { localStorage.setItem('wq_auto_cost_ledger_v1', JSON.stringify(ledger)); } catch (e) {}
+    return ledger;
+  }
+
   function renderUsage(u) {
     if (!u) {
-      $('wqs-split').innerHTML = '暂无解题用量记录（首次自动解题或批改后自动累计）';
+      $('wqs-split').innerHTML = '暂无解题用量记录（首次自动解题后自动累计估算花费）';
       return;
     }
-    $('wqs-u-calls').textContent = fmtNum(u.total_calls);
-    $('wqs-u-prompt').textContent = fmtNum(u.prompt_tokens);
-    $('wqs-u-completion').textContent = fmtNum(u.completion_tokens);
-    $('wqs-u-total').textContent = fmtNum(u.total_tokens);
-
     var auto = (u.by_source && u.by_source.auto_solve) || {};
     var grading = (u.by_source && u.by_source.grading) || {};
+    var ledger = dpWqsUpdateCostLedger(auto, grading);
+    var solvedN = (typeof state.solvedCount === 'number' && state.solvedCount > 0) ? state.solvedCount : null;
+    var avgCost = (solvedN && solvedN > 0) ? (ledger.cost / solvedN) : null;
+
+    $('wqs-u-solved').textContent = solvedN ? (solvedN + ' 道') : '—';
+    $('wqs-u-cost').textContent = dpWqsMoney(ledger.cost, 2);
+    $('wqs-u-avg').textContent = avgCost != null ? dpWqsMoney(avgCost, 3) : '—';
+    if (state.oldStatus && state.oldStatus.balance_text) {
+      var bal0 = dpWqsExtractBalance(state.oldStatus.balance_text);
+      if (bal0) $('wqs-u-balance').textContent = bal0;
+    }
+
     $('wqs-split').innerHTML =
-      '<div>自动解题：<b>' + fmtNum(auto.calls) + '</b> 次 / <b>' + fmtNum(auto.total_tokens) + '</b> Token</div>' +
-      '<div>作业批改：<b>' + fmtNum(grading.calls) + '</b> 次 / <b>' + fmtNum(grading.total_tokens) + '</b> Token</div>' +
-      '<div>最近更新：' + esc(fmtTimeLocal(u.updated_at)) + '</div>';
+      '<div>作业批改估算另花 <b>' + esc(dpWqsMoney(ledger.gcost, 2)) + '</b>（未计入上方解题花费与均价）</div>' +
+      '<div>口径：累计解题花费与每题均价仅计自动解题，按 DeepSeek 官方单价与历史用量估算（缓存命中部分实际略低）</div>' +
+      '<div>用量数据更新：' + esc(fmtTimeLocal(u.updated_at)) + '</div>';
   }
 
   function fmtTimeWithSec(iso) {
@@ -12834,19 +13097,8 @@ if(state.uploading)return;
     if (st.latency_ms != null) {
       var _ms = Number(st.latency_ms); lines.push('<div>实测响应延迟：' + (_ms < 1000 ? Math.round(_ms) + ' 毫秒' : (_ms / 1000).toFixed(2) + ' 秒') + '</div>');
     }
-    if (st.probe_tokens && st.probe_tokens.total != null) {
-      var pt = st.probe_tokens;
-      var partIn = pt.prompt != null ? fmtNum(pt.prompt) : '—';
-      var partOut = pt.completion != null ? fmtNum(pt.completion) : '—';
-      lines.push('<div>本次测试探针消耗（非账户余额）：输入 ' + partIn + ' + 输出 ' + partOut + ' = ' + fmtNum(pt.total) + ' Token</div>');
-      var led = ledgerRecord(st);
-      if (led) {
-        lines.push('<div>本机累计实测探针消耗（当前平台）：' + fmtNum(led.tokens) + ' Token / ' + led.calls + ' 次</div>');
-      }
-    }
-    if (st.ratelimit_tokens_text) {
-      lines.push('<div>' + esc(st.ratelimit_tokens_text) + '</div>');
-    }
+    var balNow = dpWqsExtractBalance(st.balance_text);
+    if (balNow && $('wqs-u-balance')) $('wqs-u-balance').textContent = balNow;
     if (st.message) {
       lines.push('<div>' + esc(st.message) + '</div>');
     }

@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="wq-version" content="v11.11.0-study">
+<meta name="wq-version" content="v11.12.0-study">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f6f8f5">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -2461,6 +2461,35 @@ body.wq-selecting-body #cards-wrap{padding-bottom:calc(140px + env(safe-area-ins
 .wqn-root .wqk-md table{max-width:100%}
 @media(max-width:360px){.wqn-root .wqn-topbar{padding-inline:8px;gap:3px}.wqn-root .wqn-top-btn{padding:6px 8px}.wqn-root .wqn-top-title{font-size:15px}.wqn-root .wqk-stat span{font-size:10px}.wqn-root .wqk-qops button{padding:7px;font-size:12px}}
 
+.wqn-root .kp-insights,.wqn-root .kp-book{border:1px solid #d5e6dc;background:#f2f8f4;border-radius:16px;padding:15px 17px;margin:14px 0;line-height:1.65;color:#214b3b;font-size:14px;overflow-wrap:anywhere}
+.wqn-root .kp-line,.wqn-root .kp-picks{display:flex;align-items:center;flex-wrap:wrap;gap:7px;justify-content:space-between}
+.wqn-root .kp-line b,.wqn-root .kp-book h4{font-size:16px;margin:0;color:#174735}
+.wqn-root .kp-picks{justify-content:flex-start;margin:10px 0}
+.wqn-root .kp-picks button,.wqn-root .kp-link{border:1px solid #cbdfd5;border-radius:20px;padding:8px 13px;background:white;font:inherit;color:#116349;font-weight:600;cursor:pointer;min-height:40px;overflow-wrap:anywhere;max-width:100%;text-align:left}
+.wqn-root .kp-picks button[aria-pressed=true]{color:#fff;background:#146149;border-color:#146149}
+.wqn-root .kp-picks button b{padding-left:4px}
+.wqn-root .kp-insights p,.wqn-root .kp-point p{margin:4px 0;white-space:pre-wrap}
+.wqn-root .kp-book{background:#fbfdfb;margin-bottom:20px}
+.wqn-root .kp-book h4{margin-top:20px}
+.wqn-root .kp-point{border-top:1px solid #ddebe2;margin-top:10px;padding:8px 0;display:flow-root}
+.wqn-root .kp-point strong{line-height:40px;color:#154833}
+.wqn-root .kp-point p,.wqn-root .kp-point .wqk-md{clear:both}
+.wqn-root .kp-point .kp-link{float:right;background:none;border:0;padding:4px 2px}
+.wqn-root .kp-related .kp-link{display:block;width:100%;margin:5px 0;border-radius:10px;font-size:14px;white-space:normal}
+.wqn-root .kp-related summary{color:#136449;font-size:14px}
+.wqn-root .kp-book small,.wqn-root .kp-insights small,.wqn-root .kp-tags{color:#52695f;font-size:13px}
+.wqn-root .kp-wait{margin:10px 0;color:#315d49;line-height:1.6;font-size:13px}
+.wqn-root .kp-book .katex-display,.wqn-root .kp-book .wqk-md{max-width:100%;overflow-x:auto}
+.wqn-root .wqk-qcard:focus{outline:2px solid #428163;outline-offset:1px}
+.wqn-root .kp-link:focus-visible{outline:3px solid #388268}
+.wqn-root .wqk-qcard{scroll-margin-top:15px}
+.wqn-root .wqk-qmeta{flex-wrap:wrap;gap:6px}
+.wqn-root .wqk-qmeta span,.wqn-root .kp-move label{min-width:0}
+@media(max-width:520px){.wqn-root .kp-insights,.wqn-root .kp-book{padding:12px}.wqn-root .kp-picks button{font-size:13px;padding:7px 10px;min-height:44px}}
+.wqn-root .kp-suggest,.wqn-root .kp-suggest .wqk-md{font-size:13px;color:#45675a}
+.wqn-root .kp-point .wqk-md p{margin:5px 0}
+
+
 
 </style>
 </head>
@@ -2822,11 +2851,20 @@ validateIndex(data) {
       this.imageUrlCache.clear();
     }
     async createBlobFromBlob(blob) {
+      // Only reuse successful transfers of the same immutable draft in this client.
+      const cache=this.uploadedBlobs||(this.uploadedBlobs=new WeakMap());
+      if(cache.has(blob))return cache.get(blob);
+      const job=this.transferBlob(blob);
+      cache.set(blob,job);
+      try{return await job;}catch(e){cache.delete(blob);throw e;}
+    }
+    async transferBlob(blob) {
       const buf = await blob.arrayBuffer();
       const b64 = bytesToB64(new Uint8Array(buf));
       const r = await this.requestJson('/repos/' + this.owner + '/' + this.repo + '/git/blobs', {
         method: 'POST', json: { content: b64, encoding: 'base64' }, timeoutMs: 120000
       });
+      if(!r.data?.sha)throw Error('未能确认图片上传，请重试。');
       return r.data.sha;
     }
     invalidateIndexes() {
@@ -2834,15 +2872,15 @@ validateIndex(data) {
 
 
     }
-    async commitChanges(buildFn, message, maxRetries) {
+    async commitChanges(buildFn, message, maxRetries, prepare) {
       maxRetries = maxRetries || 5;
       for (let attempt = 1; attempt <= maxRetries; attempt++) {
         const headSha = await this.getBranchHead();
-        const baseTreeSha = await this.getBaseTreeSha(headSha);
+        const treeJob = this.getBaseTreeSha(headSha);
         const client = this;
         const ctx = {
           headSha: headSha,
-          baseTreeSha: baseTreeSha,
+          baseTreeSha: null,
           readJsonAtHead: async function (relPath, fallback) {
             const r = await client.getRawText(relPath, headSha);
             const requiredIndex = relPath === 'data/index.json' || relPath === 'data/pending.json';
@@ -2861,7 +2899,9 @@ validateIndex(data) {
             return set;
           }
         };
-        const built = await buildFn(ctx);
+        const [baseTreeSha, preloaded]=await Promise.all([treeJob,prepare?.(ctx,treeJob)]);
+        ctx.baseTreeSha=baseTreeSha;
+        const built = await buildFn(ctx,preloaded);
         const treeBody = built.entries.map(function (e) {
           if (e.content !== undefined) return { path: e.path, mode: '100644', type: 'blob', content: e.content };
           return { path: e.path, mode: '100644', type: 'blob', sha: e.sha === undefined ? null : e.sha };
@@ -2891,14 +2931,14 @@ validateIndex(data) {
       }
       throw new Error('仓库正在同时被其他设备更新，连续重试仍未成功，请稍后再点一次');
     }
-    async checkPhotoGroups(ctx,oldItems,prepared,shaMap,confirmed) {
+    async checkPhotoGroups(ctx,oldItems,prepared,shaMap,confirmed,index,treeJob) {
       const incoming=prepared.map(({item})=>item.image_paths.map(p=>shaMap.get(p)).sort());
       const sizes=new Set(incoming.map(g=>g.length));
-      const index=await ctx.readJsonAtHead('data/index.json',null);
+      if(!index)index=await ctx.readJsonAtHead('data/index.json',null);
       const candidates=oldItems.concat(index.items).map(it=>questionPhotos(it).originals).filter(g=>sizes.has(g.length));
       const known=new Set();
       if(candidates.length){
-        const r=await this.requestJson('/repos/'+this.owner+'/'+this.repo+'/git/trees/'+ctx.baseTreeSha+'?recursive=1');
+        const r=treeJob?await treeJob:await this.requestJson('/repos/'+this.owner+'/'+this.repo+'/git/trees/'+ctx.baseTreeSha+'?recursive=1');
         if(r.data?.truncated||!Array.isArray(r.data?.tree))throw Error('暂时无法核对已有照片，请同步后重试。');
         const files=new Map(r.data.tree.filter(x=>x.type==='blob').map(x=>[x.path,x.sha]));
         for(const paths of candidates){
@@ -2945,17 +2985,31 @@ validateIndex(data) {
         const shaMap = new Map();
         if (onProgress) onProgress(Math.round((c / groups.length) * 70), '正在上传第 ' + (Math.min(c + chunkSize, groups.length)) + '/' + groups.length + ' 组题的照片…');
         const self = this;
-        await poolMap(flatBlobs, 6, async function (fb) {
+        const transfers=poolMap(flatBlobs, 6, async function (fb) {
           const sha = await self.createBlobFromBlob(fb.blob);
           shaMap.set(fb.path, sha);
           uploadedBlobs++;
           if (onProgress) onProgress(Math.min(68, Math.round(((c + uploadedBlobs / Math.max(1, flatBlobs.length) * chunk.length) / groups.length) * 70)), '已传输 ' + uploadedBlobs + '/' + flatBlobs.length + ' 张压缩图片…');
         });
         const confirmed=new Set();
-        const commitRes = await this.commitChanges(async function (ctx) {
-          const pendObj = await ctx.readJsonAtHead('data/pending.json', { version: 1, items: [] });
+        transfers.catch(()=>{}); // attach immediately while waiting for the branch head
+        // Fetch both indexes from one revision while the photos transfer.
+        const prepare=async(ctx,treeJob)=>{
+          const lookup=Promise.all([ctx.readJsonAtHead('data/pending.json',null),ctx.readJsonAtHead('data/index.json',null),treeJob]).then(async([pend,index,tree])=>{
+            const sizes=new Set(prepared.map(p=>p.item.image_paths.length));
+            const check=pend.items.concat(index.items).some(it=>sizes.has(questionPhotos(it).originals.length));
+            const files=check?await self.requestJson('/repos/'+self.owner+'/'+self.repo+'/git/trees/'+tree+'?recursive=1'):null;
+            return [pend,index,files];
+          });
+          const [meta]=await Promise.all([lookup,transfers]);
+          return meta;
+        };
+        let commitRes;
+        try{
+        commitRes = await this.commitChanges(async function (ctx, [pendObj,index,files]) {
           const oldItems = Array.isArray(pendObj.items) ? pendObj.items : [];
-          await self.checkPhotoGroups(ctx,oldItems,prepared,shaMap,confirmed);
+          await self.checkPhotoGroups(ctx,oldItems,prepared,shaMap,confirmed,index,files);
+          if(onProgress)onProgress(76,'已核对重复照片，正在提交并启动解答…');
           const map = new Map();
           oldItems.forEach(function (x) { if (x && x.id) map.set(x.id, x); });
           const newItems = prepared.map(function (p) { return p.item; });
@@ -2968,7 +3022,8 @@ validateIndex(data) {
           });
           entries.push({ path: 'data/pending.json', content: JSON.stringify(nextPend, null, 2) + '\n' });
           return { entries: entries, result: newItems };
-        }, 'Add ' + newItemsCountLabel(prepared.length) + ' from iPhone/web');
+        }, 'Add ' + newItemsCountLabel(prepared.length) + ' from iPhone/web',5,prepare);
+        }finally{await transfers.catch(()=>{});}
         createdAll.push.apply(createdAll, commitRes.result);
         if (onProgress) onProgress(Math.min(95, Math.round((Math.min(c + chunkSize, groups.length) / groups.length) * 100)), '已提交 ' + Math.min(c + chunkSize, groups.length) + '/' + groups.length + ' 组题目…');
       }
@@ -4198,7 +4253,7 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
       html = html.split(m.key).join(escHtml(m.raw));
     });
     if (window.DOMPurify) {
-      html = window.DOMPurify.sanitize(html, elm.closest('.db-paper,#tutor-card,#drill-sheet,.paper-audit,#ink-space,.ink-viewer') ? {
+      html = window.DOMPurify.sanitize(html, elm.closest('.db-paper,#tutor-card,#drill-sheet,.paper-audit,#ink-space,.ink-viewer,.wqn-root') ? {
         ALLOWED_TAGS: ['p','br','strong','b','em','i','del','pre','code','ul','ol','li','blockquote','h1','h2','h3','h4','h5','h6','hr','table','thead','tbody','tr','td','th','sup','sub'],
         ALLOWED_ATTR: [], ALLOW_DATA_ATTR: false, ALLOW_ARIA_ATTR: false
       } : {
@@ -6252,11 +6307,11 @@ function cacheScope() {
       if (state.mode !== 'unlocked' || document.hidden || state.modalOpen || state.syncing || state.uploading ||
           state.batchDeleting || navigator.onLine === false) return;
       const now = Date.now();
-      const gap = state.syncError ? 60000 : state.pending.length ? (now < state.fastSyncUntil ? 5000 : 12000) : 60000;
+      const gap = state.syncError ? (state.pending.length?15000:60000) : state.pending.length ? (now < state.fastSyncUntil ? 2000 : 6000) : 60000;
       if (now - Math.max(lastRun,state.lastSync || 0) < gap) return;
       lastRun = now;
       refreshData(false,true);
-    }, 2500);
+    }, 1000);
   }
   function stopPolling() { if (pollTimer) { clearInterval(pollTimer); pollTimer = null; } }
   async function refreshData(force, silent) {
@@ -6280,6 +6335,7 @@ function cacheScope() {
         client.revision = data.head;
         state.pending = data.pending;
         state.solved = data.solved;
+        try { window.WQNotes?.onBank?.(client,data); } catch (_) { /* never block bank sync */ }
         changed = true;
         const keep = new Set(state.pending.flatMap(p=>p.image_paths || []));
         Object.keys(state.localImgPreview || {}).forEach(path=>{
@@ -10587,7 +10643,7 @@ if(state.uploading)return;
       const existPending = (state.pending || []).filter(function (x) { return x && !newIdMap[x.id]; });
       state.pending = uploadedItems.concat(existPending);
       renderApp();
-      toast('已存入题库，解答完成后会自动更新。');
+      toast('已收录，解答和复核完成后会自动更新知识点。');
 
       // 后台静默拉取仓库最新状态，不阻塞首屏显示
       refreshData(true, true);
@@ -12607,7 +12663,7 @@ if(state.uploading)return;
   function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
   function pollMs() {
     var b = bridge();
-    return (b && b.testConfig && b.testConfig.gradingPollMs) || 8000;
+    return (b && b.testConfig && b.testConfig.gradingPollMs) || 3000;
   }
   function archivePollMs() {
     var b = bridge();
@@ -13935,55 +13991,22 @@ const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&
     var blobs = [];
     const active=client();
     let done=0;
-    const chain=gradePool(thumbs.slice(),3,async(t,i)=>{
-      const b64=await blobToBase64(t.blob);
+    const tasks=thumbs.slice();
+    if(inkData)tasks.push({blob:new Blob([JSON.stringify(inkData)],{type:'application/json'}),isInk:true});
+    const uploads=gradePool(tasks,3,async(t,i)=>{
       if(active!==client())throw new Error('已锁定，请重新打开');
-      const r=await active.requestJson(p+'/git/blobs',{method:'POST',json:{content:b64,encoding:'base64'},timeoutMs:90000});
-      blobs[i]={path:'grading_images/'+batchId+'/'+String(i+1).padStart(2,'0')+'.jpg',sha:r.data.sha};
-      if(onStep)onStep('已上传 '+(++done)+' / '+thumbs.length+' 张');
+      const sha=await active.createBlobFromBlob(t.blob);
+      const file=t.isInk?'ink.json':String(i+1).padStart(2,'0')+'.jpg';
+      blobs[i]={path:'grading_images/'+batchId+'/'+file,sha};
+      if(!t.isInk&&onStep)onStep('已上传 '+(++done)+' / '+thumbs.length+' 张');
     });
-
-    function buildTreeAndCommit(attempt) {
+    uploads.catch(()=>{});
+    // Use the same non-forced write and fresh-parent retry as question uploads.
+    return active.commitChanges(async()=>{
       if(active!==client())throw new Error('已锁定，请重新打开');
-      if (onStep) onStep('正在提交照片批次（单次提交）…');
-      var baseCommitSha, baseTreeSha, newTreeSha;
-      return client().requestJson(p + '/git/ref/heads/main', { method: 'GET' }).then(function (r) {
-        baseCommitSha = r.data.object.sha;
-        return client().requestJson(p + '/git/commits/' + baseCommitSha, { method: 'GET' });
-      }).then(function (r) {
-        baseTreeSha = r.data.tree.sha;
-        return client().requestJson(p + '/git/trees', {
-          method: 'POST',
-          json: { base_tree: baseTreeSha, tree: blobs.map(function (b) { return { path: b.path, mode: '100644', type: 'blob', sha: b.sha }; }) }
-        });
-      }).then(function (r) {
-        newTreeSha = r.data.sha;
-        return client().requestJson(p + '/git/commits', {
-          method: 'POST',
-          json: { message: 'chore: upload homework batch for grading', tree: newTreeSha, parents: [baseCommitSha] }
-        });
-      }).then(function (r) {
-        var newCommitSha = r.data.sha;
-        return client().requestJson(p + '/git/refs/heads/main', {
-          method: 'PATCH', json: { sha: newCommitSha, force: false }
-        });
-      }).catch(function (err) {
-        // 并发写入冲突（ref 已被其他任务推进）时自动基于最新 main 重算提交，最多重试 3 次
-        if ((err && (err.status === 422 || err.status === 409)) && attempt < 3) {
-          return sleep(1200 * attempt).then(function () { return buildTreeAndCommit(attempt + 1); });
-        }
-        throw err;
-      });
-    }
-    return chain.then(async function(){
-      if(inkData){
-        if(active!==client())throw new Error('题库已锁定');
-        const encoded=await blobToBase64(new Blob([JSON.stringify(inkData)],{type:'application/json'}));
-        const r=await active.requestJson(p+'/git/blobs',{method:'POST',json:{content:encoded,encoding:'base64'},timeoutMs:90000});
-        blobs.push({path:'grading_images/'+batchId+'/ink.json',sha:r.data.sha});
-      }
-      return buildTreeAndCommit(1);
-    });
+      if(onStep)onStep('正在保存并启动批改…');
+      return {entries:blobs};
+    },'chore: upload homework batch for grading',4,()=>uploads).finally(()=>uploads.catch(()=>{}));
   }
 
   function triggerGradeDispatch(batchId) {
@@ -14016,23 +14039,23 @@ const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&
     state.managingGrades=false;state.gradeSelection?.clear();
     state.uploading = true;
     state.view = 'detail';
+    state.startedAt=Date.now();
     renderDetailShell('准备提交作业照片…');
     var btn = $('wqg-start');
     if (btn) btn.disabled = true;
 
     var upPromise = state.uploaded ? Promise.resolve() : uploadGradingImagesAtomic(state.batchId, state.thumbs, function (txt) {
-      var st = $('wqg-elapsed-hint');
+      var st = $('wqg-stage-hint');
       if (st) st.textContent = txt;
     });
 
     return upPromise.then(function () {
       state.uploaded = true;
-      var st = $('wqg-elapsed-hint');
+      var st = $('wqg-stage-hint');
       if (st) st.textContent = '照片上传完成，正在触发云端批改工作流…';
       return triggerGradeDispatch(state.batchId);
     }).then(function () {
       state.uploading = false;
-      state.startedAt = Date.now();
       state.lastPollErr = '';
       savePendingBatch({ batchId: state.batchId, startedAt: state.startedAt, uploaded: true });
       renderDetailShell('已提交云端，开始实时查询结果…');
@@ -14054,6 +14077,7 @@ const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&
 
   function manualRetriggerCurrent() {
     if (state.uploading || !state.batchId) return;
+    if(!confirm('重复启动可能产生额外费用。请确认原批改任务已失败，再继续重试。'))return;
     state.uploading = true;
     state.lastError = '';
     var st = $('wqg-stage-hint');
@@ -14210,12 +14234,16 @@ const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&
     if (state.pollTimer) { clearInterval(state.pollTimer); state.pollTimer = null; }
   }
 
+  let inFlight=null;
   function pollOnce() {
-    if(!bridge().isUnlocked())return;
+    if(!bridge().isUnlocked()||!root||state.view!=='detail')return;
+    if(inFlight?.batch===state.batchId&&inFlight.root===root)return;
+    const request={batch:state.batchId,root};
     const currentBatch=state.batchId, currentRoot=root;
     const stillHere=()=>bridge().isUnlocked()&&!!currentRoot&&root===currentRoot&&state.batchId===currentBatch&&state.view==='detail';
     if (!state.batchId) return;
-    apiGet(repoPath() + '/contents/grading_batches/' + encodeURIComponent(state.batchId) + '.json?ref=main')
+    inFlight=request;
+    return apiGet(repoPath() + '/contents/grading_batches/' + encodeURIComponent(state.batchId) + '.json?ref=main')
       .then(function (res) {
       if(!stillHere())return;
         if (!res.ok) {
@@ -14250,7 +14278,7 @@ const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&
           }
           return;
         }
-        decodeContents(res).then(function (data) {
+        return decodeContents(res).then(function (data) {
           if(!stillHere())return;
           if (!data) return;
           state.data = data;
@@ -14269,7 +14297,7 @@ const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&
             renderFailed(data);
           }
         }).catch(function (e) { if (window.console) console.warn('grading poll decode err', e); });
-      }).catch(function (e) { if (window.console) console.warn('grading poll err', e); });
+      }).catch(function () {}).finally(()=>{if(inFlight===request)inFlight=null;});
   }
 
   function renderFailed(data) {
@@ -14993,7 +15021,8 @@ const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&
     for (var j = 0; j < list.length; j++) {
       if (s && s.indexOf(list[j]) !== -1) return list[j];
     }
-    return s || '其他';
+    if(/高数|线代|概率统计|高等代数/.test(s))return '数学';
+    return ({计组:'计算机组成原理',计算机组成:'计算机组成原理',计网:'计算机网络',思政:'政治'})[s]||s||'其他';
   }
   function shortText(s, n) {
     s = String(s || '').replace(/\s+/g, ' ').trim();
@@ -15035,178 +15064,268 @@ const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&
     const done=new Set(prefs.known[t.id]);
     return t.refs.filter(r=>!done.has(r.id)).length;
   }
-  function matchAuto(autoKey,it){
-    if(normTopSubj(it.subject)!=='数学')return false;
-    const tags=(it.tags||[]).join(' ');
-    const txt=[it.chapter,tags,it.error_reason,it.question_md].join(' ');
-    if(autoKey==='taylor')return /泰勒|麦克劳林|taylor|maclaurin/i.test(txt)||
-      (/等价无穷小/.test(txt)&&/相消|相减|阶数|漏项|展到|抵消/.test(txt));
-    if(autoKey==='radical')return /有理化|根式|根号|\\sqrt|√/.test(txt)&&/负无穷|-\s*\\infty|漏负号|符号错|提因子/.test(txt);
-    if(autoKey==='powlog')return /幂指/.test(txt);
-    if(autoKey==='mono')return /单调有界|递推数列/.test(txt);
-    if(autoKey==='asym')return /渐近线/.test(txt);
-    return false;
+  // Each method pairs an applicability test with a first move and an explicit failure mode.
+  const methods=[];
+  function method(subject,id,name,pattern,when,rule,steps,trap){
+    methods.push({subject,id,name,pattern,when,rule,steps,trap});
+  }
+  const math=(...a)=>method('数学',...a);
+  math('taylor','泰勒展开',/泰勒|麦克劳林|taylor|maclaurin/i,'展开点附近足够光滑，低阶项可能相消。','在 0 附近，若二阶连续可导，$f(x)=f(0)+f\'(0)x+\\frac{f\'\'(0)}2 x^2+o(x^2)$。','先按分母确定目标阶，再展开各因子，合并同阶项后比较首个非零项。','乘积里的交叉项不能漏。相消后若只剩余项，须检查精度。');
+  math('radical','根式有理化与符号',/根式有理化|有理化|根号.{0,12}符号|(?:根式|根号|\\sqrt|√).{0,100}(?:负无穷|漏负号|提因子)/,'两个根式相减或在无穷远处提取公因子。','$\\sqrt{x^2}=|x|$，$(a-b)(a+b)=a^2-b^2$。','先定符号和定义域，再乘共轭式，约去公因子。','负无穷处绝对值等于原数的相反数。');
+  math('mono','递推数列与单调有界',/单调有界|递推数列|数列递推|数列.{0,6}递推/,'用单调性和界证明实数列收敛。','递增有上界或递减有下界时数列收敛。','先证不变区间，再比较相邻两项。若递推函数在极限处连续，最后解不动点方程。','求出候选极限不能代替证明收敛。');
+  math('asym','斜渐近线',/斜渐近线|渐近线.{0,4}斜率/,'分别考察正负无穷方向的直线趋势。','$k=\\lim f(x)/x$，$b=\\lim(f(x)-kx)$。','验证两个极限有限且斜率非零，写出直线。','斜率为零且截距有限时是水平渐近线。');
+  math('powlog','幂指函数极限',/幂指|幂型极限|指数型极限/,'变底变指数且在考察范围内底数为正。','$u^v=\\exp(v\\ln u)$。','先求指数部分的极限，再还原指数函数。','注意对数的定义域和展开所需阶数。');
+  math('parts','分部积分',/分部积分|integration by parts/i,'乘积中一项求导后变简单，另一项容易积分。','$\\int u\\,dv=uv-\\int v\\,du$','选出 $u$ 和 $dv$，求导和积分后代回。定积分在上下限分别计算边界项。','检查减号和边界项，循环积分要移项。');
+  math('subst','换元积分',/换元积分|积分换元|换元法|变量代换|代换积分/,'能凑出内函数的微分，或通过代换简化根式。','$\\int f(g(x))g\'(x)\\,dx=F(g(x))+C$，其中 $F\'=f$。','写出新变量和微分。定积分同步换上下限，不定积分最后回代。','微分系数和积分限必须配套。');
+  math('int-sym','定积分的对称性',/积分.{0,8}(?:对称|奇偶)|对称区间|区间再现/,'可积函数在有限区间上，变换后能与原式配对。','$\\int_a^b f(x)\\,dx=\\int_a^b f(a+b-x)\\,dx$','写出对称变换后的积分，与原积分相加再除以二。','先确认可积性，瑕积分不能直接用对称抵消。');
+  math('lhospital','洛必达法则',/[洛罗][必比]达|l.h[oô]pital/i,'分式为零比零或无穷比无穷，去心邻域内分子分母可导，分母导数不为零。','若导数之比的极限存在或为无穷，可据此求原比值的极限。','先判型，再分别求导，每次重复前重新判型。','导数比无极限不能推出原式无极限。');
+  math('equiv','等价无穷小',/等价无穷小|无穷小替换/,'趋于零的乘除因子，可在定义域内比较比值。','$x\\to0$ 时，$\\sin x\\sim x$，$\\ln(1+x)\\sim x$。','先拆乘除结构，再检查加减后的主项是否相消。','加减项逐项替换可能丢掉真正的首项。');
+  math('mean','拉格朗日中值定理',/拉格朗日中值|微分中值定理/,'在闭区间连续、开区间可导，需把函数差转成导数。','$f(b)-f(a)=f\'(\\xi)(b-a)$，$a<\\xi<b$。','选择区间，核对条件，再根据导数范围估计函数差。','不同区间的中值点未必相同。');
+  math('extrema','导数与极值',/极值点|极大值|极小值|导数.{0,4}极值/,'讨论一元函数的局部极值。','内点可导且取极值时，$f\'(x)=0$。','列出驻点和不可导点，比较左右单调性。求闭区间最值时再比较端点。','导数为零只是可导内点取极值的必要条件。');
+  math('chain','复合函数求导',/复合函数.{0,5}(?:求导|导数)|链式法则/,'函数逐层复合且相应各层可导。','$(f(g(x)))\'=f\'(g(x))g\'(x)$','由外向内逐层求导，把每一层的导数相乘。','内层仍是函数时继续求导。');
+  math('series','正项级数比值判别',/比值判别|达朗贝尔判别/,'正项级数且相邻项的比值有极限。','$L=\\lim a_{n+1}/a_n$，$L<1$ 收敛，$L>1$ 发散。','约去相邻项的相同因子，再求极限。','等于 1 时需要换判别法。');
+  math('eigen','特征值与特征向量',/特征值|特征向量|相似对角化/,'方阵的伸缩方向或对角化问题。','$\\det(A-\\lambda I)=0$，$(A-\\lambda I)x=0$。','求根后逐个求零空间，检查线性无关的向量数。','重根不一定有同样多的线性无关特征向量。');
+  math('rank','矩阵的秩',/矩阵.{0,5}秩|矩阵秩|秩为|矩阵的初等变换/,'通过初等变换求矩阵的秩。','阶梯形矩阵的非零行数等于秩。','做消元并统计主元。含参数时在主元可能为零处分情况。','不能直接除以可能为零的式子。');
+  math('bayes','贝叶斯公式',/贝叶斯|逆概率|bayes/i,'从已发生的事件反推原因，原因构成完备事件组，观察事件概率为正。','$P(A_i|B)=\\frac{P(B|A_i)P(A_i)}{\\sum_j P(B|A_j)P(A_j)}$','列出各原因的先验和条件概率，先算总概率，再算后验。','分母要覆盖全部可能原因。');
+  math('conditional','条件概率',/条件概率|条件下的概率/,'已知事件发生，且条件事件概率大于零。','$P(A|B)=P(A\\cap B)/P(B)$','先缩小样本空间，再确定交集。','别颠倒条件，也不要默认事件独立。');
+  math('variance','方差与期望',/数学期望|方差公式|随机变量.{0,5}方差/,'二阶矩有限时求方差。','$D(X)=E(X^2)-[E(X)]^2$','先求一阶矩和二阶矩，再相减。','随机变量之和的方差还要考虑协方差。');
+  const os=(...a)=>method('操作系统',...a);
+  os('lru','LRU 页面置换',/\bLRU\b|最近最久未使用/i,'题设使用最近最久未使用策略。','淘汰上一次访问距现在最远的驻留页。','逐次写出页框，命中也更新访问顺序，再统计缺页。','页框未满时首次调入也算缺页。');
+  os('fifo','FIFO 页面置换',/\bFIFO\b|先进先出/i,'题设采用先进先出方式置换页面。','按调入先后选择最早进入内存的页面。','每次缺页时更新队列，页框已满时先淘汰队首。','命中不会移动队首。');
+  os('deadlock','死锁与安全序列',/死锁|银行家算法|安全序列/,'资源分配后需要判断系统是否安全。','$Need=Max-Allocation$','从可用资源向量开始，找需求可满足的进程，模拟完成并归还所占资源。','不安全状态未必已经死锁。');
+  os('pv','信号量与同步',/信号量|PV操作|P、V操作/i,'需在并发进程间限制互斥或先后顺序。','P 申请资源，V 释放资源。','列资源和初值，先等条件再进入临界区，退出时配对释放。','持有互斥锁时等待由其他进程提供的条件可能造成死锁。');
+  method('数据结构','tree','二叉树遍历',/(?:先序|前序|中序|后序|层序)遍历|二叉树.{0,4}遍历/,'分析根节点与左右子树的访问次序。','先序为根左右，中序为左根右，后序为左右根。','标出根，再递归拆分左右子树，层序用队列逐层访问。','一般仅凭先序和后序无法唯一还原二叉树。');
+  method('数据结构','shortest','Dijkstra 最短路径',/dijkstra|迪杰斯特拉/i,'单源最短路径且边权非负。','$d(v)\\gets\\min(d(v),d(u)+w(u,v))$','每轮选未确定的最近顶点，再松弛其出边。','不能用这条贪心规则处理一般负权图。');
+  method('计算机组成原理','cache','Cache 地址映射',/组相联|直接映射|Cache.{0,5}映射/i,'已知主存地址、块大小和相联度。','组号为主存块号对组数取余。','统一地址单位，求块内偏移和组号，再取剩余高位作为标记。','数据容量和包含标记位的总容量要分开。');
+  method('计算机网络','subnet','IPv4 子网划分',/划分子网|子网划分|子网掩码|CIDR/i,'给出 IPv4 地址和前缀长度。','前缀长 $p$ 时，地址数为 $2^{32-p}$。','按位与求网络地址，再把主机位全置一求地址范围上界。','总地址数与可分配地址数不同，注意 /31、/32 的用途。');
+  method('计算机网络','tcp','TCP 拥塞控制',/拥塞控制|慢开始|快恢复/,'按题设 TCP 版本分析窗口变化。','实际发送窗口受拥塞窗口和接收窗口共同限制。','逐轮标出门限，区分超时和重复确认，再按版本更新。','不同实现丢包后的窗口变化可能不同。');
+  method('政治','contradiction','主要矛盾与矛盾的主要方面',/主要矛盾|矛盾的主要方面/,'材料要求判断工作重点或事物性质。','多个矛盾间看主要矛盾，同一矛盾内部看主要方面。','先圈出分析对象，再看材料问着力点还是性质。','把重点问题和性质判断混为一谈容易选错。');
+  const causes=[
+    ['计算与符号',/算错|计算(?:错|失误|不准)|运算错误|正负号|负号|符号(?:错|弄反)|系数|通分|抄错|加减错误|漏乘|少乘|进位|代入错/,'保留中间式，再用符号、量级或代回原式验算。'],
+    ['审题与条件',/审题|看错|读错|漏看|漏读|忽略.{0,5}条件|题意|范围|定义域|单位|边界|端点|漏掉.{0,5}情况/,'圈出范围和限定词，单独检查等号与边界。'],
+    ['概念理解',/不理解|概念|定义|混淆|误以为|记错|理解错误|性质|分不清|独立性/,'先复述定义，再举一个不满足条件的反例。'],
+    ['方法选择',/方法|选错|误用|套用|替换|不该用|公式|没想到|不会用|判别法|相消|抵消|换元|展开|策略|顺序/,'先判断题型和适用条件，再解释为什么不用另一种解法。'],
+    ['推导与遗漏',/遗漏|漏|少写|少算|缺少|不完整|跳步|未证|未写|忽略|丢失|忘|未考虑|未检查|没有考虑/,'补出跳过的那一步，逐项核对是否有遗漏。']
+  ];
+  const unknown='待确认', check='待核对';
+  const ignored=/^(?:数学|高等数学|微积分|线性代数|概率论|数据结构|操作系统|计算机网络|计算机组成原理|政治|单选题?|多选题?|选择题?|计算题?|解答题?|填空题?|证明题?|综合题?|基础题?|未分类|其他|未知|中等|较难|高数|极限|积分|函数|定积分|不定积分|极限与连续|求极限|易错点|考研数学|无)$/;
+  const keyOf=s=>String(s).normalize('NFKC').toLowerCase().replace(/[\s·、]/g,'');
+  const distinct=v=>[...new Set(v.filter(Boolean))];
+  function inspect(it){
+    const sub=normTopSubj(it.subject),chapter=String(it.chapter||'').trim()||'未分章节';
+    const parts=chapter.split(/[·•・]/).map(x=>x.trim());
+    const raw=distinct((it.tags||[]).filter(t=>typeof t==='string').map(x=>x.trim()));
+    const sol=it.needs_review?'':String(it.solution_md||'').slice(0,4200);
+    const err=String(it.error_reason||'').trim(), stem=String(it.question_md||'').slice(0,2400);
+    const skills=methods.filter(m=>m.subject===sub);
+    const fields=[...raw.slice(0,8),parts.slice(1).join(' '),stem,chapter,err,sol];
+    const found=[];
+    for(const m of skills){
+      let score=0;
+      for(let i=0;i<fields.length;i++){
+        const v=fields[i],j=v.search(m.pattern);
+        if(j<0||/(?:不用|不宜用|不能用|不使用|误用|不可用|无需|不建议使用)$/.test(v.slice(0,j)))continue;
+        const rawTag=i<fields.length-5;
+        score=Math.max(score,rawTag?105-i:[96,78,66,38,45][i-fields.length+5]);
+      }
+      if(score)found.push({m,score});
+    }
+    found.sort((a,b)=>b.score-a.score);
+    const concepts=found.map(x=>x.m);
+    const labels=distinct([...raw,...parts.slice(1)]).filter(v=>v.length>=2&&v.length<=38&&!ignored.test(v)&&!/[<>{}$\n]/.test(v));
+    const specific=labels.find(v=>!skills.some(m=>m.pattern.test(v)))||(!concepts.length&&sol.match(/(?:采用|使用|利用|根据|应用|用)([\u4e00-\u9fa5A-Za-z]{2,14}?(?:法则|算法|公式|原理|定理|判据|准则|方法|法))(?=求|得|计算|可|来|解|[，。：,\s])/))?.[1];
+    const primary=found[0]?.score>=66||!specific?concepts[0]:null;
+    const features=distinct([...concepts.map(x=>x.name),specific,...labels.filter(l=>!concepts.some(m=>m.pattern.test(l))),...(sub==='数学'&&/相消|抵消|消去低阶/.test(err+sol)?['低阶项相消']:[]),
+      ...(sub==='数学'&&/取对数|对数化/.test(stem+sol)?['取对数']:[]),
+      ...(sub==='数学'&&/待定系数/.test(stem+sol)?['待定系数']:[])]).slice(0,12);
+    return {sub,chapter,primary,specific,features,err,concepts};
+  }
+  function diagnose(it,meta,mistake){
+    if(it.needs_review)return check;
+    const e=meta.err||mistake||'';
+    return causes.find(([,re])=>re.test(e))?.[0]||unknown;
+  }
+  function histogram(refs){
+    const map=new Map();
+    for(const r of refs)map.set(r.cause,(map.get(r.cause)||0)+1);
+    return [...map.entries()].sort((a,b)=>b[1]-a[1]);
   }
   function hashStr(s) {
     var h = 5381;
     for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
     return Math.abs(h).toString(36);
   }
-
-  function autoSummaryOfRefs(refs, byId) {
-    for (var i = 0; i < refs.length; i++) {
-      var it = byId[refs[i].id];
-      if (it && it.error_reason && it.error_reason.trim()) {
-        return shortText(it.error_reason, 72);
+  function buildModel(questions){
+    const byId=Object.create(null), byQuestion=new Map(), buckets=new Map(), other=new Map();
+    const guides=CURATED.map((t,i)=>({...t,refs:[],_order:i,method:methods.find(m=>m.id===t.autoKey)}));
+    const auto=new Map(guides.map(t=>[t.autoKey,t]));
+    const assigned=new Map();
+    for(const t of guides)for(const r of t.qRefs||[]){
+      if(!assigned.has(r.id))assigned.set(r.id,[]);
+      assigned.get(r.id).push([t,r]);
+    }
+    const unique=[];
+    for(const it of questions){
+      if(!it?.id||byId[it.id]||it.status==='pending')continue;
+      byId[it.id]=it;
+      const info=inspect(it),{sub,chapter,primary,specific}=info,override=prefs.overrides[it.id];
+      const choices=assigned.get(it.id)||[];
+      const manual=override&&override!=='chapter';
+      const use=manual?methods.find(m=>m.subject===sub&&'method_'+m.id===override):override?null:primary;
+      const curated=manual?guides.find(g=>g.id===override&&sub==='数学'):use&&auto.get(use.id);
+      let targets=!override&&choices.length?choices:curated?[[curated,choices.find(([t])=>t===curated)?.[1]]]:[];
+      if(!targets.length){
+        const label=override==='chapter'||use?'':specific;
+        const key=sub+'||'+chapter;
+        const id=use?'method_'+use.id:label?'tag_'+encodeURIComponent(sub+'|'+keyOf(label)):'auto_'+hashStr(key);
+        if(!other.has(id)){
+          const name=use?.name||label||chapter;
+          other.set(id,{id,title:name,refs:[],method:use,summary:use?.steps||'',tags:[],bodyMd:'',isAuto:true,_order:guides.length+other.size});
+        }
+        targets=[[other.get(id)]];
+      }
+      const cause=diagnose(it,info,targets[0][1]?.mistake);
+      const entry={id:it.id,cause,info,topic:targets[0][0].id,order:unique.length};
+      unique.push(entry);byQuestion.set(it.id,entry);
+      for(const key of new Set(info.features.map(v=>sub+'|'+keyOf(v)))){
+        if(!buckets.has(key))buckets.set(key,[]);
+        buckets.get(key).push(entry);
+      }
+      for(const [t,r] of targets){
+        t.refs.push({...r,id:it.id,cause,tag:r?.tag||(override?'手动归入':'自动归入'),mistake:r?.mistake||info.err,fix:r?.fix||''});
       }
     }
-    return '该章节下记录的错题易错点汇总，点开看每道错题的错因与解析。';
-  }
-
-  function buildModel(questions) {
-    var byId = Object.create(null);
-    questions.forEach(function (it) {
-      if (it && it.id && !byId[it.id]) byId[it.id] = it;
-    });
-
-    var autoClaimed = Object.create(null);
-    var curated = CURATED.map(function (T, ti) {
-      var refs = [];
-      var staticSet = Object.create(null);
-      var subjSet = Object.create(null);
-      (T.qRefs || []).forEach(function (r) {
-        var it = byId[r.id];
-        if (!it || (prefs.overrides[r.id]&&prefs.overrides[r.id]!==T.id) || staticSet[r.id]) return;
-        staticSet[r.id] = true;
-        var cp = {};
-        for (var k in r) if (Object.prototype.hasOwnProperty.call(r, k)) cp[k] = r[k];
-        cp.isAuto = false;
-        refs.push(cp);
-        subjSet[normTopSubj(it.subject)] = true;
-      });
-      return {
-        id: T.id,
-        title: T.title,
-        badge: T.badge || '',
-        summary: T.summary || '',
-        tags: (T.tags || []).slice(),
-        bodyMd: T.bodyMd || '',
-        autoKey: T.autoKey || '',
-        refs: refs,
-        staticSet: staticSet,
-        subjSet: subjSet,
-        isAuto: false,
-        _order: ti
-      };
-    });
-
-    // 已被任何专题显式收录的错题不再自动追加到别的专题，避免同一道题重复占用多个专题名额
-    var allStaticSet = Object.create(null);
-    CURATED.forEach(function (T0) {
-      (T0.qRefs || []).forEach(function (r) { allStaticSet[r.id] = true; });
-    });
-
-    // 自动把后续新增的同类错题挂入对应专题（不重复挂多个自动槽位）
-    curated.forEach(function (T) {
-      questions.forEach(function (it) {
-        if (!it || !it.id) return;
-        const override=prefs.overrides[it.id];
-        if(autoClaimed[it.id]||T.staticSet[it.id]||(!override&&allStaticSet[it.id]))return;
-        if(override?override===T.id:T.autoKey&&matchAuto(T.autoKey,it)) {
-          T.refs.push({
-            id: it.id,
-            subLabel: '',
-            group: '',
-            tag: override?'手动归入':'自动归入',
-            mistake: shortText(it.error_reason || (it.tags || []).join('、') || '查看下方解析订正。', 120),
-            fix: '',
-            isAuto: true
-          });
-          autoClaimed[it.id] = true;
-          T.subjSet[normTopSubj(it.subject)] = true;
-        }
-      });
-    });
-
-    var coveredAll = Object.create(null);
-    curated.forEach(function (T) {
-      T.refs.forEach(function (r) { coveredAll[r.id] = true; });
-    });
-
-    // 未被专题覆盖的其余错题：按「一级科目 + 章节」自动聚成易错点，保证每一道错题都不漏
-    var groups = Object.create(null);
-    var groupOrder = [];
-    questions.forEach(function (it) {
-      if (!it || !it.id || coveredAll[it.id]) return;
-      var topSubj = normTopSubj(it.subject);
-      var ch = String(it.chapter || '').trim() || '未分章节';
-      var key = topSubj + '||' + ch;
-      if (!groups[key]) {
-        groups[key] = { key: key, topSubj: topSubj, chapter: ch, items: [] };
-        groupOrder.push(key);
-      }
-      groups[key].items.push(it);
-    });
-
-    var autoTopics = groupOrder.map(function (key) {
-      var g = groups[key];
-      var chParts = g.chapter.split('·');
-      var title = chParts.length > 1 ? chParts.slice(1).join('·').trim() : g.chapter;
-      if (!title) title = g.chapter;
-      var tags = chParts[0] && chParts[0] !== title ? [chParts[0]] : [];
-      (g.items[0] && g.items[0].tags || []).slice(0, 2).forEach(function (tg) {
-        if (tags.indexOf(tg) === -1 && tags.length < 3) tags.push(tg);
-      });
-      var refs = g.items.map(function (it) {
-        return {
-          id: it.id,
-          subLabel: '',
-          group: '',
-          tag: (it.tags && it.tags[0]) || '错因回顾',
-          mistake: shortText(it.error_reason || '这道错题的具体解法见下方展开解析。', 140),
-          fix: '',
-          isAuto: true
-        };
-      });
-      var subjSet = Object.create(null);
-      subjSet[g.topSubj] = true;
-      var mdLines = g.items.map(function (it) {
-        var e = String(it.error_reason || '').trim();
-        if (e) return '- ' + e;
-        return '- （本题未填文字错因，建议结合下方解析标注出错步骤）';
-      });
-      var bodyMd = '### 根据你错题本自动归纳的易错点\n\n这组错题都集中在 **' + g.chapter + '**。以下是你自己错题记录里的错因汇总：\n\n' +
-        mdLines.join('\n') +
-        '\n\n> 复习建议：先遮住解析，逐题说出「我当时错在哪一步、下次第一步该做什么」，再展开下方解析核对。';
-      return {
-        id: 'auto_' + hashStr(g.key),
-        title: title,
-        badge: '按章节归纳',
-        summary: autoSummaryOfRefs(refs, byId),
-        tags: tags,
-        bodyMd: bodyMd,
-        refs: refs,
-        subjSet: subjSet,
-        isAuto: true,
-        _order: 1000 + refs.length
-      };
-    });
-
-
-    const all=curated.concat(autoTopics);
+    const all=guides.concat([...other.values()]);
     for(const t of all){
-      t.subjects=Object.keys(t.subjSet);
-      t.recent=t.refs.reduce((last,r)=>Math.max(last,Date.parse(byId[r.id].created_at)||0),0);
-      t.index=[t.title,t.summary,t.tags.join(' '),t.bodyMd,...t.refs.map(r=>{
-        const it=byId[r.id];
-        return [it.question_md,it.error_reason,it.chapter,...(it.options||[]),...(it.tags||[]),r.mistake,r.fix].join(' ');
-      })].join('\n').toLowerCase();
+      t.subjects=distinct(t.refs.map(r=>byQuestion.get(r.id).info.sub));
+      t.causes=histogram(t.refs);
+      t.recent=0;
+      const chapters=new Set();
+      const search=t.refs.map(r=>{
+        const it=byId[r.id],meta=byQuestion.get(r.id).info;
+        t.recent=Math.max(t.recent,Date.parse(it.solved_at||it.created_at)||0);
+        chapters.add(meta.chapter);
+        return [it.question_md,it.error_reason,meta.chapter,...(it.options||[]),...(it.tags||[]),...meta.features,r.cause,r.mistake,r.fix].join(' ');
+      });
+      if(t.isAuto){
+        if(!t.summary){
+          const top=t.causes.find(([name])=>name!==check&&name!==unknown);
+          const tip=causes.find(([name])=>name===top?.[0])?.[2];
+          t.summary=tip||(Array.from(chapters).slice(0,2).join(' · ')+' · 从解析中找出关键步骤，再回到原题核对。');
+        }
+        const m=t.method;
+        if(m)t.bodyMd='### 什么时候用\n\n'+m.when+'\n\n### 核心公式与规则\n\n'+m.rule+'\n\n### 解题顺序\n\n'+m.steps+'\n\n### 容易出错的地方\n\n'+m.trap;
+      }
+      t.index=[t.title,t.summary,...(t.tags||[]),t.bodyMd,...search].join('\n').toLowerCase();
     }
     const topics=all.filter(t=>t.refs.length).sort((a,b)=>b.refs.length-a.refs.length||b.recent-a.recent||a._order-b._order);
-    return {topics,all,byId,totalQ:Object.keys(byId).length,guides:curated};
+    return {topics,all,byId,totalQ:unique.length,guides:guides.concat(topics.filter(t=>t.isAuto)),unique,byQuestion,buckets};
   }
+
+  function related(id){
+    const {byQuestion,buckets}=state.model,q=byQuestion.get(id),matches=new Map();
+    for(const term of q.info.features){
+      const list=buckets.get(q.info.sub+'|'+keyOf(term))||[];
+      for(const row of list.slice(0,50)){
+        if(row.id===id)continue;
+        if(!matches.has(row.id))matches.set(row.id,{row,why:new Set(),score:0});
+        const link=matches.get(row.id);
+        if(link.why.has(keyOf(term)))continue;
+        link.why.add(keyOf(term));link.label=link.label||term;
+        link.score+=1+1/list.length;
+      }
+    }
+    return [...matches.values()].sort((a,b)=>b.score-a.score||a.row.order-b.row.order).slice(0,3);
+  }
+
+  function dashboard(){
+    if(!state.model||state.guides)return '';
+    const rows=state.model.unique.filter(x=>state.subject==='全部'||state.subject===x.info.sub);
+    if(!rows.length)return '';
+    const hist=histogram(rows),lead=hist.find(([k])=>k!==unknown&&k!==check);
+    const advice=causes.find(([k])=>k===(state.cause||lead?.[0]))?.[2]||'先核对原题与解析，补充或确认错因。';
+    return '<section class="kp-insights"><div class="kp-line"><b>薄弱点分析</b><small>按错因推断 · '+rows.length+' 道</small></div>'+
+      '<div class="kp-picks">'+hist.map(([name,n])=>'<button data-wqk="cause" aria-pressed="'+(state.cause===name)+'" data-val="'+name+'">'+name+' <b>'+n+'</b></button>').join('')+
+      (state.cause?'<button data-wqk="cause" data-val="">清除筛选</button>':'')+'</div><p>'+esc(advice)+'</p></section>';
+  }
+  function sourceButton(id,label){
+    return '<button class="kp-link" data-wqk="source" data-qid="'+esc(id)+'">'+esc(label)+' ›</button>';
+  }
+  function notebook(t){
+    if(!t.refs.length)return '';
+    const ranked=t.refs.slice().sort((a,b)=>state.model.byQuestion.get(a.id).order-state.model.byQuestion.get(b.id).order);
+    const good=ranked.filter(r=>!findQ(r.id).needs_review);
+    const hints=distinct(good.map(r=>state.model.byQuestion.get(r.id).info.features).flat()).slice(0,5);
+    const fields=new Map();
+    function add(name,v,r,formula=false){
+      if(!v||fields.has(name)||[...fields.values()].some(entry=>entry.v===v))return;
+      fields.set(name,{v,id:r.id,formula});
+    }
+    for(const r of good){
+      const sol=String(findQ(r.id).solution_md||'').slice(0,5000);
+      const lines=sol.split(/[\n。；]+/).map(l=>l.trim().replace(/^#+\s*/, '')).filter(l=>l.length>=6&&l.length<=185);
+      const rule=(sol.match(/\$\$[^$]{2,260}\$\$|\$[^$\n]{2,160}\$/g)||[]).find(x=>/[=<>≤≥]|\\(?:sim|le|ge|int|lim|sum|frac)/.test(x)&&!/[<>]\w+[^$]*>/.test(x));
+      const condition=lines.find(l=>/条件|满足|当.+时|已知|因为|由于|若|假设|前提/.test(l));
+      const pair=condition?.split(/，(?=先|再|可|由|根据|设|取|令|利用|有)/);
+      const split=pair?.length>1&&!((pair[0].match(/\$/g)||[]).length%2);
+      add('适用线索',split?pair[0]:condition,r);
+      add('解析中的公式',rule,r,true);
+      const rest=lines.filter(l=>l!==condition&&l!==rule);
+      add('关键步骤',split?pair.slice(1).join('，'):rest.find(l=>/首先|利用|通过|根据|代入|令|再|取|得到|先|由|设|应用/.test(l))||rest[0],r);
+      add('订正方法',r.fix||lines.find(l=>/注意|不能|易错|需检查|别忘/.test(l)),r);
+      if(fields.size===4)break;
+    }
+    const blocks=['适用线索','解析中的公式','关键步骤','订正方法'].map(k=>{
+      const v=fields.get(k);
+      return v?'<div class="kp-point"><strong>'+k+'</strong>'+sourceButton(v.id,'看例题')+slotHtml(v.v)+'</div>':'';
+    }).join('');
+    const mistakes=new Map();
+    for(const r of good){
+      const text=String(findQ(r.id).error_reason||r.mistake||'').trim();
+      if(!text)continue;
+      const k=keyOf(text),row=mistakes.get(k);
+      if(row)row.n++;else mistakes.set(k,{r,text,n:1});
+    }
+    const rows=[...mistakes.values()].sort((a,b)=>b.n-a.n);
+    return '<section class="kp-book"><div class="kp-line"><b>我的讲义更新</b><small>随题库同步 · '+good.length+' 道可参考</small></div>'+
+      (hints.length?'<p class="kp-tags">'+esc(hints.join(' · '))+'</p>':'')+
+      (!good.length?'<p>本组题目仍待核对，暂不提炼解法。</p>':blocks||'<p>解析还不足以提炼方法，先逐题核对解答。</p>')+
+      (rows.length?'<h4>易错步骤与订正</h4>'+rows.slice(0,state.noteLimit||5).map(({r,text,n})=>
+        '<div class="kp-point"><strong>'+r.cause+(n>1?' · '+n+' 道':'')+'</strong>'+sourceButton(r.id,'回看原题')+slotHtml(shortText(text,210))+'<div class="kp-suggest">'+slotHtml(shortText(r.fix||causes.find(c=>c[0]===r.cause)?.[2]||'对照解析定位首次偏离的步骤。',200))+'</div></div>').join(''):'')+
+      (rows.length>(state.noteLimit||5)?'<button class="kp-link" data-wqk="more-notes">展开更多错因</button>':'')+
+      (good.length<t.refs.length?'<p>'+ (t.refs.length-good.length)+' 道待核对，未用于讲义归纳。</p>':'')+'</section>';
+  }
+  function relatedHtml(id){
+    const links=related(id);
+    return links.length?'<details class="kp-related"><summary>关联练习 · '+links.length+' 道</summary>'+links.map(({row,label})=>sourceButton(row.id,label+' · '+shortText(findQ(row.id).question_md||row.info.chapter,34))).join('')+'</details>':'';
+  }
+
   function findTopic(id){return state.model?.all.find(t=>t.id===id)}
   function findQ(id){return state.model?.byId[id]}
+  let trail=[],nextBank=null;
+  function updateBank(bank){
+    state.questions=bank.solved.filter(it=>it?.id&&it.status!=='pending');
+    state.pending=bank.pending?.length||0;
+    state.model=buildModel(state.questions);
+    if(state.cause&&!state.model.unique.some(x=>x.cause===state.cause))state.cause='';
+    if(state.view==='detail'&&!findTopic(state.activeId)?.refs.length&&!state.guides){
+      state.view='list';state.activeId='';trail=[];
+    }
+  }
+  function onBank(c,bank){
+    if(!active(c)||!state.model||!root&&!resume)return;
+    if(state.loading){nextBank=bank;return;}
+    const focused=bodyEl?.querySelector('.wqk-search')===document.activeElement;
+    const caret=focused?document.activeElement.selectionStart:0;
+    const anchor=bodyEl&&[...bodyEl.querySelectorAll('[data-ref],.wqk-card')].find(x=>x.getBoundingClientRect().bottom>bodyEl.getBoundingClientRect().top);
+    const y=anchor?.getBoundingClientRect().top;
+    updateBank(bank);
+    if(!root)return;
+    render({keepScroll:true});
+    if(focused){const input=bodyEl.querySelector('.wqk-search');input?.focus({preventScroll:true});input?.setSelectionRange(caret,caret);}
+    const now=anchor&&[...bodyEl.querySelectorAll('[data-ref],.wqk-card')].find(x=>(x.dataset.ref||x.dataset.id)===(anchor.dataset.ref||anchor.dataset.id));
+    if(now)bodyEl.scrollTop+=now.getBoundingClientRect().top-y;
+  }
   async function loadQuestions(force){
     const c=account,seq=++loadSeq;
     state.loading=true;state.error='';render({keepScroll:true});
@@ -15226,8 +15345,7 @@ const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&
       if(!guides&&file?.status!==404)state.error='讲义暂时无法同步，已保留当前可用内容。';
       CURATED=guides||(CURATED.length?CURATED:generic);
       prefs=local?.known&&local?.overrides?local:defaults();
-      state.questions=bank.solved.filter(it=>it&&it.id);
-      state.model=buildModel(state.questions);
+      updateBank(bank);
       if(!local){
         try{
           const legacy=JSON.parse(localStorage.getItem(MASTER_KEY)||'{}');
@@ -15238,7 +15356,7 @@ const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&
         }catch(_){}
       }
     }catch(_){if(active(c))state.error='同步失败，请检查网络并重试。';}
-    finally{if(root&&seq===loadSeq&&active(c)){state.loading=false;render({keepScroll:true})}}
+    finally{if(root&&seq===loadSeq&&active(c)){state.loading=false;if(nextBank){updateBank(nextBank);nextBank=null;}render({keepScroll:true})}}
   }
   function topbarSimpleHtml() {
     return '<button class="wqn-top-btn" data-wqk="close">‹ 返回题库</button>' +
@@ -15252,7 +15370,7 @@ const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&
     const words=state.query.trim().toLowerCase().split(/\s+/).filter(Boolean);
     return (state.guides?state.model.guides:state.model.topics).filter(t=>
       (state.guides||state.subject==='全部'||t.subjects.includes(state.subject))&&
-      (state.guides||!state.onlyTodo||!mastered(t))&&words.every(w=>t.index.includes(w)));
+      (state.guides||!state.cause||t.refs.some(r=>r.cause===state.cause))&&(state.guides||!state.onlyTodo||!mastered(t))&&words.every(w=>t.index.includes(w)));
   }
   function markButton(t){
     if(!t.refs.length)return '';
@@ -15265,8 +15383,9 @@ const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&
     return list.slice(0,state.limit).map(t=>{
       const n=pendingCount(t);
       return '<article class="wqk-card'+(mastered(t)?' is-mastered':'')+'" data-wqk="open-topic" data-id="'+esc(t.id)+'">'+
-        '<div class="wqk-meta"><span class="wqk-pill">'+esc(state.guides?'参考讲义':t.subjects.join(' · '))+'</span>'+
+        '<div class="wqk-meta"><span class="wqk-pill">'+esc(state.guides?(t.isAuto?'自动讲义':'参考讲义'):t.subjects.join(' · '))+'</span>'+
         (n?'<span class="wqk-pill hot">'+n+' 道新题待复习</span>':'')+
+        (!state.guides&&t.causes.length?'<span class="wqk-pill">'+esc(t.causes[0][0])+' · '+t.causes[0][1]+'</span>':'')+
         '<span class="wqk-pill cnt">'+t.refs.length+' 道错题</span></div>'+
         '<h3><button class="wqk-title" data-wqk="open-topic" data-id="'+esc(t.id)+'">'+esc(t.title)+'</button></h3>'+
         '<div class="wqk-sum">'+slotHtml(t.summary)+'</div>'+
@@ -15282,6 +15401,8 @@ const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&
       (m?'<div class="wqk-stats">'+[[total,'已解答错题'],[topics.length,'关联知识点'],[topics.filter(mastered).length,'已掌握']].map(([n,label])=>'<div class="wqk-stat"><b>'+n+'</b><span>'+label+'</span></div>').join('')+'</div>':'')+
       '<div class="kp-tabs">'+['我的易错点','参考讲义'].map((s,i)=>'<button data-wqk="tab" data-val="'+i+'" aria-pressed="'+(!!i===state.guides)+'">'+s+'</button>').join('')+'</div>'+
       (state.guides?'':'<div class="wqk-subj-bar">'+subjects.filter(s=>s==='全部'||counts.has(s)||state.subject===s).map(s=>'<button class="wqk-subj-chip'+(s===state.subject?' active':'')+'" data-wqk="subj" data-subj="'+esc(s)+'">'+esc(s)+'<i>'+(s==='全部'?topics.length:counts.get(s)||0)+'</i></button>').join('')+'</div>')+
+      (state.pending?'<p class="kp-wait" role="status">'+state.pending+' 道待解答，完成后自动加入知识点。</p>':'')+
+      dashboard()+
       '<div class="wqk-tools"><input type="search" class="wqk-search" data-wqk-search="1" aria-label="搜索专题" placeholder="搜索错因、讲义或题干" value="'+esc(state.query)+'">'+
       (state.guides?'':'<button class="wqk-todo-btn'+(state.onlyTodo?' active':'')+'" data-wqk="toggle-todo" aria-pressed="'+state.onlyTodo+'">只看未掌握</button>')+'</div>'+
       (state.error?'<div class="kp-warning" role="status">'+esc(state.error)+(m?' 当前显示上次已读取内容。':'')+'</div>':'')+
@@ -15298,14 +15419,18 @@ const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&
     const {originals,work}=bridge().questionPhotos(it);
     const options=(it.options||[]).map((o,n)=>slotHtml(/^[（(]?[A-P][)）.、．:：]/i.test(o)?o:String.fromCharCode(65+n)+'. '+o)).join('');
     const id=esc(it.id),current=prefs.overrides[it.id]||'';
+    const subject=normTopSubj(it.subject);
+    const destinations=[...(subject==='数学'?CURATED.map(t=>[t.id,t.title]):[]),
+      ...methods.filter(m=>m.subject===subject&&!CURATED.some(t=>t.autoKey===m.id)).map(m=>['method_'+m.id,m.name])];
     return '<article class="wqk-qcard" data-ref="'+id+'">'+
-      '<div class="wqk-qmeta"><span class="wqk-num">错题 '+(i+1)+'</span><span>'+esc(it.chapter||'')+'</span></div>'+
+      '<div class="wqk-qmeta"><span class="wqk-num">错题 '+(i+1)+'</span><span>'+esc(it.chapter||'')+'</span><span>'+esc(r.cause)+'</span></div>'+
       '<div class="wqk-qfull">'+slotHtml(bridge().displayStem(it)||'请看原题图片')+options+images(originals,'原题')+'</div>'+
       '<div class="wqk-qops"><button class="wqn-btn sm soft" data-wqk="toggle-q" data-qid="'+id+'" aria-expanded="false">查看答案与解析</button>'+
       '<button class="wqn-btn sm" data-wqk="go-item" data-qid="'+id+'">去题库看原题 ↗</button></div>'+
       '<div class="kp-analysis" hidden></div>'+
+      relatedHtml(it.id)+
       '<details class="kp-move"><summary>调整归类</summary><label>本机归类 <select data-assign="'+id+'">'+
-      [['','自动匹配'],['chapter','按原章节归类'],...(normTopSubj(it.subject)==='数学'?CURATED.map(t=>[t.id,t.title]):[])].map(([v,name])=>'<option value="'+esc(v)+'" '+(v===current?'selected':'')+'>'+esc(name)+'</option>').join('')+'</select></label></details></article>';
+      [['','自动匹配'],['chapter','按原章节归类'],...destinations].map(([v,name])=>'<option value="'+esc(v)+'" '+(v===current?'selected':'')+'>'+esc(name)+'</option>').join('')+'</select></label></details></article>';
   }
   function reveal(card,expanded){
     const id=card.dataset.ref,box=card.querySelector('.kp-analysis'),btn=card.querySelector('[data-wqk=toggle-q]');
@@ -15327,13 +15452,13 @@ const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&
       (n?'<button class="kp-primary" data-wqk="jump">直接练错题</button>':'')+
       '<button data-wqk="guide">'+(state.guideOpen?'收起讲义':'查看讲义')+'</button></div></div>';
     if(state.guideOpen){
-      const sections=t.bodyMd.split(/\n(?=### )/);
+      const sections=(t.bodyMd||'').split(/\n(?=### )/);
       const nav=sections.map((section,i)=>{
         const h=section.match(/^### ([^\n]+)/);
         return h?'<button data-wqk="section" data-idx="'+i+'">'+esc(h[1].replace(/[*$]/g,''))+'</button>':'';
       }).join('');
       html+='<div class="wqk-panel">'+(nav?'<details class="kp-index"><summary>章节目录</summary>'+nav+'</details>':'')+
-        sections.map((text,i)=>'<section id="kp-section-'+i+'">'+slotHtml(text)+'</section>').join('')+
+        notebook(t)+sections.filter(Boolean).map((text,i)=>'<section id="kp-section-'+i+'">'+slotHtml(text)+'</section>').join('')+
         (n?'<button class="wqn-btn" data-wqk="jump">练习关联错题</button>':'')+'</div>';
     }
     if(n){
@@ -15344,7 +15469,8 @@ const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&
   }
   function ordered(t){
     const done=new Set(prefs.known[t.id]||[]);
-    return t.refs.slice().sort((a,b)=>Number(done.has(a.id))-Number(done.has(b.id)));
+    const rank=r=>state.focusId===r.id?-1:(state.cause&&r.cause!==state.cause?2:0)+Number(done.has(r.id));
+    return t.refs.slice().sort((a,b)=>rank(a)-rank(b));
   }
   function loadExpandedImages() {
     if (!bodyEl) return;
@@ -15389,7 +15515,7 @@ const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&
     var topbar = root.querySelector('.wqn-topbar');
     if (topbar) {
       topbar.innerHTML = state.view === 'detail'
-        ? '<button class="wqn-top-btn" data-wqk="back">‹ 返回列表</button>' +
+        ? '<button class="wqn-top-btn" data-wqk="back">‹ '+(trail.length?'返回上页':'返回列表')+'</button>' +
           '<div class="wqn-top-title">易错知识点</div>' +
           '<button class="wqn-top-btn" data-wqk="close">关闭</button>'
         : topbarSimpleHtml();
@@ -15417,7 +15543,7 @@ const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&
 
 
   function reset(){
-    close();account=null;resume=null;prefs=null;CURATED=[];
+    close();trail=[];nextBank=null;account=null;resume=null;prefs=null;CURATED=[];
     Object.assign(state,{model:null,questions:[],query:'',activeId:'',expandedQ:Object.create(null),loading:false,error:''});
   }
   function open(restore=false){
@@ -15438,13 +15564,14 @@ const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&
     document.body.appendChild(root);
     bodyEl = root.querySelector('#wqn-body');
 
-    if(!restore)Object.assign(state,{view:'list',subject:'全部',onlyTodo:false,query:'',guides:false,activeId:'',limit:40,_restoreListScroll:false,expandedQ:Object.create(null)});
+    if(!restore){trail=[];resume=null;}
+    if(!restore)Object.assign(state,{cause:'',view:'list',subject:'全部',onlyTodo:false,query:'',guides:false,activeId:'',limit:40,_restoreListScroll:false,expandedQ:Object.create(null)});
     bindEvents();
     if(restore){render({});return;}
     loadQuestions(true);
   }
   function close() {
-    loadSeq++;
+    nextBank=null;loadSeq++;
     document.removeEventListener('keydown', onKeydown);
     if (!root) return;
     root.remove();
@@ -15473,6 +15600,11 @@ const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&
     }else if(root&&history.state?.kpItem===resume.key)close();
   });
   function back(){
+    while(trail.length){
+      const previous=trail.pop();
+      if(!findTopic(previous.activeId))continue;
+      Object.assign(state,previous);render({});bodyEl.scrollTop=previous.y;return;
+    }
     const id=state.activeId;
     state._restoreListScroll=true;state.view='list';render({});
     Array.from(bodyEl.querySelectorAll('.wqk-title')).find(b=>b.dataset.id===id)?.focus({preventScroll:true});
@@ -15494,7 +15626,7 @@ const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&
       const id=sel.dataset.assign;
       if(sel.value)prefs.overrides[id]=sel.value;else delete prefs.overrides[id];
       savePrefs();
-      state.model=buildModel(state.questions);back();toast('已在本机调整归类');
+      state.model=buildModel(state.questions);trail=[];back();toast('已在本机调整归类');
     });
     root.addEventListener('click', function (e) {
       if (!root) return;
@@ -15509,19 +15641,32 @@ const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&
 
       if(!active(account))return;
       if(act==='back')return back();
+      if(act==='cause'){state.cause=state.cause===btn.dataset.val?'':btn.dataset.val;state.limit=40;render({keepScroll:true});return;}
+      if(act==='more-notes'){state.noteLimit=(state.noteLimit||5)+10;render({keepScroll:true});return;}
+      if(act==='source'){
+        const id=btn.dataset.qid,entry=state.model.byQuestion.get(id);
+        if(!entry)return;
+        const t=findTopic(state.activeId).refs.some(r=>r.id===id)?findTopic(state.activeId):findTopic(entry.topic);
+        if(!t)return;
+        if(trail.length>=12)trail.shift();
+        trail.push({activeId:state.activeId,guideOpen:state.guideOpen,expandedQ:state.expandedQ,qLimit:state.qLimit,noteLimit:state.noteLimit,focusId:state.focusId,y:bodyEl.scrollTop});
+        state.activeId=t.id;state.expandedQ=Object.create(null);state.guideOpen=false;state.qLimit=20;state.focusId=id;render({});
+        const card=bodyEl.querySelector('[data-ref]');if(card){card.tabIndex=-1;card.focus({preventScroll:true});card.scrollIntoView({block:'start'});}
+        return;
+      }
       if(act==='tab'){
-        state.guides=btn.dataset.val==='1';state.query='';state.limit=40;render({});return;
+        state.cause='';state.guides=btn.dataset.val==='1';state.query='';state.limit=40;render({});return;
       }
       if(act==='more'){state.limit+=40;renderCardsOnly();return;}
       if(act==='more-q'){state.qLimit+=20;render({keepScroll:true});return;}
       if(act==='jump'){bodyEl.querySelector('.wqk-sec-title')?.scrollIntoView({block:'start'});return;}
       if(act==='guide'){state.guideOpen=!state.guideOpen;render({keepScroll:true});return;}
       if(act==='section'){document.getElementById('kp-section-'+Number(btn.dataset.idx))?.scrollIntoView({block:'start'});return;}
-      if(act==='subj'){state.subject=btn.dataset.subj;render({});return;}
+      if(act==='subj'){state.cause='';state.subject=btn.dataset.subj;render({});return;}
       if(act==='toggle-todo'){state.onlyTodo=!state.onlyTodo;render({keepScroll:true});return;}
       if(act==='open-topic'){
         listScrollTop=bodyEl.scrollTop;state.activeId=btn.dataset.id;
-        state.view='detail';state.guideOpen=state.guides;state.qLimit=20;
+        trail=[];state.focusId='';state.noteLimit=5;state.view='detail';state.guideOpen=state.guides;state.qLimit=20;
         state.expandedQ=Object.create(null);render({});
         root.querySelector('[data-wqk=back]')?.focus({preventScroll:true});return;
       }
@@ -15561,7 +15706,7 @@ const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&
     });
   }
 
-  window.WQNotes={__isKnowledgeModule:true,open,close,reset,canReturn};
+  window.WQNotes={__isKnowledgeModule:true,open,close,reset,canReturn,onBank};
 })();
 
 

@@ -2572,6 +2572,19 @@ body.wq-selecting-body #cards-wrap{padding-bottom:calc(140px + env(safe-area-ins
 .wqs-topic small{font-size:13px;line-height:1.55;color:#587067;overflow-wrap:anywhere}
 .wqs-back{margin:10px 0 4px;justify-content:flex-start;flex-wrap:wrap}
 .wqs-back span{font-weight:400;color:#566c64}
+.wqs-topic:only-child{grid-column:1/-1}
+.wqs-topic .wqs-top{font-size:13px;flex-wrap:wrap;gap:3px}
+.wqs-topic .wqs-symbol{min-width:34px;width:auto;padding:0 5px}
+.wqs-path{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:14px;min-width:0}
+.wqs-path strong{overflow-wrap:anywhere}
+.wqs-path span{font-size:13px;font-weight:400;color:#5d716a}
+.wqs-heading>.wqs-path .wqs-back{margin:0}
+.wqs-heading>button{flex:none}
+.wqs-actions{display:flex;gap:10px;margin:0 0 14px}
+.wqs-actions button{flex:1;display:flex;gap:7px;align-items:center;justify-content:center;background:#e2f2ea;color:#11644e;border:1px solid #cbe5d8;border-radius:12px;min-height:42px;font-weight:600;font-size:14px;cursor:pointer}
+.wqs-actions button:last-child{background:#fff}
+.wqs-actions .s-icon{width:17px;height:17px}
+.wqs-grid .wqs-topic small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 .main-col:has(.wqs-grid) .s-sort{display:none}
 @media(max-width:480px){.wqs-grid{gap:10px}.wqs-topic{padding:13px}.wqs-topic strong{font-size:16px;gap:2px}}
 @media(max-width:345px){.wqs-grid{grid-template-columns:1fr}}
@@ -7665,10 +7678,10 @@ window.WQDrillPrep = {
         if(i>=0)goQuestion(list[i+Number(t.dataset.step)]?.id,true);break;
       }
       case 'again': case 'learned':gradeStudy(act==='learned');break;
-      case 'shelf-open':setShelf(t.dataset.name);break;
-      case 'shelf-all':setShelf('*');break;
-      case 'shelf-back':state.search='';study.tab='';setShelf('');break;
-      case 'tab':study.shelf='';study.tab=t.dataset.tab; study.limit=30; renderApp(true);break;
+      case 'shelf-open':setShelf([...shelfPath(),t.dataset.name]);break;
+      case 'shelf-all':setShelf([...shelfPath(),'*']);break;
+      case 'shelf-back':state.search='';study.tab='';setShelf(shelfPath().slice(0,-1),true);break;
+      case 'tab':study.tab=t.dataset.tab; study.limit=30; renderApp(true);break;
       case 'sort-date':study.sort=study.sort==='new'?'old':'new';renderApp(true);break;
       case 'more-rows':{
         const rows=filteredItems(), more=rows.slice(study.limit,study.limit+30);
@@ -8543,12 +8556,14 @@ function cacheScope() {
   }
 
   // chapter 字段统一格式为「章节·题型」，解析出章节与具体题型两级
-  const TOP_SUBJECTS = ['数学', '数据结构', '计算机组成原理', '操作系统', '计算机网络', '政治'];
+  const TOP_SUBJECTS = ['数学', '数据结构', '计算机组成原理', '操作系统', '计算机网络', '政治','英语','其他学科'];
 
   function catSubjectOf(it) {
     if (!it) return '';
     if (moduleOf(it) === 'math') return '数学';
     const s = String(it.subject || '').trim();
+    if (/英语|English/i.test(s))return '英语';
+    if (/^(其他学科|通信原理|数据库系统|信号与系统|数据库原理|数据库)$/.test(s))return '其他学科';
     if (s === '数据结构') return '数据结构';
     if (s === '计算机组成原理' || s === '计组' || s === '计算机组成' || s === '组成原理') return '计算机组成原理';
     if (s === '操作系统') return '操作系统';
@@ -8631,7 +8646,7 @@ function cacheScope() {
     let prev = searchCache.get(it);
     if (!prev || prev.note!==it.note || prev.updated!==it.updated_at) {
       prev={note:it.note,updated:it.updated_at,text:foldSearch([it.question_md,it.answer_md,it.solution_md,
-        it.note,it.error_reason,it.review_note,it.chapter,it.subject,catSubjectOf(it),it.difficulty,...(it.options||[]),...(it.tags||[])].join(' '))};
+        it.note,it.error_reason,it.review_note,it.chapter,it.subject,catSubjectOf(it),...bankGroup(it),it.difficulty,...(it.options||[]),...(it.tags||[])].join(' '))};
       searchCache.set(it,prev);
     }
     return prev.text;
@@ -8644,11 +8659,12 @@ function cacheScope() {
     const label=[it.subject,sec,typ].join(' '), q=String(it.question_md||'');
     if(/线性代数|高等代数|矩阵|行列式/.test(label))return '线性代数';
     if(/概率|数理统计|随机变量/.test(label))return '概率与统计';
+    if(/级数/.test(label))return '无穷级数';
     if(/数列|递推|单调有界/.test(label)||/数列|递推数列/.test(q))return '数列极限';
     if(/无穷小.*阶|阶.*无穷小|泰勒.*(系数|公式证明|多项式)/.test(typ||sec)||/无穷小.{0,6}阶|阶数最高|阶数最低/.test(q))return '无穷小与泰勒';
+    if(/多元函数积分|重积分|曲线积分|曲面积分/.test(label))return '多元积分';
     if(/多元|偏导|全微分|方向导数|梯度/.test(label))return '多元微分';
     if(/微分方程/.test(label))return '微分方程';
-    if(/级数/.test(label))return '无穷级数';
     if(/渐近线|切线|法线|可导|求导|高阶导数|导数定义/.test(typ)||/渐近线|求.*切线方程|可导的.*条件/.test(q))return '导数与微分';
     if(/函数极限|极限计算|求极限|幂指.*极限/.test(label)||/求.{0,6}极限|求\s*\$?\\(?:displaystyle\s*)?lim/.test(q))return '函数极限';
     if(/积分|原函数/.test(label))return '积分学';
@@ -8658,46 +8674,97 @@ function cacheScope() {
     if(/极限/.test(label))return '函数极限';
     return sec||it.subject||'其他数学';
   }
+  // Each question has one subject and one topic. Never rewrite stored metadata.
+  const bankMajors=['数学','计算机 408','政治','英语','其他学科','待解答'];
+  const csCourses=['数据结构','计算机组成原理','操作系统','计算机网络'];
+  function bankGroup(it){
+    if(it.status!=='done')return ['待解答','等待解答'];
+    const {sec,typ}=chapParts(it),cat=catSubjectOf(it);
+    const raw=String(it.subject||'').trim(), label=[raw,sec,typ].join(' ');
+    if(raw==='其他学科')return ['其他学科',sec||'待分类'];
+    if(/英语|四六级|English/i.test(raw)){
+      const topic=/新题型|七选五|段落排序/.test(label)?'新题型':/完形|完型/.test(label)?'完形填空':/翻译|英译汉/.test(label)?'翻译':/作文|写作/.test(label)?'写作':/阅读/.test(label)?'阅读理解':typ||sec||'综合';
+      return ['英语',topic];
+    }
+    if(cat==='其他学科')return ['其他学科',raw];
+    if(cat==='数学'||/^(高数|线代|概率论与数理统计)$/.test(raw)){
+      const topic=raw==='线代'?'线性代数':raw==='高数'?shelfOf({...it,subject:'高等数学'}):shelfOf(it);
+      return ['数学',topic];
+    }
+    if(csCourses.includes(cat)||/408/.test(raw)){
+      return ['计算机 408',csCourses.find(x=>label.includes(x))||
+        (csCourses.includes(cat)?cat:/计组/.test(label)?'计算机组成原理':/计网/.test(label)?'计算机网络':'综合')];
+    }
+    if(cat==='政治'||/马原|毛中特|史纲|思修|新思想/.test(raw)){
+      const topic=/马原|马克思主义基本原理|唯物辩证法|认识论|唯物史观|政治经济学|科学社会主义/.test(label)?'马原':/史纲|近现代史/.test(label)?'史纲':/思修|思法|思想道德/.test(label)?'思修与法治':/新思想|习近平|新时代/.test(label)?'新思想':/毛中特|毛概|毛泽东|中国特色社会主义理论体系/.test(label)?'毛中特':typ||sec||'综合';
+      return ['政治',topic];
+    }
+    return ['其他学科',raw||sec||'待分类'];
+  }
+  function shelfPath(){
+    if(!study.shelf)return [];
+    try{const path=JSON.parse(study.shelf);
+      if(Array.isArray(path)&&path.length<=2&&path.every(x=>typeof x==='string'))return path;
+    }catch(_){}
+    return [];
+  }
   function shelfMatches(it){
-    return !study.shelf||study.shelf==='*'||study.shelf===shelfOf(it);
+    const path=shelfPath();
+    if(!path.length||path[0]==='*')return true;
+    const [major,topic]=bankGroup(it);
+    return major===path[0]&&(!path[1]||path[1]==='*'||topic===path[1]);
   }
   function shelfOverview(){
-    return !study.shelf&&!state.selectMode&&!hasNarrowingFilter();
+    const path=shelfPath();
+    return path.length<2&&!path.includes('*')&&!state.selectMode&&!hasNarrowingFilter();
+  }
+  function shelfLabel(){
+    return shelfPath().filter(x=>x!=='*').join(' / ');
+  }
+  function shelfNav(n){
+    const path=shelfPath();
+    if(!path.length)return '';
+    const title=path.at(-1)==='*'?'全部题目':path.at(-1);
+    return '<div class="wqs-path"><button class="wqs-back" data-act="shelf-back">'+glyph('left')+
+      escHtml(path.length===2?path[0]:'全部科目')+'</button><span>/</span><strong>'+escHtml(title)+'</strong><span>'+n+' 道</span></div>';
   }
   function shelfHtml(items){
-    const styles={
-      '函数极限':['lim','等价替换、幂指型'],
-      '导数与微分':['ƒ′','求导、切线、渐近线'],
-      '数列极限':['aₙ','递推、单调有界'],
-      '无穷小与泰勒':['Tₙ','定阶、待定系数']
-    };
+    const path=shelfPath(),root=!path.length;
+    const marks=new Map([['数学','∑'],['计算机 408','408'],['政治','政'],['英语','Aa'],['函数极限','lim'],['导数与微分','ƒ′'],['数列极限','aₙ'],['无穷小与泰勒','Tₙ']]);
     const groups=new Map();
     for(const it of items){
-      const name=shelfOf(it);
+      const name=bankGroup(it)[path.length];
       if(!groups.has(name))groups.set(name,[]);
       groups.get(name).push(it);
     }
-    const cards=[...groups].sort((a,b)=>b[1].length-a[1].length||a[0].localeCompare(b[0],'zh-CN'));
-    return '<div class="wqs-heading"><strong>按专题复习</strong><button data-act="shelf-all">全部题目 '+items.length+glyph('right')+'</button></div>'+
+    const cards=[...groups].sort(([a,x],[b,y])=>root?bankMajors.indexOf(a)-bankMajors.indexOf(b):y.length-x.length||a.localeCompare(b,'zh-CN'));
+    const caption=new Map([['函数极限','等价替换、幂指型'],['导数与微分','求导、切线、渐近线'],['数列极限','递推、单调有界'],['无穷小与泰勒','定阶、待定系数']]);
+    const overview=root?'<strong>按科目复习</strong>':shelfNav(items.length);
+    const actions=!root&&path[0]!=='待解答'?'<div class="wqs-actions"><button data-act="review">'+glyph('book')+'复习本类</button><button data-act="open-export">'+glyph('download')+'本类组卷</button></div>':'';
+    return '<div class="wqs-heading">'+overview+'<button data-act="shelf-all">全部题目'+glyph('right')+'</button></div>'+actions+
       '<div class="wqs-grid">'+cards.map(([name,rows],i)=>{
-        const style=Object.hasOwn(styles,name)?styles[name]:null;
-        const sample=[...new Set(rows.map(it=>chapParts(it).typ||chapParts(it).sec).filter(v=>v&&v!==name))].slice(0,3).join('、');
-        const caption=(style&&rows.length>1?style[1]:'')||sample||(name==='待解答'?'完成解答后自动归类':'查看本组题目');
+        const topics=[...new Set(rows.map(it=>root?bankGroup(it)[1]:chapParts(it).typ||chapParts(it).sec).filter(x=>x&&x!==name))];
+        const sample=topics.slice(0,groups.size===1?4:2).join('、');
+        const sub=name==='待解答'?'解答后自动归类':(!root&&rows.length>1&&caption.get(name))||sample||'查看本组题目';
+        const focus=rows.filter(it=>recordFor(it).focus).length;
         return '<button type="button" class="wqs-topic tone-'+(i%4)+'" data-act="shelf-open" data-name="'+escHtml(name)+'">'+
-          '<span class="wqs-top"><span class="wqs-symbol" aria-hidden="true">'+(style?style[0]:glyph('book'))+'</span><span>'+rows.length+' 道</span></span>'+
-          '<strong>'+escHtml(name)+glyph('right')+'</strong><small>'+escHtml(caption)+'</small></button>';
+          '<span class="wqs-top"><span class="wqs-symbol" aria-hidden="true">'+(marks.get(name)||glyph('book'))+'</span><span>'+rows.length+' 道 · 重点 '+focus+'</span></span>'+
+          '<strong>'+escHtml(name)+glyph('right')+'</strong><small>'+escHtml(sub)+'</small></button>';
       }).join('')+'</div>';
   }
-  function setShelf(name){
-    study.shelf=name;study.limit=30;
+  function setShelf(path,back=false){
+    const key=path.length?JSON.stringify(path):'';
+    study.shelf=key;study.limit=30;
     try{
-      if(name) history.pushState({wqShelf:name},'',location.href);
-      else history.replaceState(null,'',location.href);
+      if(back)history.replaceState({wqShelf:key},'',location.href);
+      else history.pushState({wqShelf:key},'',location.href);
     }catch(_){}
     renderApp(true);
     const box=document.querySelector('.tab-row');
     if(box)window.scrollBy(0,box.getBoundingClientRect().top-76);
   }
+
+
 
   function filteredItems() {
     const words=foldSearch(state.search.trim()).split(' ').filter(Boolean);
@@ -9238,14 +9305,14 @@ function reviewHero() {
       '<button class="do-review" '+(action?'data-act="'+action+'"':'disabled')+'>'+label+glyph('next')+'</button></div>';
   }
   function tabsHtml() {
-    const all=allCatItems(), counts=[all.length,all.filter(it=>recordFor(it).focus).length,all.filter(it=>markFor(it.id).star).length,all.filter(it=>it.needs_review).length,all.filter(it=>it.status!=='done').length];
+    const all=allCatItems().filter(shelfMatches), counts=[all.length,all.filter(it=>recordFor(it).focus).length,all.filter(it=>markFor(it.id).star).length,all.filter(it=>it.needs_review).length,all.filter(it=>it.status!=='done').length];
     return [['','全部'],['focus','重点'],['star','收藏'],['check','待核对'],['wait','待解答']].map(([tab,name],idx)=>
       '<button class="list-tab" data-tab="'+tab+'" data-act="tab" aria-pressed="'+(tab===study.tab)+'">'+name+'<span>'+counts[idx]+'</span></button>').join('');
   }
   function renderList(){
     const app=document.getElementById('app');
     const ex=activeExtraFilterCount(), search=escHtml(state.search);
-    const title=study.topic||state.qtypeFilter||state.sectionFilter||state.subjectFilter||'我的题库';
+    const title=study.topic||state.qtypeFilter||state.sectionFilter||state.subjectFilter||(shelfLabel()?shelfPath()[0]:'我的题库');
     const crumb=[state.subjectFilter,state.sectionFilter,state.qtypeFilter,study.topic,state.filterDifficulty].filter(Boolean);
     app.innerHTML=topbarHtml()+
       '<div class="app-shell v5-shell">'+sidebarHtml()+'<main class="main-col">'+
@@ -9255,9 +9322,9 @@ function reviewHero() {
       (state.mode!=='demo'?'<button data-act="open-grading">'+glyph('pencil')+'批改作业</button>':'')+
       '<button data-act="open-export">'+glyph('download')+'组卷与导出</button>'+
       '<button class="primary" data-act="album">'+glyph('add')+'上传错题</button></div>'+
-      '<span class="mobile-count">'+allCatItems().length+' 道</span></div>'+
+      '<span class="mobile-count">'+allCatItems().filter(shelfMatches).length+' 道</span></div>'+
       '<div class="find-row"><label class="find-box">'+glyph('search')+
-      '<input type="search" autocomplete="off" aria-label="搜索错题" id="search-input" placeholder="搜索题干、考点、笔记或答案" value="'+search+'">'+
+      '<input type="search" autocomplete="off" aria-label="搜索错题" id="search-input" placeholder="'+(shelfLabel()?'搜索当前分类':'搜索题干、考点、笔记或答案')+'" value="'+search+'">'+
       '<kbd>/</kbd><button type="button" class="tool" aria-label="清空搜索" data-act="clear-search">'+glyph('clear')+'</button></label>'+
       '<button type="button" class="btn btn-sm '+((state.filterPanelOpen||ex)?'btn-soft':'btn-ghost')+'" id="btn-filter-panel" data-act="toggle-filter-panel" aria-expanded="'+!!state.filterPanelOpen+'">'+glyph('filter')+'筛选'+(ex?' · '+ex:'')+'</button>'+
       '<button type="button" class="btn btn-sm '+(state.selectMode?'btn-soft':'btn-ghost')+'" id="btn-select-mode" data-act="toggle-select-mode">'+(state.selectMode?'退出多选':'多选')+'</button></div>'+
@@ -9296,7 +9363,7 @@ function reviewHero() {
     const sel=!!state.selectedIds[it.id], c=TOP_SUBJECTS.indexOf(cat);
     const mark=markFor(it.id),rec=recordFor(it);
     const note=[isPending?'待解答':(it.needs_review?'待核对':''),it.difficulty||'',...(it.tags||[]).slice(0,2)].filter(Boolean);
-    const path=[...new Set([shelfOf(it),chapter.sec!==it.subject&&chapter.sec!==cat&&cat!=='数学'?chapter.sec:'',chapter.typ||chapter.sec].filter(v=>v&&v!==cat))].join('  /  ');
+    const path=[...new Set([bankGroup(it)[1],chapter.sec!==it.subject&&chapter.sec!==cat&&cat!=='数学'?chapter.sec:'',chapter.typ||chapter.sec].filter(v=>v&&v!==cat))].join('  /  ');
     renderQueue.push({domId:'qp-'+it.id,md:it.question_md||(isPending?'题目已上传，等待云端解答。':'查看原题照片')});
     return '<article class="q-row-card'+(state.selectMode?' is-selecting':'')+(sel&&state.selectMode?' is-selected':'')+'" tabindex="0" data-act="open-item" data-id="'+id+'">'+
       (state.selectMode?'<span class="q-sel-hit" data-act="toggle-select-item" data-id="'+id+'"><input class="q-sel-input" type="checkbox" aria-label="选择题目" '+(sel?'checked':'')+'></span>':'')+
@@ -9314,7 +9381,7 @@ function reviewHero() {
   function renderCardsHtml(){
     const items=filteredItems();
     if(items.length&&shelfOverview())return shelfHtml(items);
-    const back=study.shelf?'<button class="wqs-back" data-act="shelf-back">'+glyph('left')+'全部专题 <span>/ '+escHtml(study.shelf==='*'?'全部题目':study.shelf)+' · '+items.length+' 道</span></button>':'';
+    const back=shelfNav(items.length);
     if(!items.length){
       if(!state.lastSync&&!state.syncError&&state.mode==='unlocked'&&!allCatItems().length)
         return '<div class="initial-loading" role="status">正在同步…</div>';
@@ -10633,7 +10700,7 @@ function excerptForTutor(value,limit){
       const prefix = opts.expSubject ? opts.expSubject + '-' : '';
       return (prefix + (short || '章节题型')).slice(0, 28);
     }
-    if (opts.scope === 'current') return '当前筛选';
+    if (opts.scope === 'current') return shelfLabel()||'当前筛选';
     return '全部错题';
   }
 
@@ -10762,7 +10829,7 @@ function excerptForTutor(value,limit){
     if (!opts.scope || opts.scope === 'module') opts.scope = 'subject';
     if (!singleId) {
       if (state.selectMode && Object.keys(state.selectedIds).length) opts.scope='selected';
-      else if (hasNarrowingFilter()) opts.scope='current';
+      else if (hasNarrowingFilter()||study.shelf) opts.scope='current';
       else if (opts.scope==='selected') opts.scope='subject';
     }
     if (state.subjectFilter && TOP_SUBJECTS.indexOf(state.subjectFilter) !== -1) {
@@ -10818,7 +10885,7 @@ function excerptForTutor(value,limit){
         ...(state.selectMode && Object.keys(state.selectedIds).length ? {selected:'仅导出勾选的题目'} : {}),
         subject: '按科目',
         chapter: '按章节或题型',
-        current: '当前筛选',
+        current: shelfLabel()?escHtml(shelfLabel())+' · 当前范围':'当前筛选',
         all: '全部错题'
       };
       scopeHtml = '<label class="field" for="exp-scope-select" style="margin-top:8px">导出范围</label>' +

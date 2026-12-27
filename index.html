@@ -1486,19 +1486,19 @@ body.wq-selecting-body { padding-bottom: 140px !important; }
 .tutor-meta-note{white-space:pre-wrap;overflow-wrap:anywhere}
 </style>
 <style>
-.to-doubao{margin-top:12px;border:1px solid #cfe3d9;border-radius:16px;background:#f3f9f5;padding:12px 14px;font-size:14px;color:#193d32;scroll-margin-block:18px 100px}
-.to-doubao [hidden]{display:none!important}
-.to-doubao header,.to-doubao .db-actions,.to-doubao .db-choices{display:flex;align-items:center;gap:4px 10px;flex-wrap:wrap}
-.to-doubao header{justify-content:space-between}
-.to-doubao label{display:inline-flex;align-items:center;gap:5px;min-height:36px;margin:0;color:#36584c;font-size:13px;cursor:pointer}
-.to-doubao input{width:16px;height:16px;margin:0;accent-color:#106a53}
-.to-doubao .db-frame{max-height:min(46vh,500px);overflow:auto;border-radius:10px;margin:8px 0 12px;background:white;border:1px solid #dce8e1}
-.to-doubao .db-preview{display:block;width:100%;max-width:clamp(410px,calc(min(45vh,490px) * var(--fit,1)),660px);margin:auto;-webkit-touch-callout:default;user-select:auto}
-.to-doubao small{display:block;font-size:13px;line-height:1.6;color:#416054;margin:6px 0}
-.to-doubao small[data-error]{color:#9a3923}
-.to-doubao a{text-decoration:none}
-.to-doubao .db-actions .tutor-link{color:#185f4a;display:inline-flex;align-items:center;min-height:40px;padding:2px 4px}
-.to-doubao .db-actions .btn{font-size:14px;min-height:42px;padding:8px 14px}
+.to-chatgpt{margin-top:12px;border:1px solid #cfe3d9;border-radius:16px;background:#f3f9f5;padding:12px 14px;font-size:14px;color:#193d32;scroll-margin-block:18px 100px}
+.to-chatgpt [hidden]{display:none!important}
+.to-chatgpt header,.to-chatgpt .db-actions,.to-chatgpt .db-choices{display:flex;align-items:center;gap:4px 10px;flex-wrap:wrap}
+.to-chatgpt header{justify-content:space-between}
+.to-chatgpt label{display:inline-flex;align-items:center;gap:5px;min-height:36px;margin:0;color:#36584c;font-size:13px;cursor:pointer}
+.to-chatgpt input{width:16px;height:16px;margin:0;accent-color:#106a53}
+.to-chatgpt .db-frame{max-height:min(46vh,500px);overflow:auto;border-radius:10px;margin:8px 0 12px;background:white;border:1px solid #dce8e1}
+.to-chatgpt .db-preview{display:block;width:100%;max-width:clamp(410px,calc(min(45vh,490px) * var(--fit,1)),660px);margin:auto;-webkit-touch-callout:default;user-select:auto}
+.to-chatgpt small{display:block;font-size:13px;line-height:1.6;color:#416054;margin:6px 0}
+.to-chatgpt small[data-error]{color:#9a3923}
+.to-chatgpt a{text-decoration:none}
+.to-chatgpt .db-actions .tutor-link{color:#185f4a;display:inline-flex;align-items:center;min-height:40px;padding:2px 4px}
+.to-chatgpt .db-actions .btn{font-size:14px;min-height:42px;padding:8px 14px}
 .db-paper{width:660px;box-sizing:border-box;background:#fff;color:#142d28;font:21px/1.65 "Microsoft YaHei UI","PingFang SC",sans-serif;padding:28px 32px;overflow-wrap:anywhere;text-align:left;-webkit-text-size-adjust:100%}
 .db-paper .db-kicker{font-size:17px;font-weight:700;color:#116447;line-height:1.5;margin-bottom:9px}
 .db-paper .db-top{padding:0 0 11px;border-bottom:2px solid #cce4da;margin-bottom:16px}
@@ -2233,7 +2233,7 @@ body.wq-selecting-body .study-nav{display:none}
 #app .danger-zone{background:none;border:0;display:flex;align-items:center;gap:14px;color:#778980;box-shadow:none;padding:7px 0}
 #app .danger-zone .sec-title{display:none}
 #app .danger-zone .btn{margin:0 0 0 auto;font-size:12px;flex:none;background:none;color:#995043;border:0}
-#app .tutor-toggle,#app .tutor-head .ico,#app .tutor-welcome svg,#app .tutor-note,#app .tutor-doubao{color:var(--primary)}
+#app .tutor-toggle,#app .tutor-head .ico,#app .tutor-welcome svg,#app .tutor-note,#app .tutor-chatgpt{color:var(--primary)}
 #app .tutor-user{background:#ddf3e8;color:#1e5544}
 #app .tutor-reply{background:#f5f8f5}
 #app .tutor-compose:focus-within{border-color:#5fb398;box-shadow:var(--ui-ring)}
@@ -2639,7 +2639,12 @@ body.wq-selecting-body #cards-wrap{padding-bottom:calc(140px + env(safe-area-ins
  .book-page .rich{font-size:11pt}
 }
 </style>
-</head>
+<style>
+.learn-chat .to-chatgpt{position:absolute;inset:42px 0 0;margin:0;z-index:3;overflow:auto;overscroll-behavior:contain;border-radius:0;background:#f7fbf9}
+.learn-chat .db-text{width:100%;padding:10px;border:1px solid #c7dcd4;background:white;border-radius:12px;margin:12px 0;max-height:32vh;font:inherit;line-height:1.6;resize:vertical}
+.db-images summary{cursor:pointer;padding:12px 0;font-weight:600}
+.learn-chat .tutor-actions{justify-content:space-between}
+</style></head>
 <body>
 <div id="app"></div>
 <input type="file" id="input-camera" accept="image/*" capture="environment" style="display:none">
@@ -9797,7 +9802,7 @@ let previewObserver;
     fail('尚未收到回复。为防重复扣费，没有自动重新提问。');
   }
   // Build a separate, allow-listed page. Never capture the tutor, notes or surrounding UI.
-  async function doubaoPng(it, question, photos, withKey, active) {
+  async function chatgptPng(it, question, photos, withKey, active) {
     const subject = [it.subject, it.chapter].filter(Boolean).join(' · ');
     const stem = displayStem(it).trim(), options = Array.isArray(it.options) ? it.options : [];
     const fields = [subject, stem, ...options, question, ...(withKey ? [it.answer_md, it.solution_md] : [])];
@@ -9905,38 +9910,60 @@ let previewObserver;
     }
   }
 
-  function tutorDoubao(it,question) {
+  function tutorChatGPT(it,question) {
     const root=document.getElementById('tutor-card'), client=state.client;
     if (!it || !root || !client || root.dataset.id!==it.id) return;
-    root.querySelector('.to-doubao')?.remove();
-    const paths=questionPhotos(it).originals;
+    root.querySelector('.to-chatgpt')?.remove();
+    if(speechJob)return toast('请先结束听写');
+    const general=it===generalTutor;
+    if(general&&!question)return toast('请先输入你的问题');
+    const paths=general?[]:questionPhotos(it).originals;
     const box=document.createElement('section');
-    box.className='to-doubao';
-    box.innerHTML='<header><strong>豆包提问图片</strong><button type="button" class="tutor-link db-close">收起</button></header>'+
-      '<div class="db-choices"><label><input type="checkbox" class="db-original">附上原题照片</label><label hidden><input type="checkbox" class="db-only">用原图替代题干</label><label><input type="checkbox" class="db-answer">附上参考解答</label></div>'+
+    box.className='to-chatgpt';
+    box.innerHTML='<header><strong>问 ChatGPT</strong><button type="button" class="tutor-link db-close">收起</button></header>'+
+      '<div class="db-choices"><label><input type="checkbox" class="db-answer">附上参考解答</label></div>'+
+      '<textarea class="db-text" rows="5" readonly aria-label="要复制的提问内容"></textarea>'+
+      '<div class="db-actions"><button class="btn btn-primary db-text-copy">复制提问</button>'+
+      '<a class="tutor-link db-web" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">打开 ChatGPT ↗</a></div>'+
+      '<small>复制后打开 ChatGPT，粘贴并确认发送。不会自动上传。</small>'+
+      '<details class="db-images"><summary>改用图片提问</summary><div class="db-choices"><label><input type="checkbox" class="db-original">附上原题照片</label><label hidden><input type="checkbox" class="db-only">用原图替代题干</label></div>'+
       '<div class="db-frame" hidden><img class="db-preview" alt="题目和本次追问的图片预览"></div>'+
       '<small role="status" aria-live="polite"></small><button class="tutor-link db-retry" hidden>重新生成</button>'+
-      '<div class="db-actions" hidden><button class="btn btn-primary db-share" hidden>分享图片</button><button class="btn btn-primary db-copy">复制图片并打开豆包</button>'+
-      '<a class="tutor-link db-save" download="题目与追问.png">保存图片</a>'+
-      '<a class="tutor-link db-app" href="doubao://flow/chat/chat_page?open_new_conversation=1" referrerpolicy="no-referrer" hidden>打开豆包</a>'+
-      '<a class="tutor-link db-web" href="https://www.doubao.com/chat/" target="_blank" rel="noopener noreferrer">网页版 ↗</a></div>';
-    const get=sel=>box.querySelector(sel), hint=get('small'), preview=get('.db-preview'), frame=get('.db-frame');
-    const original=get('.db-original'), key=get('.db-answer'), open=get('.db-app'), copy=get('.db-copy'), share=get('.db-share');
+      '<div class="db-actions db-image-actions" hidden><button class="btn btn-primary db-share" hidden>分享图片</button><button class="btn btn-primary db-copy">复制图片</button>'+
+      '<a class="tutor-link db-save" download="题目与追问.png">保存图片</a></div></details>';
+    const get=sel=>box.querySelector(sel), hint=get('[role=status]'), preview=get('.db-preview'), frame=get('.db-frame');
+    const original=get('.db-original'), key=get('.db-answer'), copy=get('.db-copy'), share=get('.db-share');
     const only=get('.db-only');
     const mobile=matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPad/.test(navigator.userAgent);
-    const canOpen=!window.chrome?.webview || !!window.studyImageHandoff;
-    if (window.studyImageHandoff) open.target='_blank';
     original.parentElement.hidden=!paths.length;
     original.checked=paths.length>0 && !displayStem(it).trim();
     original.disabled=original.checked;
     key.parentElement.hidden=!(it.answer_md || it.solution_md);
-    get('.db-choices').hidden=original.parentElement.hidden && key.parentElement.hidden;
+    get('.db-choices').hidden=key.parentElement.hidden;
+    const images=get('.db-images'),draft=get('.db-text');
+    images.hidden=general;
+    function updateText(){
+      const value=general?question:[
+        displayStem(it)||'（请另附题目图片）',
+        ...(it.options||[]).map((o,i)=>optionLine(o,i)),
+        key.checked?[it.answer_md,it.solution_md].filter(Boolean).join('\n'):'',
+        question||'请先给出答案，再分步讲解，说明关键步骤的理由和易错点。'
+      ].filter(Boolean).join('\n\n');
+      const unsafe=sensitiveQuestion(value)||!!client.token&&value.includes(client.token);
+      draft.value=unsafe?'请先移除内容中的密钥。':value;
+      get('.db-text-copy').disabled=unsafe;
+    }
+    updateText();
+    get('.db-text-copy').onclick=()=>{
+      if(client!==state.client||curtain)return;
+      draft.select();copyText(draft.value,'已复制，请打开 ChatGPT 粘贴');
+    };
     const input=root.querySelector('.tutor-compose textarea');
     input.blur();
     root.querySelector('.tutor-compose').after(box);
     let seq=0, url='';
     function clear() {
-      get('.db-actions').hidden=frame.hidden=true;
+      get('.db-image-actions').hidden=frame.hidden=true;
       copy.onclick=share.onclick=null;
       preview.removeAttribute('src');
       get('.db-save').removeAttribute('href');
@@ -9946,7 +9973,7 @@ let previewObserver;
     const observer=new MutationObserver(()=>{
       if (!box.isConnected) {observer.disconnect(); ++seq; clear();}
     });
-    observer.observe(document.getElementById('app'),{subtree:true,childList:true});
+    observer.observe(document.body,{subtree:true,childList:true});
     const status=(msg,error=false)=>{hint.textContent=msg;hint.toggleAttribute('data-error',error)};
     get('.db-close').onclick=()=>box.remove();
     async function refresh() {
@@ -9959,7 +9986,7 @@ let previewObserver;
       status('正在本机排版…');
       try {
         const source=original.checked && only.checked ? {...it,question_md:'',options:[]} : it;
-        const png=await doubaoPng(source,question,original.checked?paths:[],key.checked,active);
+        const png=await chatgptPng(source,question,original.checked?paths:[],key.checked,active);
         if (!active()) return;
         if (!png) throw Error();
         url=URL.createObjectURL(png);
@@ -9978,15 +10005,12 @@ let previewObserver;
         share.hidden=!file;
         copy.hidden=!canCopy;
         copy.disabled=false;
-        open.hidden=canCopy || !canOpen;
         const preferShare=file && (mobile || !canCopy);
         share.className=(preferShare?'btn btn-primary':'tutor-link')+' db-share';
         copy.className=(preferShare?'tutor-link':'btn btn-primary')+' db-copy';
-        const launch=canOpen && !mobile;
-        copy.textContent=launch?'复制图片并打开豆包':'复制图片';
-        const paste=mobile?'在豆包输入框长按并选「粘贴」':'在豆包输入框按 '+(/Mac/.test(navigator.platform)?'⌘+V':'Ctrl+V');
-        const instructions=preferShare?'分享时选择豆包。若列表里没有豆包，可保存图片后上传。':
-          canCopy?'复制后，'+paste+'，确认后发送。':'请保存图片，再到豆包上传。';
+        const paste=mobile?'在 ChatGPT 输入框长按并选「粘贴」':'在 ChatGPT 输入框按 '+(/Mac/.test(navigator.platform)?'⌘+V':'Ctrl+V');
+        const instructions=preferShare?'分享时选择 ChatGPT 。若列表里没有 ChatGPT ，可保存图片后上传。':
+          canCopy?'复制后，'+paste+'，确认后发送。':'请保存图片，再到 ChatGPT 上传。';
         status((original.checked?'请检查照片中是否有私人信息。':'')+instructions);
         copy.onclick=async()=>{
           if (!active() || copy.disabled) return;
@@ -9995,8 +10019,6 @@ let previewObserver;
             await navigator.clipboard.write([new ClipboardItem({'image/png':png})]);
             if (!active()) return;
             status('图片已复制。请'+paste+'，核对后发送。');
-            open.hidden=!canOpen;
-            if (launch) open.click();
           } catch {
             if (active()) status('未能复制图片。请保存图片后上传，或长按预览图。',true);
           } finally {
@@ -10008,7 +10030,7 @@ let previewObserver;
           try {await navigator.share({files:[file]});}
           catch (e) {if (active() && e.name!=='AbortError') status('分享未完成，请保存图片后上传。',true);}
         };
-        get('.db-actions').hidden=frame.hidden=false;
+        get('.db-image-actions').hidden=frame.hidden=false;
         if (id===1 && box.getBoundingClientRect().top<innerHeight && box.getBoundingClientRect().bottom>0)
           box.scrollIntoView({block:'nearest'});
       } catch (e) {
@@ -10018,9 +10040,11 @@ let previewObserver;
         get('.db-retry').hidden=false;
       }
     }
-    only.onchange=original.onchange=key.onchange=get('.db-retry').onclick=refresh;
+    only.onchange=original.onchange=get('.db-retry').onclick=refresh;
+    key.onchange=()=>{updateText();if(images.open)refresh();};
+    images.ontoggle=()=>{if(images.open)refresh();else{++seq;clear();}};
+    if(original.checked)images.open=true;
     box.scrollIntoView({block:'nearest'});
-    refresh();
   }
 
 // Keep local teaching material encrypted with the active vault. Each field has its own authenticated slot.
@@ -10123,7 +10147,7 @@ let previewObserver;
         '<div class="tutor-log" tabindex="0" role="log" aria-label="本题对话"></div>' +
         '<div class="tutor-compose">' +
           '<textarea rows="2" maxlength="4000" aria-label="针对本题提问" placeholder="输入你对这道题的疑问…"></textarea>' +
-          '<div class="tutor-actions"><button type="button" class="tutor-link dictate" aria-pressed="false"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></svg><span>听写</span></button><button class="tutor-link tutor-doubao">用图片问豆包</button>' +
+          '<div class="tutor-actions"><button type="button" class="tutor-link dictate" aria-pressed="false"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></svg><span>听写</span></button><button class="tutor-link tutor-chatgpt">问 ChatGPT</button>' +
           '<button class="btn btn-sm btn-primary tutor-send"></button></div><small role="status" class="speech-note">听写由浏览器处理，可能使用云端识别。确认文字后再发送。</small>' +
         '</div>' +
       '</div></section>';
@@ -10416,7 +10440,7 @@ function excerptForTutor(value,limit){
     const secret = get('#tutor-secret'), keyBtn = get('.tutor-key'), config = get('.tutor-key-box');
     const input = get('textarea');
     input.value = s.draft;
-    input.oninput = () => { s.draft = input.value;root.querySelector('.to-doubao')?.remove(); };
+    input.oninput = () => { s.draft = input.value;root.querySelector('.to-chatgpt')?.remove(); };
     log.onscroll = () => {
       if (log.isConnected && log.clientHeight) s.scroll = tutorNearBottom(log) ? null : log.scrollTop;
     };
@@ -10501,7 +10525,7 @@ function excerptForTutor(value,limit){
       if (secret.value) { toast('请先保存新 Key'); return; }
       if (sensitiveQuestion(question)) { toast('请从提问中移除 API Key', true); return; }
       showKey(false);
-      root.querySelector('.to-doubao')?.remove();
+      root.querySelector('.to-chatgpt')?.remove();
       askTutor(s, s.id===generalTutor.id?generalTutor:findItem(s.id), question, key);
     };
     input.onkeydown = function (e) {
@@ -10510,7 +10534,7 @@ function excerptForTutor(value,limit){
         get('.tutor-send').click();
       }
     };
-    get('.tutor-doubao').onclick = () => tutorDoubao(findItem(s.id), input.value.trim());
+    get('.tutor-chatgpt').onclick = () => tutorChatGPT(s.id===generalTutor.id?generalTutor:findItem(s.id), input.value.trim());
     updateKey();
     fold(false);
     drawTutorMessages(root, s);
@@ -10654,7 +10678,6 @@ function excerptForTutor(value,limit){
       const root=wrap.firstElementChild;
       bindSpeech(root);
       if(it===generalTutor){
-        root.querySelector('.tutor-doubao').hidden=true;
         root.querySelector('textarea').placeholder='说说你的疑问，记得补充题目条件…';
         root.querySelector('textarea').setAttribute('aria-label','自由提问');
       }

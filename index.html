@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="wq-version" content="v11.14.0-study">
+<meta name="wq-version" content="v11.15.0-study">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f6f8f5">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1837,6 +1837,9 @@ body.writing-now{overflow:hidden}
 #drill-sheet{width:min(660px,100%);overflow:auto;max-height:90dvh;padding:18px 20px calc(20px + env(safe-area-inset-bottom));overscroll-behavior:contain}
 #drill-sheet .rich,.paper-audit .rich{overflow-x:auto;overflow-wrap:anywhere;max-width:100%;margin:12px 0;line-height:1.9;color:#192f26;font-size:16px}
 #drill-sheet h2{font-size:19px}
+.drill-wait{margin:16px 0;height:64px;background:linear-gradient(100deg,#edf3ef 30%,#f8fbfa 50%,#edf3ef 70%);background-size:250% 100%;border-radius:12px;animation:drill-loading 1.4s linear infinite}
+@keyframes drill-loading{to{background-position:-160% 0}}
+@media(prefers-reduced-motion:reduce){.drill-wait{animation:none}}
 .drill-sub,.drill-note{color:#526d60;font-size:13px;line-height:1.7;margin:12px 0}
 .drill-solution{border-top:1px solid #e0ebe3;padding-top:14px;color:#116447}
 .drill-ops{position:sticky;bottom:-1px;background:white;justify-content:flex-end;padding-top:8px;flex-wrap:wrap}
@@ -6146,7 +6149,7 @@ function dpComputePackItems(base, refIdx, ownPool, targetCount) {
 
 /* ==================== 同类练习预匹配备题管理器 ====================
  * 导入/解答入库后由后台提前把同类相关题搜索好并写入私有仓分桶文件持久化；
- * 用户点击「同类再练」时直接读取已备好的题包，绝不现场去题库翻找匹配。
+ * 优先展示已备题包；未命中时按需匹配，写云端不阻塞开练。
  */
 const DP_PACK_DIR = 'notes_study/drill_packs';
 const DP_ALGO_VER = '2';
@@ -6163,13 +6166,14 @@ let dpSessionClient = null;
 let dpRefIndex = null;
 let dpRefIndexPromise = null;
 let dpWatchingIds = new Set();      // 已导入待解答的题 id，解答入库后立即插队备题
-let dpSeenSolvedIds = new Set();    // 本会话已识别过的已解答题 id
 let dpStageWrites = new Map();      // 待写入云端的 packs: id -> pack
-let dpStageResolvers = [];          // 等待批量落盘完成的 resolve 回调 [{ids:Set, resolve, reject}]
 let dpFlushTimer = null;
 let dpFlushChain = Promise.resolve();
 let dpLocalSaveTimer = null;
 let dpWarmStarted = false;
+let dpExtraTask = null;
+let dpReady = false;
+const dpPaused = () => state.modalOpen === 'drill' || document.hidden;
 let dpMaintenanceTimer = null;
 let dpEnsureInflight = new Map();   // questionId -> Promise（点击兜底单题算包去重）
 
@@ -6184,6 +6188,11 @@ function dpHash32(str){
   return h >>> 0;
 }
 function dpPackSig(base){
+  const norm = x => String(x ?? '').normalize('NFC').replace(/\s+/g, ' ').trim();
+  const raw = JSON.stringify([DP_ALGO_VER, norm(base.question_md), (base.options || []).map(norm)]);
+  return 's:' + dpHash32(raw).toString(16) + ':' + dpHash32(raw.split('').reverse().join('')).toString(16);
+}
+function dpLegacySig(base){
   const raw = DP_ALGO_VER + '|' + (base.chapter || '') + '|' + (Array.isArray(base.tags) ? base.tags.join(',') : '') + '|' +
     (base.difficulty || '') + '|' + String(base.question_md || '').slice(0, 600);
   return dpHash32(raw).toString(16) + ':' + dpHash32(raw.split('').reverse().join('')).toString(16);
@@ -6211,7 +6220,15 @@ function dpGetPackRecord(id){
   const p = dpPackMem.get(id);
   if (!p || !Array.isArray(p.items) || !p.items.length) return null;
   const it = findItem(id);
-  if (it && p.sig !== dpPackSig(it)) return null;
+  if (it) {
+    const sig = dpPackSig(it);
+    if (p.sig !== sig) {
+      // 只迁移与原题确实匹配的旧签名，避免把改过题干的包误判为可用。
+      if (p.sig !== dpLegacySig(it)) return null;
+      p.sig = sig;
+      dpPersistLocalSoon();
+    }
+  }
   return p;
 }
 function dpGetPackItems(base){
@@ -6236,7 +6253,7 @@ function dpRefreshDrillButton(id){
   } catch (_) {}
 }
 function dpTouchDetail(it){
-  if (!it || !it.id || state.mode !== 'unlocked' || !state.client) return;
+  if (!it || !it.id || state.mode !== 'unlocked' || !state.client || dpPaused()) return;
   const ep = dpEpoch, cl = state.client;
   dpLoadBucket(dpBucketOf(it.id), false).then(() => {
     if (ep !== dpEpoch || cl !== state.client) return;
@@ -6249,20 +6266,25 @@ function dpTouchDetail(it){
 }
 
 /* ---------- 本地加密缓存（快速预热按钮与秒开） ---------- */
-function dpPersistLocalSoon(){
-  if (dpLocalSaveTimer) clearTimeout(dpLocalSaveTimer);
-  dpLocalSaveTimer = setTimeout(() => {
-    dpLocalSaveTimer = null;
-    if (state.mode !== 'unlocked' || !state.cryptoKey) return;
-    const all = [...dpPackMem.entries()].sort((a, b) => String(b[1].updated_at || '').localeCompare(String(a[1].updated_at || ''))).slice(0, 120);
-    const packs = {};
-    all.forEach(([k, v]) => { packs[k] = v; });
-    protectedSet(DP_LOCAL_CACHE_KEY, { scope: cacheScope(), packs, savedAt: Date.now() }).catch(() => {});
-  }, 2200);
+function dpPersistLocalNow(){
+  if (!dpLocalSaveTimer) return;
+  clearTimeout(dpLocalSaveTimer);
+  dpLocalSaveTimer = null;
+  if (state.mode !== 'unlocked' || !state.cryptoKey) return;
+  const current = state.route?.id;
+  const list = [...dpPackMem].sort(([a, x], [b, y]) =>
+    Number(b === current) - Number(a === current) || String(y.updated_at || '').localeCompare(String(x.updated_at || '')));
+  const packs = Object.fromEntries(list.slice(0, 120));
+  protectedSet(DP_LOCAL_CACHE_KEY, { scope: cacheScope(), packs, savedAt: Date.now() }).catch(() => {});
 }
+function dpPersistLocalSoon(){
+  if (!dpLocalSaveTimer) dpLocalSaveTimer = setTimeout(dpPersistLocalNow, 300);
+}
+window.addEventListener('pagehide', dpPersistLocalNow);
 async function dpWarmLocalCache(){
   try {
-    const cached = await protectedGet(DP_LOCAL_CACHE_KEY);
+    const ep = dpEpoch, cached = await protectedGet(DP_LOCAL_CACHE_KEY);
+    if (ep !== dpEpoch) return;
     if (!cached || cached.scope !== cacheScope() || !cached.packs || state.mode !== 'unlocked') return;
     for (const [id, p] of Object.entries(cached.packs)) {
       if (p && Array.isArray(p.items) && p.items.length && !dpPackMem.has(id)) dpPackMem.set(id, p);
@@ -6273,13 +6295,21 @@ async function dpWarmLocalCache(){
 /* ---------- 云端分桶读取与写入（写 notes_study/ 不触发任何 Actions） ---------- */
 function dpLoadBucket(b, force){
   const prev = dpBucketMeta.get(b);
-  if (!force && prev && Date.now() - prev.at < 45000) return Promise.resolve(prev.packs);
+  if (!force && prev && Date.now() - prev.at < 45000) {
+    for (const [id, p] of Object.entries(prev.packs)) {
+      if (!dpPackMem.has(id) && findItem(id)) {
+        dpPackMem.set(id, p);
+        dpPersistLocalSoon();
+      }
+    }
+    return Promise.resolve(prev.packs);
+  }
   if (dpBucketInflight.has(b)) return dpBucketInflight.get(b);
   const cl = state.client, ep = dpEpoch;
   if (state.mode !== 'unlocked' || !cl) return Promise.resolve({});
   const job = (async () => {
     const r = await cl.getRawText(dpBucketPath(b), cl.branch || 'main');
-    if (ep !== dpEpoch || cl !== state.client) return {};
+    if (ep !== dpEpoch || cl !== state.client || dpBucketInflight.get(b) !== job) return {};
     let data = null;
     if (r && r.status === 200 && r.text) { try { data = JSON.parse(r.text); } catch (_) {} }
     if (!data || data.algo !== DP_ALGO_VER) data = null;
@@ -6289,16 +6319,21 @@ function dpLoadBucket(b, force){
       if (!p || !Array.isArray(p.items) || !p.items.length) continue;
       const local = dpPackMem.get(id);
       // 本地若刚算出更新的包（尚未推送完成）则不被云端旧包覆盖
-      if (local && String(local.updated_at || '') > String(p.updated_at || '')) {
+      if (local && dpGetPackRecord(id) && String(local.updated_at || '') >= String(p.updated_at || '')) {
         mergedForBucket[id] = local;
       } else {
         dpPackMem.set(id, p);
+        dpGetPackRecord(id);
+        dpPersistLocalSoon();
         mergedForBucket[id] = p;
       }
     }
     // 若本地有该桶刚写入的新包但云端桶尚未包含，也保留在桶视图里
     for (const [id, p] of dpPackMem.entries()) {
-      if (dpBucketOf(id) === b && !mergedForBucket[id] && String(p.updated_at || '')) mergedForBucket[id] = p;
+      if (dpBucketOf(id) !== b || mergedForBucket[id] || !p.updated_at) continue;
+      mergedForBucket[id] = p;
+      // 离开页面前来不及提交的本机包，在确认云端缺失后再补写。
+      if ((r.status === 404 || data) && verified(findItem(id)) && dpGetPackRecord(id)) dpStageWrite(id, p);
     }
     dpBucketMeta.set(b, { at: Date.now(), packs: mergedForBucket });
     return mergedForBucket;
@@ -6314,14 +6349,16 @@ function dpStageWrite(id, pack){
 }
 function dpFlushPendingWrites(forceNow){
   if (dpFlushTimer && forceNow) { clearTimeout(dpFlushTimer); dpFlushTimer = null; }
+  if (dpPaused()) return Promise.resolve({ saved: 0 });
+  const ep = dpEpoch;
   const ids = [...dpStageWrites.keys()];
   if (!ids.length) return Promise.resolve({ saved: 0 });
   const batch = {};
   ids.forEach(id => { batch[id] = dpStageWrites.get(id); dpStageWrites.delete(id); });
-  const waiters = dpStageResolvers.splice(0);
+
   const run = dpFlushChain.catch(() => {}).then(async () => {
     const cl = state.client;
-    if (state.mode !== 'unlocked' || !cl) throw new Error('题库未解锁，预存练习包暂不写入。');
+    if (ep !== dpEpoch || dpPaused() || state.mode !== 'unlocked' || !cl) throw new Error('稍后写入练习包');
     let totalSaved = 0;
     const entriesAll = Object.entries(batch);
     // 每批最多写入 20 个桶，云端已有更新同签名包则不重复写
@@ -6335,6 +6372,7 @@ function dpFlushPendingWrites(forceNow){
     const savedIdSet = new Set();
     for (let start = 0; start < bucketKeys.length; start += 20) {
       const subBuckets = bucketKeys.slice(start, start + 20);
+      if (dpPaused()) throw new Error('稍后写入练习包');
       const clNow = state.client;
       if (state.mode !== 'unlocked' || clNow !== cl) throw new Error('会话已变化，停止写入预存练习包。');
       let committedIds = [];
@@ -6342,8 +6380,8 @@ function dpFlushPendingWrites(forceNow){
         const res = await cl.commitChanges(async ctx => {
           const outEntries = [], okIds = [];
           const reads = subBuckets.map(b => ctx.readJsonAtHead(dpBucketPath(b), { version: 1, algo: DP_ALGO_VER, updated_at: '', packs: {} }));
-          const idxPromise = ctx.readJsonAtHead('data/index.json', { items: [] }).catch(() => ({ items: [] }));
-          const pendPromise = ctx.readJsonAtHead('data/pending.json', { items: [] }).catch(() => ({ items: [] }));
+          const idxPromise = ctx.readJsonAtHead('data/index.json', { items: [] });
+          const pendPromise = ctx.readJsonAtHead('data/pending.json', { items: [] });
           const [rawBuckets, idxData, pendData] = await Promise.all([Promise.all(reads), idxPromise, pendPromise]);
           const validIds = new Set();
           (Array.isArray(idxData?.items) ? idxData.items : []).forEach(x => { if (x && x.id) validIds.add(x.id); });
@@ -6370,6 +6408,7 @@ function dpFlushPendingWrites(forceNow){
             }
             if (dirty) outEntries.push({ path: dpBucketPath(b), content: JSON.stringify({ version: 1, algo: DP_ALGO_VER, updated_at: new Date().toISOString(), packs: merged }) });
           });
+          if (dpPaused() || ep !== dpEpoch) throw new Error('稍后写入练习包');
           return { entries: outEntries, result: { okIds } };
         }, 'chore: update precomputed practice packs', 4);
         committedIds = (res && res.result && Array.isArray(res.result.okIds)) ? res.result.okIds : subBuckets.flatMap(b => groupsByBucket.get(b).map(x => x[0]));
@@ -6382,20 +6421,16 @@ function dpFlushPendingWrites(forceNow){
     }
     // 更新桶缓存时间，避免紧接着回读旧快照覆盖内存
     const now = Date.now();
-    dpSubBucketsTouch(savedIdSet, now);
-    dpPersistLocalSoon();
+    if (ep === dpEpoch) dpSubBucketsTouch(savedIdSet, now);
     return { saved: savedIdSet.size };
   });
   dpFlushChain = run.then(() => {}, () => {});
-  return run.then(res => {
-    waiters.forEach(w => { try { w.resolve(res); } catch (_) {} });
-    return res;
-  }).catch(err => {
+  return run.catch(err => {
+    if (ep !== dpEpoch) return { saved: 0 };
     // 失败：这批写回重试队列尾部（内存中的包仍可立即练习）
     for (const [id, pack] of Object.entries(batch)) {
       if (!dpStageWrites.has(id)) dpStageWrites.set(id, pack);
     }
-    waiters.forEach(w => { try { w.resolve({ saved: 0, error: err.message || String(err) }); } catch (_) {} });
     if (!dpFlushTimer && state.mode === 'unlocked') {
       dpFlushTimer = setTimeout(() => { dpFlushTimer = null; dpFlushPendingWrites(false); }, 12000);
     }
@@ -6417,16 +6452,19 @@ function dpSubBucketsTouch(savedIds, now){
     dpBucketMeta.set(b, { at: now, packs: basePacks });
   }
 }
-function dpSavePackImmediate(id, pack){
-  dpStageWrite(id, pack);
-  // 单题立即 flush：把当前已 stage 的同批一并安全提交
-  return new Promise(resolve => {
-    dpStageResolvers.push({ ids: new Set([id]), resolve });
-    dpFlushPendingWrites(true);
-  });
-}
-
 /* ---------- 参考库预匹配索引与算包 ---------- */
+function dpExtraRows(){
+  if (dpExtraTask) return dpExtraTask;
+  const cl = state.client;
+  const job = cl.getRawText('kb/math_extra.json', cl.branch || 'main').then(r => {
+    const data = r.status === 200 && JSON.parse(r.text);
+    const rows = Array.isArray(data) ? data : data?.items;
+    if (!Array.isArray(rows) || cl !== state.client) throw new Error();
+    return rows;
+  }).catch(() => { if (dpExtraTask === job) dpExtraTask = null; return []; });
+  dpExtraTask = job;
+  return job;
+}
 async function dpEnsureRefIndex(){
   const cl = state.client;
   if (!cl || state.mode !== 'unlocked') throw new Error('题库未解锁');
@@ -6441,14 +6479,13 @@ async function dpEnsureRefIndex(){
     const [rows, tRes, eRes] = await Promise.all([
       refSource(),
       cl.getRawText('kb/math_topics.json', branch).catch(() => null),
-      cl.getRawText('kb/math_extra.json', branch).catch(() => null)
+      dpExtraRows()
     ]);
     await dpSleep(20);
     if (cl !== state.client || state.mode !== 'unlocked') throw new Error('会话已变化');
     const tObj = parseRaw(tRes);
     const topicMap = (tObj && tObj.m && typeof tObj.m === 'object') ? tObj.m : {};
-    const extraRows = parseRaw(eRes);
-    const extraArr = Array.isArray(extraRows) ? extraRows : (extraRows && Array.isArray(extraRows.items) ? extraRows.items : []);
+    const extraArr = eRes;
     if (!Array.isArray(rows) || !rows.length || Object.keys(topicMap).length < 100) {
       throw new Error('同考点标签数据暂未就绪');
     }
@@ -6456,7 +6493,7 @@ async function dpEnsureRefIndex(){
     dpRefIndex = idx;
     dpSessionClient = cl;
     return idx;
-  })().catch(err => { dpRefIndexPromise = null; throw err; });
+  })().catch(err => { if (cl === state.client) dpRefIndexPromise = null; throw err; });
   return dpRefIndexPromise;
 }
 function dpComputePackForBase(base, refIdx){
@@ -6464,35 +6501,43 @@ function dpComputePackForBase(base, refIdx){
   const items = dpCleanPackItems(dpComputePackItems(base, refIdx, ownPool, DP_TARGET_COUNT));
   return { updated_at: new Date().toISOString(), sig: dpPackSig(base), items };
 }
-// 后台预匹配：算包立即进内存可用 + 攒批写云端桶持久化
-async function dpComputeBackgroundPack(base){
-  if (dpGetPackRecord(base.id)) return dpGetPackRecord(base.id);
-  const refIdx = await dpEnsureRefIndex();
-  if (state.mode !== 'unlocked') throw new Error('未解锁');
-  const pack = dpComputePackForBase(base, refIdx);
-  if (pack.items.length) {
-    dpPackMem.set(base.id, pack);
-    dpStageWrite(base.id, pack);
-  }
-  return pack;
-}
-// 点击时兜底（仅用于极端尚未备好情况）：确保算好并持久化到云端桶后才返回
-async function dpEnsurePackNow(base){
-  const exist = dpGetPackRecord(base.id);
-  if (exist) {
-    // 已有本地有效包：触发一次静默持久化确保云端也有，但不阻塞开练
-    return exist;
-  }
-  if (dpEnsureInflight.has(base.id)) return dpEnsureInflight.get(base.id);
-  const p = (async () => {
-    const refIdx = await dpEnsureRefIndex();
-    const pack = dpComputePackForBase(base, refIdx);
-    dpPackMem.set(base.id, pack);
-    if (pack.items.length) await dpSavePackImmediate(base.id, pack);
+// 同一题共享计算，前台只等内存结果。只有精编库同考点题量足够才跳过大库。
+async function dpEnsurePackNow(base, background = false){
+  const id = base.id, ep = dpEpoch, cl = state.client, sig = dpPackSig(base);
+  const exist = dpGetPackRecord(id);
+  if (exist) return exist;
+  if (dpEnsureInflight.has(id)) return dpEnsureInflight.get(id);
+  const active = () => ep === dpEpoch && cl === state.client && state.mode === 'unlocked' &&
+    (!background || !dpPaused() || drill?.base?.id === id);
+  const job = (async () => {
+    let pack;
+    if (!dpRefIndex && dpIsMathSubject(base)) {
+      const extras = await dpExtraRows();
+      if (!active()) return;
+      if (extras.length) pack = dpComputePackForBase(base, dpBuildRefIndex([], {}, extras));
+    }
+    if (!pack || pack.items.length < DP_TARGET_COUNT) {
+      if (!active()) return;
+      const idx = await dpEnsureRefIndex();
+      if (!active()) return;
+      pack = dpComputePackForBase(base, idx);
+    }
+    const current = findItem(id);
+    if (!current || sig !== dpPackSig(current)) return;
+    if (pack.items.length) {
+      dpPackMem.set(id, pack);
+      dpPersistLocalSoon();
+      dpStageWrite(id, pack);
+    }
     return pack;
-  })().finally(() => { dpEnsureInflight.delete(base.id); dpRefreshDrillButton(base.id); });
-  dpEnsureInflight.set(base.id, p);
-  return p;
+  })().finally(() => {
+    if (dpEnsureInflight.get(id) === job) {
+      dpEnsureInflight.delete(id);
+      dpRefreshDrillButton(id);
+    }
+  });
+  dpEnsureInflight.set(id, job);
+  return job;
 }
 
 /* ---------- 后台预匹配队列（导入/解答入库后自动备题） ---------- */
@@ -6512,7 +6557,7 @@ function dpEnqueueIds(ids, priority){
   if (fresh.length) dpKickQueue();
 }
 function dpKickQueue(){
-  if (dpRunning) return;
+  if (dpRunning || dpPaused() || !dpQueue.length) return;
   if (state.mode !== 'unlocked' || !state.client) return;
   dpRunning = true;
   (async () => {
@@ -6520,7 +6565,7 @@ function dpKickQueue(){
     try {
       while (dpQueue.length) {
         if (ep !== dpEpoch || cl !== state.client || state.mode !== 'unlocked') break;
-        if (document.hidden) { await dpSleep(1200); continue; }
+        if (dpPaused()) break;
         const id = dpQueue.shift();
         dpQueuedSet.delete(id);
         const it = findItem(id);
@@ -6533,7 +6578,9 @@ function dpKickQueue(){
             // 先看云端桶是否已备好（其他设备备好的直接拿来用）
             await dpLoadBucket(dpBucketOf(id), false).catch(() => {});
           }
-          if (!dpGetPackRecord(id)) await dpComputeBackgroundPack(it);
+          if (ep !== dpEpoch || cl !== state.client) break;
+          if (dpPaused()) { dpEnqueueIds([id], true); break; }
+          if (!dpGetPackRecord(id)) await dpEnsurePackNow(it, true);
         } catch (_) {
           // 单题失败不中断整批，稍后由维护定时器再扫
         }
@@ -6542,13 +6589,15 @@ function dpKickQueue(){
         await dpSleep(30);
       }
     } finally {
+      if (ep !== dpEpoch) return;
       dpRunning = false;
       dpFlushPendingWrites(true).catch(() => {});
       if (dpQueue.length && state.mode === 'unlocked') setTimeout(dpKickQueue, 400);
     }
   })();
 }
-function dpScanAndEnqueue(forceRescan){
+function dpScanAndEnqueue(){
+  if (!dpReady || dpPaused()) return;
   if (state.mode !== 'unlocked' || !state.client) return;
   // 同步到本地 pending 队列里的新导入题（不论哪个设备或渠道导入）一律加入关注，解答入库后自动备题
   for (const it of (state.pending || [])) {
@@ -6564,30 +6613,12 @@ function dpScanAndEnqueue(forceRescan){
   const need = [];
   for (const it of (state.solved || [])) {
     if (!it || !verified(it)) continue;
-    const isNew = !dpSeenSolvedIds.has(it.id);
-    dpSeenSolvedIds.add(it.id);
-    if (dpGetPackRecord(it.id)) continue;
-    if (dpQueuedSet.has(it.id)) continue;
-    // 一律先确认云端所在桶没有现成包再入队计算，避免新设备/多设备场景重复下载参考库白算
-    const b = dpBucketOf(it.id);
-    const bLoaded = dpBucketMeta.has(b);
-    if (bLoaded && !forceRescan) {
-      need.push(it.id);
-    } else {
-      const ep = dpEpoch, cl = state.client;
-      dpLoadBucket(b, !bLoaded ? false : true).then(() => {
-        if (ep !== dpEpoch || cl !== state.client) return;
-        const cur = findItem(it.id);
-        if (cur && verified(cur) && !dpGetPackRecord(cur.id)) dpEnqueueIds([cur.id], isNew);
-        dpRefreshDrillButton(it.id);
-      }).catch(() => {
-        if (ep === dpEpoch && state.mode === 'unlocked') dpEnqueueIds([it.id], false);
-      });
-    }
+    if (!dpGetPackRecord(it.id) && !dpQueuedSet.has(it.id) && !dpEnsureInflight.has(it.id)) need.push(it.id);
   }
   const bankIds = new Set((allCatItems() || []).map(x => x && x.id).filter(Boolean));
   const orphanIds = [...dpPackMem.keys()].filter(id => !bankIds.has(id) && !dpWatchingIds.has(id));
-  if (orphanIds.length) {
+  if (orphanIds.length && state.client.revision) {
+    dpPersistLocalSoon();
     orphanIds.forEach(id => { dpPackMem.delete(id); dpStageWrites.set(id, { updated_at: '', sig: '', items: [] }); });
     if (dpFlushTimer) clearTimeout(dpFlushTimer);
     dpFlushTimer = setTimeout(() => { dpFlushTimer = null; dpFlushPendingWrites(false); }, 1200);
@@ -6597,58 +6628,66 @@ function dpScanAndEnqueue(forceRescan){
   for (const id of need) dpRefreshDrillButton(id);
 }
 function dpWarmAllBuckets(){
-  if (dpWarmStarted || state.mode !== 'unlocked' || !state.client) return;
+  if (dpWarmStarted || !dpReady || !state.solved.length || dpPaused()) return;
   dpWarmStarted = true;
-  const ep = dpEpoch, cl = state.client;
-  (async () => {
-    const allB = [];
-    for (let i = 0; i < DP_BUCKET_COUNT; i++) allB.push('b' + String(i).padStart(2, '0'));
-    for (let i = 0; i < allB.length; i += 8) {
-      if (ep !== dpEpoch || cl !== state.client || state.mode !== 'unlocked') return;
-      await Promise.all(allB.slice(i, i + 8).map(b => dpLoadBucket(b, false).catch(() => ({}))));
-      await dpSleep(50);
+  const ep = dpEpoch;
+  // 仅预热题库实际使用的桶，详情页独立优先。空闲时最多两个后台读取。
+  const todo = [...new Set(state.solved.filter(verified).map(it => dpBucketOf(it.id)))];
+  async function worker(){
+    while (todo.length && ep === dpEpoch) {
+      if (dpPaused()) { await dpSleep(600); continue; }
+      await dpLoadBucket(todo.shift(), false).catch(() => {});
     }
-    if (ep === dpEpoch && cl === state.client && state.mode === 'unlocked') {
-      dpScanAndEnqueue(true);
-    }
-  })();
+  }
+  Promise.all([worker(), worker()]).then(() => {
+    if (ep === dpEpoch) dpScanAndEnqueue();
+  });
 }
 function dpOnBankUpdated(){
-  if (state.mode !== 'unlocked') return;
-  dpScanAndEnqueue(false);
+  if (state.mode !== 'unlocked' || !dpReady || dpPaused()) return;
+  if (dpWarmStarted) dpScanAndEnqueue();
+  else dpWarmAllBuckets();
+}
+function dpResume(){
+  if (state.mode !== 'unlocked' || dpPaused()) return;
+  if (dpStageWrites.size) dpFlushPendingWrites(false);
+  if (dpReady) dpWarmAllBuckets();
+  dpKickQueue();
 }
 function dpOnUploaded(uploadedItems){
   (uploadedItems || []).forEach(x => { if (x && x.id) dpWatchingIds.add(x.id); });
 }
-function dpStartSession(){
+async function dpStartSession(){
   dpEpoch++;
   const ep = dpEpoch, cl = state.client;
   dpSessionClient = cl;
   dpRefIndex = null;
   dpRefIndexPromise = null;
   dpQueue = []; dpQueuedSet = new Set();
-  dpWatchingIds = new Set(); dpSeenSolvedIds = new Set();
-  dpStageWrites = new Map(); dpStageResolvers = [];
+  dpWatchingIds = new Set();
+  dpStageWrites = new Map();
   dpEnsureInflight = new Map();
   dpBucketMeta = new Map(); dpBucketInflight = new Map();
-  dpWarmStarted = false;
-  (async () => {
-    await dpWarmLocalCache();
-    if (ep !== dpEpoch || cl !== state.client || state.mode !== 'unlocked') return;
-    // 先用本地缓存把按钮显示更新出来，再拉云端桶与扫描补齐
+  dpWarmStarted = dpReady = false;
+  dpExtraTask = null;
+  await dpWarmLocalCache();
+  if (ep !== dpEpoch || cl !== state.client || state.mode !== 'unlocked') return;
+  setTimeout(() => {
+    if (ep !== dpEpoch || cl !== state.client) return;
+    dpReady = true;
     dpWarmAllBuckets();
-    dpScanAndEnqueue(false);
-  })();
+  }, 2500);
   if (dpMaintenanceTimer) clearInterval(dpMaintenanceTimer);
   dpMaintenanceTimer = setInterval(() => {
     if (ep !== dpEpoch || state.mode !== 'unlocked' || !state.client || document.hidden) return;
-    dpScanAndEnqueue(false);
+    dpScanAndEnqueue();
     dpKickQueue();
   }, 20000);
   document.addEventListener('visibilitychange', dpVisResume);
 }
 function dpVisResume(){
-  if (!document.hidden && state.mode === 'unlocked') { dpScanAndEnqueue(false); dpKickQueue(); }
+  if (document.hidden) dpPersistLocalNow();
+  else dpResume();
 }
 function dpStopSession(){
   dpEpoch++;
@@ -6658,92 +6697,109 @@ function dpStopSession(){
   document.removeEventListener('visibilitychange', dpVisResume);
   dpPackMem = new Map(); dpBucketMeta = new Map(); dpBucketInflight = new Map();
   dpQueue = []; dpQueuedSet = new Set(); dpRefIndex = null; dpRefIndexPromise = null;
-  dpWatchingIds = new Set(); dpSeenSolvedIds = new Set();
-  dpStageWrites = new Map(); dpStageResolvers = []; dpEnsureInflight = new Map();
-  dpWarmStarted = false; dpRunning = false;
+  dpWatchingIds = new Set();
+  dpStageWrites = new Map(); dpEnsureInflight = new Map();
+  dpExtraTask = null; dpReady = dpWarmStarted = dpRunning = false;
 }
 
 /* ---------- 调试与验证接口 ---------- */
 window.WQDrillPrep = {
-  version: 'v11.14.0-study',
+  version: 'v11.15.0-study',
   status(){ return { algo: DP_ALGO_VER, queue: dpQueue.length, queuedIds: [...dpQueuedSet], running: dpRunning, cachedPacks: dpPackMem.size, loadedBuckets: dpBucketMeta.size, refIndexed: !!dpRefIndex, watching: dpWatchingIds.size, stagedWrites: dpStageWrites.size }; },
   packItems(id){ const p = dpGetPackRecord(id); return p ? JSON.parse(JSON.stringify(p.items)) : null; },
   packMeta(id){ const p = dpPackMem.get(id); return p ? { sig: p.sig, updated_at: p.updated_at, count: (p.items || []).length } : null; },
   async flush(){ await dpFlushPendingWrites(true); if (dpFlushTimer) { clearTimeout(dpFlushTimer); dpFlushTimer = null; } if (dpStageWrites.size) await dpFlushPendingWrites(true); return true; },
   async ensureNow(id){ const it = findItem(id); if (!it) throw new Error('not found'); await dpEnsurePackNow(it); await dpFlushPendingWrites(true); return true; },
-  scan(){ dpScanAndEnqueue(true); return true; },
+  scan(){ dpScanAndEnqueue(); return true; },
   bucketPath(id){ return dpBucketPath(dpBucketOf(id)); }
 };
 
   function startDrill(base){
-    const d=drill={base,list:[],idx:0,seen:new Set(),busy:false,looked:false,failed:false,waitingPackId:null};
-    state.modalOpen='drill';
-    d.more=async()=>{d.looked=true;if(drill===d)drawDrill(d);};
-    const local=dpGetPackItems(base);
-    if(local.length){
-      d.list=local;d.looked=true;d.busy=false;
-      drawDrill(d);return;
-    }
-    d.busy=true;drawDrill(d);
-    const ep=dpEpoch,cl=state.client;
-    (async()=>{
-      // 第一步：只读取已持久化备好的练习包（本机缓存或云端桶），不现场匹配题库
-      try{await dpLoadBucket(dpBucketOf(base.id),true);}catch(_){}
-      if(ep!==dpEpoch||cl!==state.client||drill!==d||state.modalOpen!=='drill')return;
-      let items=dpGetPackItems(base);
-      if(!items.length){
-        // 极端情况：云端与本机均未备过该题（例如刚导入尚未备完），走同一预匹配管线生成、持久化入包后再练习
-        d.waitingPackId=base.id;d.busy=true;drawDrill(d);
-        try{await dpEnsurePackNow(base);}catch(_){d.failed=true;}
-        if(ep!==dpEpoch||cl!==state.client||drill!==d||state.modalOpen!=='drill')return;
-        items=dpGetPackItems(base);
+    const d = drill = {base, list:dpGetPackItems(base), idx:0};
+    state.modalOpen = 'drill';
+    d.busy = !d.list.length;
+    drawDrill(d);
+    if (!d.busy) return;
+    const ep = dpEpoch;
+    const active = () => ep === dpEpoch && drill === d && state.modalOpen === 'drill';
+    const timer = setTimeout(() => {
+      if (active() && d.busy) { d.slow = true; drawDrill(d); }
+    }, 3000);
+    (async () => {
+      try { await dpLoadBucket(dpBucketOf(base.id), false); } catch (_) {}
+      if (!active()) return;
+      if (!dpGetPackRecord(base.id)) {
+        d.computing = true;
+        drawDrill(d);
+        try { await dpEnsurePackNow(base); } catch (_) { d.failed = true; }
       }
-      d.busy=false;d.waitingPackId=null;
-      if(items.length){d.list=items;d.looked=true;}
-      else if(!d.failed)d.failed=true;
+      if (!active()) return;
+      clearTimeout(timer);
+      d.busy = false;
+      d.list = dpGetPackItems(base);
       drawDrill(d);
     })();
   }
   function drawDrill(d){
-    const x=d.list[d.idx],root=document.getElementById('modal-root');
-    const step=d.idx+1;
-    const last=step>=d.list.length&&d.looked;
-    const button=(k,label,fill=false)=>'<button class="btn btn-'+(fill?'primary':'ghost')+'" data-drill="'+k+'">'+label+'</button>';
-    const emptyMsg=d.busy?(d.waitingPackId?'正在为这道题备好同类练习，马上开始…':'正在打开已备好的同类练习…'):(d.failed?'暂未找到足够同考点的练习（为保证考点准确，不拿其他考点凑数），请稍后再试。':'这组练习已练完。');
-    root.innerHTML='<div class="overlay"><section class="sheet" id="drill-sheet" role="dialog" aria-modal="true" aria-label="同类再练">'+
-      '<div class="sheet-head"><h2>同类再练</h2>'+button('end','返回原题')+'</div>'+
-      (x?'<div class="drill-sub">第 '+step+' / '+d.list.length+' 题 · '+escHtml(x.sourceName)+' · '+escHtml(x.level)+'</div><div class="rich" id="drill-question"></div>'+
-       (x.open?'<div class="drill-solution"><b>核对解析 · '+escHtml(x.why)+'</b><div class="rich" id="drill-answer"></div></div>':'')+
-       '<div class="drill-note">'+(x.voted?(x.voted==='yes'?'已掌握':'已记错')+' · '+recordText(recordFor(d.base)):'导入时已备好 · 练习记录仅保存在本机')+'</div>'+
-       '<div class="drill-ops">'+(!x.open?button('reveal','核对答案',true):!x.voted?button('no','仍做错')+button('yes','做对了',true):last?button('end','完成练习',true):'')+
-       (!last?button('next',x.voted?'下一题':'跳过',!!x.voted):'')+'</div>':
-       '<p role="status">'+emptyMsg+'</p>'+
-       (!d.busy?'<div class="drill-ops">'+button('end','返回原题',true)+'</div>':''))+
-      '</section></div>';
-    const sheet=root.querySelector('#drill-sheet');
-    if(x){
-      const parts=[displayStem(x),...(x.options||[]).map((o,i)=>/^\s*[（(]?[A-H][.．、)）]/i.test(o)?o:String.fromCharCode(65+i)+'. '+o)];
-      renderRich(sheet.querySelector('#drill-question'),parts.join('\n\n'));
-      if(x.open)renderRich(sheet.querySelector('#drill-answer'),[x.answer_md,x.solution_md].filter(Boolean).join('\n\n'));
+    const x = d.list[d.idx], root = document.getElementById('modal-root');
+    const step = d.idx + 1, last = step >= d.list.length;
+    const button = (k,label,fill=false) => '<button type="button" class="btn btn-'+(fill?'primary':'ghost')+'" data-drill="'+k+'">'+label+'</button>';
+    let sheet = root.querySelector('#drill-sheet');
+    if (!sheet) {
+      root.innerHTML = '<div class="overlay"><section class="sheet" id="drill-sheet" role="dialog" aria-modal="true" aria-label="同类再练">'+
+        '<div class="sheet-head"><h2>同类再练</h2>'+button('end','返回原题')+'</div><div class="drill-body"></div></section></div>';
+      sheet = root.querySelector('#drill-sheet');
+      sheet.querySelector('button').focus({preventScroll:true});
     }
-    sheet.querySelector('button').focus({preventScroll:true});
-    sheet.onclick=e=>{
-      const k=e.target.closest('[data-drill]')?.dataset.drill;
-      if(!k||drill!==d)return;
-      if(k==='end'){drill=null;closeModal();return;}
-      if(!x)return;
-      if(k==='reveal')x.open=true;
-      if((k==='yes'||k==='no')&&x.open&&!x.voted){
-        x.voted=k;
-        recordVote(d.base,k==='no');
-        state.deferredRender=true;
+    const body = sheet.querySelector('.drill-body'), top = sheet.scrollTop;
+    const changed = d.shown !== x;
+    d.shown = x;
+    if (!x) {
+      const msg = d.busy ? (d.slow?'网络较慢，正在努力加载…':d.computing?'正在匹配同考点练习…':'正在打开练习…') :
+        (d.failed?'暂时未能加载练习，请检查网络后重试。':'暂未找到同考点的练习，请稍后再试。');
+      body.innerHTML = (d.busy?'<div class="drill-wait" aria-hidden="true"></div>':'')+'<p role="status">'+msg+'</p>'+
+        (d.slow || !d.busy ? button('retry','重试',true) : '');
+    } else {
+      if (changed) {
+        body.innerHTML = '<div class="drill-sub">第 '+step+' / '+d.list.length+' 题 · '+escHtml(x.sourceName)+' · '+escHtml(x.level)+'</div>'+
+          '<div class="rich" id="drill-question"></div><div class="drill-solution" hidden><b>核对解析 · '+escHtml(x.why)+'</b><div class="rich" id="drill-answer"></div></div>'+
+          '<div class="drill-note"></div><div class="drill-ops"></div>';
+        const parts=[displayStem(x),...(x.options||[]).map((o,i)=>/^\s*[（(]?[A-H][.．、)）]/i.test(o)?o:String.fromCharCode(65+i)+'. '+o)];
+        renderRich(sheet.querySelector('#drill-question'),parts.join('\n\n'));
       }
-      if(k==='next'&&!last){d.idx++;if(d.idx>=d.list.length)return d.more();}
+      const sol = body.querySelector('.drill-solution');
+      if (x.open && sol.hidden) {
+        sol.hidden = false;
+        renderRich(sol.querySelector('#drill-answer'),[x.answer_md,x.solution_md].filter(Boolean).join('\n\n'));
+      }
+      body.querySelector('.drill-note').textContent = x.voted ? (x.voted==='yes'?'已掌握':'已记错')+' · '+recordText(recordFor(d.base)) : '练习记录仅保存在本机';
+      body.querySelector('.drill-ops').innerHTML = (!x.open?button('reveal','核对答案',true):!x.voted?button('no','仍做错')+button('yes','做对了',true):last?button('end','完成练习',true):'')+
+        (!last?button('next',x.voted?'下一题':'跳过',!!x.voted):'');
+    }
+    sheet.scrollTop = changed ? 0 : top;
+    sheet.onclick = e => {
+      const k = e.target.closest('[data-drill]')?.dataset.drill;
+      if (!k || drill !== d) return;
+      if (k === 'end') return closeModal();
+      if (k === 'retry') {
+        const b = dpBucketOf(d.base.id);
+        dpBucketInflight.delete(b);
+        dpBucketMeta.delete(b);
+        return startDrill(d.base);
+      }
+      if (!x) return;
+      if (k === 'reveal') x.open = true;
+      if ((k==='yes'||k==='no') && x.open && !x.voted) {
+        x.voted = k;
+        recordVote(d.base,k==='no');
+        state.deferredRender = true;
+      }
+      if (k==='next' && !last) d.idx++;
       drawDrill(d);
     };
   }
   document.addEventListener('keydown',e=>{
-    if(e.key==='Escape'&&state.modalOpen==='drill'){drill=null;closeModal();}
+    if(e.key==='Escape'&&state.modalOpen==='drill')closeModal();
   });
 // The grader numbers in upload order. Printed numbers are recovered by unique matching, never array position.
   function paperChoices(code){
@@ -7630,7 +7686,7 @@ function renderUnlock(errMsg) {
     const activeClient = state.client;
     await loadTutorKey();
     if(activeClient!==state.client)return;
-    const cached = await protectedGet('dataCache');
+    const [cached] = await Promise.all([protectedGet('dataCache'), dpStartSession()]);
     if (state.client !== activeClient) return;
     if (cached && cached.scope === cacheScope() && Array.isArray(cached.solved) && Array.isArray(cached.pending)) {
       state.pending = cached.pending;
@@ -7646,7 +7702,7 @@ function renderUnlock(errMsg) {
 
     await refreshData(false);
     if (state.client === activeClient) startPolling();
-    if (state.client === activeClient) dpStartSession();
+
   }
 
   async function lockApp() {
@@ -9733,7 +9789,8 @@ function excerptForTutor(value,limit){
   }
 
   function closeModal() {
-    if(state.modalOpen==='drill')drill=null; if(state.modalOpen==='export')draftPaper=null;
+    if(state.modalOpen==='drill'){drill=null;setTimeout(dpResume, 100);}
+    if(state.modalOpen==='export')draftPaper=null;
     document.getElementById('modal-root').innerHTML = '';
     state.modalOpen = null;
     if(state.deferredRender && state.mode==='unlocked') {

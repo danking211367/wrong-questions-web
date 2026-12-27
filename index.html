@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="wq-version" content="v11.10.1-study">
+<meta name="wq-version" content="v11.11.0-study">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f6f8f5">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1937,6 +1937,13 @@ body.writing-now{overflow:hidden}
 .wqg-root .wqg-filter.active{background:#156349;color:white;border-color:#156349}
 .wqg-root .wqg-thumbs .wqg-thumb-add{color:#146248;background:#f5fbf7;border-color:#b5d4c3}
 .wqg-root .wqg-actionbar{padding-bottom:max(env(safe-area-inset-bottom),12px)}
+.wqg-root .wqg-action-link,.wqg-root .wqg-check,.wqg-root .wqg-filter{min-height:44px}
+.wqg-root .wqg-actionbar-inner{row-gap:3px}
+.wqg-root .wqg-action-link{padding:0 4px;font-size:14px}
+.wqg-root .wqg-item-head-right{flex-wrap:wrap}
+.wqg-root .wqg-saved{background:#edf7f3;border-radius:10px;padding:2px 12px;margin:0 0 12px;overflow-wrap:anywhere}
+.wqg-saved summary{padding:12px 0;cursor:pointer;color:#156349;font-size:14px}
+.wqg-saved>div{padding:0 0 12px}
 .wqg-root .wqg-action-link,.wqg-root .wqg-check{color:#12694f}
 @media(max-width:520px){.wqg-root .wqg-card{padding:15px}.grade-intro svg{width:60px}#exp-sheet .paper-choices span{height:54px}}
 @media(max-width:370px){.grade-intro svg{display:none}}
@@ -2429,6 +2436,32 @@ body.wq-selecting-body #cards-wrap{padding-bottom:calc(140px + env(safe-area-ins
 .wqn-root .wqk-lightbox{position:fixed;inset:0;background:rgba(8,20,14,.9);z-index:10600;display:flex;align-items:center;justify-content:center;padding:10px;cursor:zoom-out}
 .wqn-root .wqk-lightbox img{max-width:100%;max-height:96vh;object-fit:contain;background:#fff;border-radius:8px}
 .wqn-root .wqk-empty{background:#fff;border:1px dashed #cfe0d6;border-radius:14px;padding:28px 16px;text-align:center;color:#5c7266;font-size:14px;line-height:1.7}
+.wqn-root .kp-tabs,.wqn-root .kp-actions{display:flex;gap:8px;margin:12px 0}
+.wqn-root .kp-tabs{background:#e4eee9;padding:4px;border-radius:13px}
+.wqn-root .kp-tabs button,.wqn-root .kp-actions button,.wqn-root .kp-index button{
+  min-height:44px;flex:1;background:transparent;border:0;border-radius:10px;cursor:pointer;color:#3a5f4e;font:inherit;font-size:14px;font-weight:700}
+.wqn-root .kp-tabs button[aria-pressed=true]{background:white;color:#12593f;box-shadow:0 1px 5px #123a2614}
+.wqn-root .kp-actions button{background:#eaf4ef;color:#126046}
+.wqn-root .kp-actions .kp-primary{background:#12664d;color:white}
+.wqn-root .wqk-card h3{margin:0}
+.wqn-root button.wqk-title{display:block;text-align:left;min-height:44px;width:100%;border:none;background:none;font-family:inherit;cursor:pointer;padding:3px 0;overflow-wrap:anywhere}
+.wqn-root button:focus-visible,.wqn-root summary:focus-visible{outline:3px solid #399171;outline-offset:1px}
+.wqn-root .wqk-master-btn,.wqn-root .wqk-todo-btn,.wqn-root .wqk-subj-chip,.wqn-root .wqn-top-btn,.wqn-root .wqk-qops .wqn-btn,.wqk-search{min-height:44px}
+.wqn-root .wqk-search{font-size:16px}
+.wqn-root .wqk-qops button{flex:1}
+.wqn-root .wqk-qs,.wqn-root .wqk-qfull,.wqn-root .wqk-panel{overflow-wrap:anywhere;min-width:0}
+.wqn-root .kp-move select{min-height:44px;max-width:100%;padding:6px;border:1px solid #ceded5;border-radius:8px;background:white;color:#244b3b}
+.wqn-root .kp-move,.wqn-root .written-work,.wqn-root .kp-index{color:#526b60;font-size:13px}
+.wqn-root summary{cursor:pointer;min-height:44px;line-height:44px;font-weight:650}
+.wqn-root .kp-index button{display:block;padding:8px 0;width:100%;text-align:left;font-weight:550}
+.wqn-root .kp-warning{background:#fff1db;padding:12px;border-radius:12px;font-size:13px;margin-bottom:10px;color:#8e4211}
+.wqn-root .wqk-qlabel,.wqn-root .wqk-sec-title,.wqn-root .wqk-panel section{scroll-margin-top:12px}
+.wqn-root .wqk-top,.wqn-root .wqk-card,.wqn-root .wqk-qcard{overflow-wrap:anywhere}
+.wqn-root .wqk-imgs img{max-height:260px;object-fit:contain}
+.wqn-root .wqk-md table{max-width:100%}
+@media(max-width:360px){.wqn-root .wqn-topbar{padding-inline:8px;gap:3px}.wqn-root .wqn-top-btn{padding:6px 8px}.wqn-root .wqn-top-title{font-size:15px}.wqn-root .wqk-stat span{font-size:10px}.wqn-root .wqk-qops button{padding:7px;font-size:12px}}
+
+
 </style>
 </head>
 <body>
@@ -2497,6 +2530,11 @@ body.wq-selecting-body #cards-wrap{padding-bottom:calc(140px + env(safe-area-ins
   function validImagePath(p) {
     return typeof p === 'string' && /^((images|grading_images)\/[A-Za-z0-9_-]+(?:\/[0-9A-Za-z_.-]+)?\.(jpg|jpeg|png|webp))$/i.test(p) && p.indexOf('..') === -1;
   }
+  function photoGroupKey(paths,lookup){
+    const ids=paths.map(lookup);
+    return ids.length&&ids.every(Boolean)?ids.sort().join(','):'';
+  }
+
   function questionPhotos(it) {
     const all = [...new Set(it.image_paths || [])].filter(validImagePath);
     const marked = new Set(it.status==='done' && Array.isArray(it.work_image_paths) ? it.work_image_paths : []);
@@ -2864,8 +2902,8 @@ validateIndex(data) {
         if(r.data?.truncated||!Array.isArray(r.data?.tree))throw Error('暂时无法核对已有照片，请同步后重试。');
         const files=new Map(r.data.tree.filter(x=>x.type==='blob').map(x=>[x.path,x.sha]));
         for(const paths of candidates){
-          const group=paths.map(p=>files.get(p));
-          if(group.every(Boolean))known.add(group.sort().join(','));
+          const key=photoGroupKey(paths,p=>files.get(p));
+          if(key)known.add(key);
         }
       }
       const repeats=[];
@@ -3525,6 +3563,14 @@ validateIndex(data) {
   window.WQBridge = {
     isUnlocked: function () { return state.mode === 'unlocked' && !!state.client && !curtain; },
     getClient: function () { return curtain?null:state.client; },
+    originalPhotosKey: (row,files)=>photoGroupKey(questionPhotos(row).originals,p=>files[p]),
+    archivedText(id){
+      const it=!curtain&&state.mode==='unlocked'&&findItem(id);
+      return it?[it.question_md||it.preset?.question_md,...(it.options||it.preset?.options||[])].filter(Boolean).join('\n\n'):'';
+    },
+    readKnowledgePrefs:()=>state.client&&!curtain?protectedGet('knowledge/v2/'+cacheScope()+'/'+deviceTag()):null,
+    saveKnowledgePrefs:value=>state.client&&!curtain?protectedSet('knowledge/v2/'+cacheScope()+'/'+deviceTag(),value):null,
+    questionPhotos,displayStem,
     getImageUrl: function (p) { return state.client.getImageUrl(p); },
     renderRich: function (el, md) { return renderRich(el, md); },
     refreshBank: function () { return refreshData(true, false); },
@@ -5496,7 +5542,7 @@ const missingMedia=s=>/如图|见图|下图|图示|图中|图所示|下表|如�
     const r=study.run;
     const list=filteredItems(), k=list.findIndex(o=>o.id===it.id);
     const nav=(n,icon,label)=>'<button type="button" class="tool" data-act="step-item" data-step="'+n+'" title="'+label+'" aria-label="'+label+'" '+(k<0||!list[k+n]?'disabled':'')+'>'+glyph(icon)+'</button>';
-    return '<div class="detail-actions-row no-print"><button class="back" data-act="go-home">'+glyph('left')+(r?'退出复习':'返回题库')+'</button>'+
+    return '<div class="detail-actions-row no-print"><button class="back" data-act="go-home">'+glyph('left')+(window.WQNotes?.canReturn()?'返回知识点':r?'退出复习':'返回题库')+'</button>'+
       (r?'<div class="step-progress">本组 '+(r.pos+1)+' / '+r.ids.length+'<progress value="'+(r.pos+1)+'" max="'+r.ids.length+'"></progress></div>':
         '<div class="step-progress">'+nav(-1,'left','上一题')+(k<0?'':(k+1)+' / '+list.length)+nav(1,'right','下一题')+'</div>')+
       '<div class="detail-short">'+starBtn(it.id)+(state.mode==='unlocked'?'<button class="tool" data-act="export-single" data-id="'+escHtml(it.id)+'" aria-label="导出本题 PDF" title="导出本题 PDF">'+glyph('download')+'</button>':'')+'</div></div>';
@@ -6162,6 +6208,7 @@ function renderUnlock(errMsg) {
   }
 
   async function lockApp() {
+    window.WQNotes?.reset();
     if(ink)tallyInk(ink,true);curtain?.remove();curtain=null;stopPolling(); clearDrafts(); clearLastExportUrls();
     resetStudy(); releasePreviews(); stopPreviewObserver(); state.syncing = false; state.queuedSync = false;
     tutorSessions.forEach(s => { if (s.job) { s.job.controller.abort(); s.job = null; } });
@@ -10623,6 +10670,7 @@ if(state.uploading)return;
       if (act === 'copy-url') return copyText(state._cachedPagesUrl || (document.getElementById('final-url') ? document.getElementById('final-url').textContent : ''), '网址已复制');
       if (act === 'download-html') { e.preventDefault(); return downloadGeneratedHtml(); }
             if (act === 'go-home') {
+        if(t.classList.contains('back')&&window.WQNotes?.canReturn()){history.back();return;}
         closeModal();
         state.route = { view: 'list', id: null };
         if (location.hash !== '#/') { try { history.pushState(null, '', '#/'); } catch (err) {} }
@@ -10862,7 +10910,7 @@ if(state.uploading)return;
     // 电脑端直接 Ctrl+V 粘贴截图错题
     window.addEventListener('paste', function (e) {
       if (state.mode !== 'unlocked' && state.mode !== 'demo') return;
-      if (curtain||state.modalOpen||document.querySelector('.wqg-root,.wqs-mask'))return;
+      if (curtain||state.modalOpen||document.querySelector('.wqg-root,.wqs-mask,.wqn-root'))return;
       const tag = (e.target && e.target.tagName) || '';
       if (tag === 'INPUT' || tag === 'TEXTAREA') return;
       const items = (e.clipboardData && e.clipboardData.items) || [];
@@ -10881,7 +10929,7 @@ if(state.uploading)return;
     window.addEventListener('drop', function (e) {
       if (state.mode !== 'unlocked' && state.mode !== 'demo') return;
       e.preventDefault();
-      if (curtain||state.modalOpen||document.querySelector('.wqg-root,.wqs-mask'))return;
+      if (curtain||state.modalOpen||document.querySelector('.wqg-root,.wqs-mask,.wqn-root'))return;
       if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) addDraftFiles(e.dataTransfer.files);
     });
   }
@@ -14300,6 +14348,7 @@ const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&
     bridge().inkReview(state.batchId,d,c);
     c.querySelectorAll('.wqg-filter').forEach(function (btn) {
       btn.addEventListener('click', function () {
+        if(state.archiveBusy)return;
         state.filter = btn.dataset.f;
         renderDetail();
       });
@@ -14336,6 +14385,7 @@ const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&
     cb.checked = !!state.selected[idx];
     cb.disabled = archived;
     cb.addEventListener('change', function () {
+      if(state.archiveBusy){cb.checked=!!state.selected[idx];return;}
       state.selected[idx] = cb.checked;
       renderActionbar();
     });
@@ -14364,6 +14414,18 @@ const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&
     var main = document.createElement('div');
     main.className = 'wqg-item-main';
 
+    if(archived&&it.archived_id){
+      const saved=document.createElement('details');
+      saved.className='wqg-saved';
+      saved.innerHTML='<summary>查看已收录的原题</summary><div></div>';
+      saved.addEventListener('toggle',()=>{
+        if(!saved.open)return;
+        const el=saved.lastChild,md=bridge().archivedText(it.archived_id);
+        if(md)bridge().renderRich(el,md);
+        else el.textContent='题文暂不可用，请同步题库后查看。';
+      });
+      main.appendChild(saved);
+    }
     var imgPath = it.image_path || ((state.data && state.data.image_paths || [])[(it.page || 1) - 1]);
     if (imgPath && bridge() && bridge().getImageUrl) {
       var qImgBox = document.createElement('div');
@@ -14480,11 +14542,22 @@ const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&
     return card;
   }
 
+  function gradeContentKey(it){
+    const clean=t=>String(t??'').normalize('NFC').replace(/\s+/g,' ').trim();
+    const q=clean(it.question_md||it.preset?.question_md);
+    const opts=it.options||it.preset?.options;
+    return q?JSON.stringify([q,Array.isArray(opts)?opts.map(clean).filter(Boolean):[]]):'';
+  }
+
   function renderActionbar() {
     var bar = $('wqg-actionbar');
     if (!bar) return;
-    var checked = state.items.filter(function (it, i) { return state.selected[i]&&!state.archived[i]; }).length;
-    const visible=filteredItems(),hidden=state.items.filter((it,i)=>state.selected[i]&&!state.archived[i]&&!visible.includes(it)).length;
+    const visible=filteredItems(),allowed=new Set(visible);
+    let checked=0;
+    state.items.forEach((it,i)=>{
+      if(!allowed.has(it)||state.archived[i])state.selected[i]=false;
+      if(state.selected[i])checked++;
+    });
     const syncChecks=()=>{
       $('wqg-items').querySelectorAll('.wqg-check input').forEach((el,i)=>{el.checked=!!state.selected[state.items.indexOf(visible[i])];});
       renderActionbar();
@@ -14492,16 +14565,16 @@ const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&
     bar.hidden = false;
     bar.innerHTML =
       '<div class="wqg-actionbar-inner">' +
-      '  <span class="wqg-action-info">已选 <b>' + checked + '</b> 道'+(hidden?' · 筛选外 '+hidden+' 道':'')+'</span>' +
+      '  <span class="wqg-action-info">已选 <b>' + checked + '</b> 道</span>' +
       '  <span class="wqg-action-links">' +
-      '    <button type="button" class="wqg-action-link" data-act="select-wrong">全选错题</button>' +
+      '    <button type="button" class="wqg-action-link" data-act="select-wrong">全选当前</button>' +
       '    <button type="button" class="wqg-action-link" data-act="clear">清空选择</button>' +
       '  </span>' +
       '  <button type="button" class="wqg-btn wqg-btn-primary" id="wqg-archive-btn" data-act="archive"' + (checked === 0 ? ' disabled' : '') + '>收录所选</button>' +
       '</div>';
     bar.querySelector('[data-act="select-wrong"]').addEventListener('click', function () {
       state.items.forEach(function (it, i) {
-        if (!state.archived[i]) state.selected[i] = (it.verdict === 'wrong' || it.verdict === 'partial');
+        state.selected[i] = allowed.has(it)&&!state.archived[i];
       });
       syncChecks();
     });
@@ -14538,15 +14611,21 @@ const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&
     return attempt();
   }
 
+// @source grading-archive.js
+  function gradeLabel(x){
+    return '第 '+(x.it.no??x.i+1)+' 题  '+String(x.it.question_md||'仅原图').replace(/\s+/g,' ').slice(0,46);
+  }
+
   function archiveSelected() {
     if (state.archiveBusy) return;
+    const visible=new Set(filteredItems());
     var targets = state.items.map(function (it, i) { return { it: it, i: i }; })
-      .filter(function (x) { return state.selected[x.i] && !state.archived[x.i]; });
+      .filter(function (x) { return visible.has(x.it)&&state.selected[x.i]&&!state.archived[x.i]; });
     if (!targets.length) { toast('请先勾选要收入错题库的错题', true); return; }
 
     const unsure=targets.filter(x=>x.it.verdict==='uncertain').length;
     const incomplete=targets.filter(x=>!String(x.it.answer_md||'').trim()||!String(x.it.question_md||'').trim()).length;
-    if(!window.confirm('确认收录所选的 '+targets.length+' 道题？'+(unsure?'其中 '+unsure+' 道将标记为待核对。':'')+(incomplete?'缺少答案的 '+incomplete+' 道题将使用原图重新解答，可能消耗额度。':'')))return;
+    if(!window.confirm('确认收录所选的 '+targets.length+' 道题？\n'+targets.map(gradeLabel).join('\n')+'\n相同题文和原图会关联已有记录。'+(unsure?'其中 '+unsure+' 道将标记为待核对。':'')+(incomplete?'缺少答案的 '+incomplete+' 道题将使用原图重新解答，可能消耗额度。':'')))return;
     state.archiveBusy = true;
     var btn = $('wqg-archive-btn');
     if (btn) { btn.disabled = true; btn.textContent = '正在收录…'; }
@@ -14560,7 +14639,8 @@ const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&
 
     var nowIso = new Date().toISOString();
     var batchImgs = (state.data && state.data.image_paths) || [];
-    var fallbackCount = fallbackTargets.length;
+    let fallbackCount=0,added=0,linked=0;
+    const confirmed=new Map();
 
     client().commitChanges(async function (ctx) {
       var p = repoPath();
@@ -14594,10 +14674,44 @@ const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&
         return '';
       }
 
+      // 每次并发重试都按同一次提交的题库和待解索引复核。
+      const known=new Map(),photos=new Set();
+      function remember(it,id,photo){
+        if(photo)photos.add(photo);
+        const key=gradeContentKey(it);
+        if(!key)return;
+        if(!known.has(key))known.set(key,[]);
+        known.get(key).push({id,photo,subject:it.subject});
+      }
+      for(const row of [...idxObj.items,...results[1].items]){
+        remember(row,row.id,bridge().originalPhotosKey(row,shaMap));
+      }
+      function alreadySaved(x,id,src){
+        const photo=shaMap[src]||'',key=gradeContentKey(x.it);
+        const matches=(known.get(key)||[]).filter(r=>!r.subject||!x.it.subject||r.subject===x.it.subject);
+        let match=matches.find(r=>photo&&photo===r.photo);
+        if(!match&&matches.length){
+          const possible=matches[0],token=x.i+'|'+possible.id;
+          if(!confirmed.has(token))confirmed.set(token,confirm(gradeLabel(x)+'\n题库中已有相同题干和选项，图片可能不同。确定关联已有题，取消则另存新题。'));
+          if(confirmed.get(token))match=possible;
+        }
+        if(match){doneIdxSet[x.i]=match.id;return true;}
+        if(!key&&photo&&photos.has(photo)){
+          const token=x.i+'|photo|'+photo;
+          if(!confirmed.has(token)){
+            if(!confirm(gradeLabel(x)+'\n原图已存在，缺少题文无法核对。确认是同页另一道题并继续收录吗？'))throw new Error('已取消，勾选已保留');
+            confirmed.set(token,true);
+          }
+        }
+        remember(x.it,id,photo);
+        return false;
+      }
+
       fastTargets.forEach(function (x) {
         var it = x.it;
         var newId = uuid4();
         var srcImg = pickSrcImg(it);
+        if(alreadySaved(x,newId,srcImg))return;
         var imgPaths = [];
         if (srcImg) {
           var targetImg = 'images/' + newId + '/0.jpg';
@@ -14630,13 +14744,14 @@ const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&
         };
         entries.push({ path: 'questions/' + newId + '.json', content: JSON.stringify(rec, null, 2) + '\n' });
         newFastRecs.push(rec);
-        doneIdxSet[x.i] = true;
+        doneIdxSet[x.i] = newId;
       });
 
       fallbackTargets.forEach(function (x) {
         var it = x.it;
         var newId = uuid4();
         var srcImg = pickSrcImg(it);
+        if(alreadySaved(x,newId,srcImg))return;
         if(!srcImg)throw new Error('缺少重解所需的题图，已取消收录。');
         var imgPaths = [];
         if (srcImg) {
@@ -14650,15 +14765,16 @@ const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&
           note: '作业批改归档补解（批次 ' + state.batchId + '）',
           source: 'iphone-web'
         };
-        if (String(it.question_md || '').trim()) pendRec.preset = { question_md: String(it.question_md).trim() };
+        if (String(it.question_md || '').trim()) pendRec.preset = { question_md: String(it.question_md).trim(),options:Array.isArray(it.options)?it.options:[] };
         entries.push({ path: 'inbox/' + newId + '.json', content: JSON.stringify(pendRec, null, 2) + '\n' });
         newPendingRecs.push(pendRec);
-        doneIdxSet[x.i] = true;
+        doneIdxSet[x.i] = newId;
       });
 
       var oldItems = Array.isArray(idxObj.items) ? idxObj.items : [];
       var allIdxItems = newFastRecs.concat(oldItems);
       allIdxItems.sort(function (a, b) { return String(b.created_at || '').localeCompare(String(a.created_at || '')); });
+      if(newFastRecs.length)
       entries.push({ path: 'data/index.json', content: JSON.stringify({ ...idxObj, version: idxObj.version || 1, updated_at: nowIso, items: allIdxItems }, null, 2) + '\n' });
 
       if (newPendingRecs.length) {
@@ -14671,39 +14787,26 @@ const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&
         entries.push({ path: 'data/pending.json', content: JSON.stringify({ ...pendObj, version: pendObj.version || 1, updated_at: nowIso, items: mergedPend }, null, 2) + '\n' });
       }
 
-      if (batchJson && Array.isArray(batchJson.items)) {
-        var changedBatch = false;
-        batchJson.items.forEach(function (bi, bIdx) {
-          Object.keys(doneIdxSet).forEach(function (tiStr) {
-            var ti = Number(tiStr);
-            var origIt = state.items[ti] || {};
-            if (ti === bIdx || (bi && origIt.index != null && bi.index === origIt.index)) {
-              if (bi && !bi.archived) { bi.archived = true; changedBatch = true; }
-            }
-          });
-        });
-        if (changedBatch) {
-          entries.push({ path: 'grading_batches/' + state.batchId + '.json', content: JSON.stringify(batchJson, null, 2) + '\n' });
-        }
+      for(const x of targets){
+        const bi=batchJson.items[x.i];
+        if(!bi||gradeContentKey(bi)!==gradeContentKey(x.it)||String(bi.no??'')!==String(x.it.no??''))throw new Error('批改内容已变化，请重新打开核对');
+        bi.archived=true;bi.archived_id=doneIdxSet[x.i];
       }
-
-      return { entries: entries, result: { doneIdxSet: doneIdxSet } };
-    }, 'chore: archive ' + targets.length + ' graded mistakes directly to bank').then(function () {
+      entries.push({path:'grading_batches/'+state.batchId+'.json',content:JSON.stringify(batchJson,null,2)+'\n'});
+      added=newFastRecs.length;fallbackCount=newPendingRecs.length;linked=targets.length-added-fallbackCount;
+      return {entries,result:{doneIdxSet}};
+    }, 'chore: archive ' + targets.length + ' graded mistakes directly to bank').then(function (result) {
       targets.forEach(function (x) {
         var idx = x.i;
         state.archived[idx] = true;
+        state.items[idx].archived_id=result?.result?.doneIdxSet?.[idx];
         state.selected[idx] = false;
         if (state.data && state.data.items && state.data.items[idx]) state.data.items[idx].archived = true;
       });
       state.archiveBusy = false;
       renderDetail();
 
-      if (fallbackCount) {
-        toast('已收录 '+fastTargets.length+' 道，另有 '+fallbackCount+' 道已提交补解');
-
-      } else {
-        toast('已将 ' + targets.length + ' 道错题收入错题库！');
-      }
+      toast('新增 '+added+' 道'+(linked?' · 已关联 '+linked+' 道重复题':'')+(fallbackCount?' · 提交补解 '+fallbackCount+' 道':''));
       var b = bridge();
       if (b && b.refreshBank) { try { b.refreshBank(); } catch (e) {} }
     }).catch(function (err) {
@@ -14712,6 +14815,7 @@ const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&
       toast('归档失败：' + (err && err.message || err), true);
     });
   }
+// @end grading-archive.js
 
   /* ---------- Lightbox ---------- */
 
@@ -14810,12 +14914,11 @@ const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&
 })(window);
 
 </script>
-<script id="wqn-kp-v1110">
+<script id="wqn-kp-v1111">
 (function () {
   'use strict';
   if (window.WQNotes && window.WQNotes.__isKnowledgeModule) return;
 
-  var CURATED = [{"id": "taylor-master", "title": "泰勒公式展开与无穷小定阶", "badge": "头号薄弱专题", "summary": "13 道错题里 8 道与它有关：加减相消乱等价、阶数展低漏项、乘积漏交叉项、小 o 与定阶不清。", "tags": ["函数极限", "泰勒公式", "无穷小阶数", "等价无穷小"], "autoKey": "taylor", "bodyMd": "一句话先给你诊断：**你入库的 13 道错题里，有 8 道直接或间接卡在「泰勒展开与定阶」上。** 问题不在于公式没背，而是三个动作不熟：**什么时候不能用等价、到底展到第几阶、乘积展开怎么不漏交叉项**。下面这套方法专门对着你的错题写，看懂后直接拿文末的 8 道错题逐题对号复盘。\n\n### 一、先判断：这题能不能直接用等价无穷小？\n\n看到加减结构时，记住这句总口诀：**乘除随便换，加减先看消没消；能提公因子化成乘积，提完接着换；消成 0 了立刻换泰勒。**\n\n以下 3 个信号出现任何一个，**别直接套等价无穷小**：\n\n1. **同阶无穷小相减，一阶项会抵消成 0**\n   - 你的错题原型：$\\tan x-\\sin x$、$\\arcsin x-\\sin x$、$\\sin x-\\ln(1+x)$。如果直接写成 $x-x=0$，分子阶数就算错了。\n   - **但先试试「提公因子」**：能化成乘积时，提完公因子后等价无穷小照样能用，而且比泰勒快得多！比如 $\\tan x-\\sin x$ 的最快考场做法不是泰勒，而是提公因子：\n\n$$\\begin{aligned}\n\\lim_{x\\to 0}\\frac{\\tan x-\\sin x}{x^{3}}\n&=\\lim_{x\\to 0}\\frac{\\tan x(1-\\cos x)}{x^{3}} \\\\\n&=\\lim_{x\\to 0}\\frac{x\\cdot\\frac{1}{2}x^{2}}{x^{3}}=\\frac{1}{2}\n\\end{aligned}$$\n\n2. **幂指函数 $(1+u)^{v}$ 中指数 $v$ 很大，会把对数的误差放大**\n   - 典型就是 $\\left(1+\\frac{1}{x}\\right)^{x^{2}}$：取对数后变成 $x^{2}\\ln\\left(1+\\frac{1}{x}\\right)$。你只把 $\\ln\\left(1+\\frac{1}{x}\\right)$ 换成 $\\frac{1}{x}$，丢掉的是二阶项 $-\\frac{1}{2x^{2}}$，可它乘上 $x^{2}$ 以后变成常数 $-\\frac{1}{2}$，**根本不趋于 0**！\n   - 判据一句话：**等价替换产生的误差，乘上外面的系数或指数后必须仍趋于 0，否则必须多展一阶。**\n\n3. **题目直接问「几阶无穷小」或比较「阶数高低」**\n   - 等价无穷小只能给出主项，看不出低阶相消后剩下几阶。一律泰勒展开到**第一个系数不为 0 的项**。\n\n---\n\n### 二、到底展开到几阶？背熟「定阶三条」\n\n**核心口诀：分母定总阶，相消往上升，外乘 $x^{m}$ 补 $m$ 阶。**\n\n#### 规则 1【分母定总阶】：分母等价到几阶，分子就展到几阶（系数别丢）\n\n- 分式 $\\frac{f(x)}{g(x)}$ 先处理分母：用等价无穷小把分母化成 $c\\,x^{k}$（**常数系数 $c$ 必须保留！**），得出分母精确阶 $k$，分子就展开到 $x^{k}$ 为止。\n- 拿你 $\\arcsin x-\\sin x$ 那道错题看分母怎么算：\n\n$$\\begin{aligned}\n&\\left(\\sqrt[3]{1+x^{2}}-1\\right)\\left(\\sqrt{1+\\sin x}-1\\right)\\\\\n&\\sim\\frac{1}{3}x^{2}\\cdot\\frac{1}{2}\\sin x\n\\sim\\frac{1}{3}x^{2}\\cdot\\frac{1}{2}x=\\frac{1}{6}x^{3}\n\\end{aligned}$$\n\n- 这里两个易错点你全占了：①立方根公式是 $(1+u)^{\\frac{1}{3}}-1\\sim\\frac{1}{3}u$，**系数 $\\frac{1}{3}$ 不能丢**（平方根才配 $\\frac{1}{2}$）；②分母两个因子分别是 $x^{2}$ 阶和 $x^{1}$ 阶，乘起来是 **$x^{3}$ 阶**，不是 $x^{2}$ 阶！定出 $k=3$，分子才该展到 $x^{3}$。\n\n#### 规则 2【相消往上升】：从低次往高次比，系数不为 0 就停笔\n\n- 分子是 $f(x)-g(x)$ 时，从 $x^{1}$ 开始逐项比较系数：**系数相减等于 0 就继续展下一阶，第一次出现系数相减不等于 0 的那一项就是截止项**（再往上展是浪费时间）。\n\n| 你错过的相减式 | 逐项相消过程 | 停止阶与等价结果 |\n| --- | --- | --- |\n| $\\sin x-\\ln(1+x)$ | $x$ 项抵消；$x^{2}$ 项 $0-(-\\frac{1}{2})=\\frac{1}{2}\\ne 0$ | 展到 $x^{2}$：$\\sim\\frac{1}{2}x^{2}$ |\n| $\\arcsin x-\\sin x$ | $x$ 抵消；两者都无 $x^{2}$ 项也抵消；$x^{3}$ 项 $\\frac{1}{6}-(-\\frac{1}{6})=\\frac{1}{3}$ | 展到 $x^{3}$：$\\sim\\frac{1}{3}x^{3}$ |\n| $\\tan x-\\sin x$ | $x$ 抵消；两者都无 $x^{2}$ 项；$x^{3}$ 项 $\\frac{1}{3}-(-\\frac{1}{6})=\\frac{1}{2}$ | 展到 $x^{3}$：$\\sim\\frac{1}{2}x^{3}$ |\n\n- **重点盯符号**：$\\sin x$ 的三次项是 $-\\frac{x^{3}}{6}$，$\\arcsin x$ 的三次项是 $+\\frac{x^{3}}{6}$。相减是 $\\frac{1}{6}-\\left(-\\frac{1}{6}\\right)=\\frac{1}{3}$，别把负负得正算成相减得 0。\n- 第 1 行那题代回分母 $x\\sin x\\sim x^{2}$，极限就是 $\\frac{1/2\\,x^{2}}{x^{2}}=\\frac{1}{2}$；第 2 行代回分母 $\\frac{1}{6}x^{3}$，极限就是 $\\frac{1/3}{1/6}=2$。**你看，阶数和系数一对上，答案直接出来。**\n\n#### 规则 3【外乘 $x^{m}$ 补 $m$ 阶】：专治「展开阶数展低了」\n\n- 如果展开后的式子外面还要**乘 $x^{m}$ 或除以 $x^{m}$**，括号内部的展开阶数必须额外多算 $m$ 阶，保证误差项乘完之后仍然高于分母阶。\n\n- **你的典型错题（极限 $\\sqrt{e}$ 错算成 $1$）**：要求 $\\lim_{x\\to+\\infty}\\frac{e^{x}}{(1+\\frac{1}{x})^{x^{2}}}$，指数部分是 $x^{2}\\ln\\left(1+\\frac{1}{x}\\right)$。正确展到二阶：\n\n$$\\begin{aligned}\n\\ln\\left(1+\\frac{1}{x}\\right)&=\\frac{1}{x}-\\frac{1}{2x^{2}}+o\\left(\\frac{1}{x^{2}}\\right) \\\\\nx^{2}\\ln\\left(1+\\frac{1}{x}\\right)&=x-\\frac{1}{2}+o(1)\n\\end{aligned}$$\n\n于是 $\\left(1+\\frac{1}{x}\\right)^{x^{2}}=e^{x-\\frac{1}{2}+o(1)}$，原极限 $=\\lim_{x\\to+\\infty}e^{x-\\left(x-\\frac{1}{2}+o(1)\\right)}=e^{\\frac{1}{2}}=\\sqrt{e}$。\n\n- **另一道 $\\frac{1}{x}$ 在外面乘的题**：$\\frac{1}{x}\\left(\\frac{\\sqrt{1+x^{2}}}{\\sin x}-\\frac{1}{\\tan x}\\right)$ 如果直接通分：\n\n$$\\text{原式}=\\lim_{x\\to 0}\\frac{\\sqrt{1+x^{2}}\\tan x-\\sin x}{x\\sin x\\tan x}$$\n\n分母 $x\\sin x\\tan x\\sim x^{3}$ 是 **$3$ 阶**（因为前面把 $\\frac{1}{x}$ 已经乘进分母了），所以分子必须全部展到 **$x^{3}$**，只展到 $x^{2}$ 就是典型的「阶数展低」。\n\n---\n\n### 三、乘积展开怎么不漏交叉项？「凑次数配对法」\n\n你上面那道通分题，法二错因写得很清楚：分母是 $x^{3}$ 阶，分子乘积只乘了主项，**漏掉了交叉项 $\\left(\\frac{1}{2}x^{2}\\right)\\cdot x$**，结果从 $1$ 错成 $\\frac{1}{3}$ 或 $\\frac{1}{2}$。\n\n**防漏方法：凑次数 $i+j=k$**\n两个因子相乘只保留到 $x^{k}$ 时，先把各自出现的次数列出来，然后**所有次数相加恰好等于 $k$ 的组合一个不少地挑出来相加**：\n\n- 以 $\\left(1+\\frac{1}{2}x^{2}\\right)\\left(x+\\frac{1}{3}x^{3}\\right)$ 保留到 $x^{3}$ 为例：\n  - **常数项**：$1\\cdot x=x$（$0+1=1$）\n  - **一次项**：无（两个因子都没有可与对方凑成 $1$ 的另一半）\n  - **三次项**有两条路：$1\\cdot\\frac{1}{3}x^{3}=\\frac{1}{3}x^{3}$（$0+3=3$）**加上** $\\frac{1}{2}x^{2}\\cdot x=\\frac{1}{2}x^{3}$（$2+1=3$）\n  - 合起来系数是 $\\frac{1}{3}+\\frac{1}{2}=\\frac{5}{6}$：\n\n$$\\left(1+\\frac{1}{2}x^{2}\\right)\\left(x+\\frac{1}{3}x^{3}\\right)=x+\\frac{5}{6}x^{3}+o(x^{3})$$\n\n- 再减去 $\\sin x=x-\\frac{1}{6}x^{3}+o(x^{3})$（注意括号前是减号，$-\\frac{1}{6}$ 变 $+\\frac{1}{6}$）：\n\n$$\\begin{aligned}\n\\sqrt{1+x^{2}}\\tan x-\\sin x\n&=\\left(\\frac{5}{6}+\\frac{1}{6}\\right)x^{3}+o(x^{3})\\\\\n&=x^{3}+o(x^{3})\n\\end{aligned}$$\n\n除以分母 $x^{3}$，答案就是 **$1$**。漏交叉项的人只会算出 $\\frac{1}{3}$（漏了 $\\frac{1}{2}$）或 $\\frac{1}{2}$（漏了 $\\frac{1}{3}$）。\n\n#### 必背展开式速查（到 $x^{3}$ 覆盖九成极限题）\n\n| 函数 | 麦克劳林展开（$x\\to 0$） | 最容易写错的细节 |\n| --- | --- | --- |\n| $e^{x}$ | $1+x+\\frac{x^{2}}{2}+\\frac{x^{3}}{6}+o(x^{3})$ | 分母是阶乘 $2!$、$3!$ |\n| $\\sin x$ | $x-\\frac{x^{3}}{6}+o(x^{3})$ | 没有 $x^{2}$ 项，余项直接写 $o(x^{3})$ |\n| $\\cos x$ | $1-\\frac{x^{2}}{2}+o(x^{3})$ | 下一项是 $x^{4}$，所以写到 $x^{2}$ 余项也是 $o(x^{3})$ |\n| $\\tan x$ | $x+\\frac{x^{3}}{3}+o(x^{3})$ | 三次项系数是 $\\frac{1}{3}$，不是 $\\frac{1}{6}$ |\n| $\\arcsin x$ | $x+\\frac{x^{3}}{6}+o(x^{3})$ | 三次项为正，与 $\\sin x$ 相反 |\n| $\\ln(1+x)$ | $x-\\frac{x^{2}}{2}+\\frac{x^{3}}{3}+o(x^{3})$ | 符号正负交替，$x^{2}$ 项带负号 |\n| $(1+x)^{\\alpha}$ | $1+\\alpha x+\\frac{\\alpha(\\alpha-1)}{2}x^{2}+o(x^{2})$ | $\\alpha=\\frac{1}{2}$ 时二次项是 $-\\frac{1}{8}x^{2}$ |\n\n---\n\n### 四、两个进阶定阶工具（对应你另外两道错题）\n\n#### 1. 小 $o$ 到底是什么：$o(x^{n})$ 管的是 $n+1$ 次及以上\n\n- $o(x^{n})$ 的定义是 $\\lim_{x\\to 0}\\frac{r(x)}{x^{n}}=0$ 的任意函数。因为 $\\frac{x^{n+1}}{x^{n}}=x\\to 0$，所以 **$x^{n+1}$ 及更高次项全部属于 $o(x^{n})$**；而 **$x^{n}$ 本身不属于 $o(x^{n})$**（$\\frac{x^{n}}{x^{n}}=1$）。\n- 所以在 $e^{x}(1+Bx+Cx^{2})=1+Ax+o(x^{3})$ 里，**$x^{2}$ 和 $x^{3}$ 的系数都必须等于 0**（$x^{1}$ 系数等于 $A$），一共 **3 个方程**；$x^{4},x^{5}$ 项自动打包进 $o(x^{3})$，不用列方程！\n- 把 $e^{x}=1+x+\\frac{x^{2}}{2}+\\frac{x^{3}}{6}+o(x^{3})$ 乘开比较系数：\n\n$$\\begin{cases}B+1=A\\\\ C+B+\\frac{1}{2}=0\\\\ C+\\frac{B}{2}+\\frac{1}{6}=0\\end{cases}$$\n\n$$\\Longrightarrow\\quad (A,B,C)=\\left(\\frac{1}{3},-\\frac{2}{3},\\frac{1}{6}\\right)$$\n\n#### 2. 变限积分求阶：上限阶数乘（被积阶数加一）\n\n当 $x\\to 0$ 时，若被积函数 $g(t)\\sim c\\,t^{k}$，积分上限 $u(x)\\sim a\\,x^{m}$，则：\n\n$$\\int_{0}^{u(x)}g(t)\\,dt\\sim\\frac{c\\,a^{k+1}}{k+1}\\,x^{\\,m(k+1)}$$\n\n（积分出来就是 **$m(k+1)$ 阶无穷小**：上限的次数 $m$ 乘上「被积函数阶数 $k$ 加 $1$」。）\n\n- 你那道「哪个阶数最高」选择题，用这个公式 30 秒出结果（也可洛必达求导，记得乘上限导数）：\n\n| 选项 | 定阶关键一步 | 阶数 |\n| --- | --- | --- |\n| A $\\sqrt{1+2x}-\\sqrt[3]{1-3x}$ | 展到一次项 $x$ 不消：$1+x-(1-x)=2x$ | $1$ 阶 |\n| B $x-\\ln(1+\\tan x)$ | $\\ln(1+\\tan x)=x-\\frac{1}{2}x^{2}+o(x^{2})$ | $2$ 阶 |\n| C $e^{3x^{2}}-\\cos 2x$ | $(1+3x^{2})-(1-2x^{2})=5x^{2}$ | $2$ 阶 |\n| D $\\int_{0}^{\\arcsin x}\\frac{1-\\cos t^{2}}{t}\\,dt$ | 被积 $\\frac{1-\\cos t^{2}}{t}\\sim\\frac{t^{4}/2}{t}=\\frac{1}{2}t^{3}$（$k=3$），上限 $\\arcsin x\\sim x$（$m=1$） | $1\\times(3+1)=4$ 阶，$\\sim\\frac{x^{4}}{8}$ |\n\n- **别再把「阶数高」理解反了**：阶数越高，趋于 $0$ 越快、绝对值越小；比大小比的是幂次 $k$，不是前面的系数。\n- 题干细节坑：$\\cos t^{2}$ 是余弦里面套平方（$\\sim 1-\\frac{t^{4}}{2}$），不是 $(\\cos t)^{2}$。\n\n---\n\n### 五、考场 30 秒自检流程\n\n把下面五步按顺序走一遍，你的 8 道泰勒错题基本不会再失分：\n\n1. **先看能不能提公因子**：加减能提公因子化成乘除因子的，先提再等价（最快）。\n2. **看分母定目标阶**：分母等价成 $c\\,x^{k}$，记下阶数 $k$（常数 $c$ 留着算答案），若分子外还有乘除 $x^{m}$ 就补 $m$ 阶。\n3. **加减相消就升阶**：分子从 $x^{1}$ 展起，首项系数消掉就升下一阶，升到首个非零差项为止。\n4. **乘积配对查交叉项**：用 $i+j=k$ 检查所有次数和等于目标阶的乘积项，正负号逐括号核对。\n5. **幂指函数别忘还原**：一律先写 $u^{v}=e^{v\\ln u}$（两幂指相减先提一个公因子 $x^{x}$ 再提 $e^{u}-1\\sim u$），最后求完对数极限记得写回 $e^{\\text{结果}}$。", "qRefs": [{"id": "1e236191-b9b8-4d14-bc90-6c2d0ad3a217", "subLabel": "对应第(2)小问", "group": "① 加减相消：该上泰勒或提公因子时误用了等价", "tag": "加减乱等价", "mistake": "把 $\\tan x\\sim x$、$\\sin x\\sim x$ 直接相减得 $\\frac{x-x}{x^{3}}=0$，不知道同阶相减一阶项抵消后必须升阶（另第(1)问根号提取错已归到「根式有理化」专题）。", "fix": "最快提公因子：$\\tan x-\\sin x=\\tan x(1-\\cos x)\\sim x\\cdot\\frac{1}{2}x^{2}=\\frac{1}{2}x^{3}$；泰勒验证 $\\tan x-\\sin x=(x+\\frac{x^{3}}{3})-(x-\\frac{x^{3}}{6})+o(x^{3})=\\frac{1}{2}x^{3}$，结果都是 $\\frac{1}{2}$。"}, {"id": "fd937b64-1c2d-4f61-b7bd-e2d1ea0f3529", "subLabel": "", "group": "① 加减相消：该上泰勒或提公因子时误用了等价", "tag": "加减相消 + 系数漏项", "mistake": "分子 $\\arcsin x-\\sin x$ 分别用 $x$ 替换导致分子变 $0$；同时分母把立方根 $\\sqrt[3]{1+x^{2}}-1$ 的等价系数 $\\frac{1}{3}$ 漏掉，分母阶数也算错。", "fix": "分母 $\\sim\\frac{1}{3}x^{2}\\cdot\\frac{1}{2}x=\\frac{1}{6}x^{3}$（$k=3$）；分子展到 $x^{3}$：$(x+\\frac{x^{3}}{6})-(x-\\frac{x^{3}}{6})=\\frac{1}{3}x^{3}$。极限 $=\\frac{1/3}{1/6}=2$。"}, {"id": "4982438b-28a0-415d-aa9d-f83b76a7d940", "subLabel": "", "group": "① 加减相消：该上泰勒或提公因子时误用了等价", "tag": "无穷减无穷通分定阶", "mistake": "通分后分子 $\\sin x-\\ln(1+x)$ 是加减项，想各自等价成 $x$ 相减得 $0$；分不清分母乘积因子可换、加减分子不可直接换。", "fix": "$\\infty-\\infty$ 先通分：分母 $x\\sin x\\sim x^{2}$（乘积可换，阶 $k=2$），分子展到 $x^{2}$：$\\sin x-\\ln(1+x)=(x)-(x-\\frac{x^{2}}{2})+o(x^{2})=\\frac{1}{2}x^{2}$，极限 $\\frac{1}{2}$。"}, {"id": "81eb97f3-18c5-4d99-8bea-8ec144f827c2", "subLabel": "", "group": "② 阶数展低与指数定阶：少展的那一项被乘方放大", "tag": "阶数展低（典型）", "mistake": "把 $\\ln(1+\\frac{1}{x})$ 直接等价成 $\\frac{1}{x}$，将 $(1+\\frac{1}{x})^{x^{2}}$ 近似成 $e^{x}$ 得极限 $1$，漏掉了二阶项 $-\\frac{1}{2x^{2}}$ 乘 $x^{2}$ 后产生的常数 $-\\frac{1}{2}$。", "fix": "令 $u=\\frac{1}{x}\\to0^{+}$，$\\ln(1+u)=u-\\frac{u^{2}}{2}+o(u^{2})$ 展到二阶，$x^{2}\\ln(1+\\frac{1}{x})=x-\\frac{1}{2}+o(1)$，原极限 $=e^{x}/e^{x-\\frac{1}{2}}=e^{1/2}=\\sqrt{e}$。"}, {"id": "feb6b68f-7539-4b1d-8847-981a779c1a5f", "subLabel": "", "group": "② 阶数展低与指数定阶：少展的那一项被乘方放大", "tag": "幂指差提因子定阶", "mistake": "两幂指函数之差容易直接把 $x^{x}$、$(\\sin x)^{x}$ 都当成 $1$ 误判分子为 $0$；或对 $1-e^{u}$ 丢负号、把 $x\\ln\\frac{\\sin x}{x}$ 的阶算低。", "fix": "先提 $x^{x}\\to1$（乘积因子趋于非零常数可提出！）：分子化为 $x^{x}\\left[1-e^{x\\ln(\\sin x/x)}\\right]$。由 $\\sin x=x-\\frac{x^{3}}{6}$ 得 $x\\ln\\frac{\\sin x}{x}=-\\frac{x^{3}}{6}+o(x^{3})$，故 $1-e^{u}\\sim -u\\sim\\frac{x^{3}}{6}$，分母 $x^{2}\\ln(1+x)\\sim x^{3}$，极限 $\\frac{1}{6}$。"}, {"id": "d22edc3b-7de3-41d6-a828-ce8e4caaecaf", "subLabel": "", "group": "③ 乘积展开漏交叉项", "tag": "漏交叉项（典型）", "mistake": "法二通分后分母为 $x^{3}$ 阶，分子乘积展开缺项：漏 $\\sqrt{1+x^{2}}$ 的 $\\frac{1}{2}x^{2}$ 或漏它与 $x$ 相乘产生的 $\\frac{1}{2}x^{3}$ 交叉项，把答案错算成 $\\frac{1}{3}$ 或 $\\frac{1}{2}$。", "fix": "法一更稳：先化成 $\\frac{\\sqrt{1+x^{2}}-\\cos x}{x\\sin x}$，分母 $\\sim x^{2}$，分子展到 $x^{2}$ 即 $(1+\\frac{x^{2}}{2})-(1-\\frac{x^{2}}{2})=x^{2}$，得 $1$。若用法二：$(1+\\frac{x^{2}}{2})(x+\\frac{x^{3}}{3})=x+\\frac{5}{6}x^{3}$，减 $\\sin x$ 得 $x^{3}$，也得 $1$。"}, {"id": "813fe889-53a8-4041-8df4-b6cc1c0824c4", "subLabel": "", "group": "④ 小 o 含义与无穷小定阶", "tag": "小 o 阶数定义", "mistake": "误以为 $o(x^{3})$ 里不含 $x^{3}$ 或者不含 $x^{4}$ 等高次项，漏掉 $x^{3}$ 项系数必须为 $0$ 这一方程，少列条件求错 $A,B,C$。", "fix": "$o(x^{3})$ 只收纳 $x^{4},x^{5},\\dots$ 更高次项；$x^{2}$、$x^{3}$ 系数都必须为 $0$。联立三式 $B+1=A$、$C+B+\\frac{1}{2}=0$、$C+\\frac{B}{2}+\\frac{1}{6}=0$，得 $A=\\frac{1}{3},B=-\\frac{2}{3},C=\\frac{1}{6}$。"}, {"id": "b3fb36dc-7b9a-4b23-ab04-b3b66e894c9b", "subLabel": "", "group": "④ 小 o 含义与无穷小定阶", "tag": "变限积分定阶", "mistake": "加减项乱等价把 A、B 阶数算错；变限积分求阶漏了上限 $\\arcsin x$ 的复合因子，或把 $\\cos t^{2}$ 误看成 $\\cos^{2}t$；把「阶数高」和「系数大」混淆。", "fix": "四个选项阶数依次为 $1,2,2,4$。D 中 $\\frac{1-\\cos t^{2}}{t}\\sim\\frac{1}{2}t^{3}$（$k=3$），上限 $\\arcsin x\\sim x$（$m=1$），积分阶数 $m(k+1)=4$，$\\sim\\frac{x^{4}}{8}$，故选 D。"}]}, {"id": "radical-sign", "title": "根式有理化与无穷远符号", "badge": "", "summary": "根号内提 $x^{2}$ 写成 $1/x$；$x\\to-\\infty$ 时 $\\sqrt{x^{2}}=|x|=-x$ 漏负号，把 $-50$ 算成 $\\infty$。", "tags": ["函数极限", "根式有理化", "无穷远符号"], "autoKey": "radical", "bodyMd": "这两道极限都死在**根号和 $x$ 的正负号换算**上，而不是有理化本身。记住两条铁律，这类题不再丢分。\n\n### 一、铁律：$x\\to-\\infty$ 时 $\\sqrt{x^{2}}=-x$（不是 $x$）\n\n- 对任意实数 $x$，恒有 $\\sqrt{x^{2}}=|x|$。所以：\n  - 当 $x>0$（如 $x\\to+\\infty$）：$\\sqrt{x^{2}}=x$，且 $\\frac{\\sqrt{x^{2}+a}}{x}=\\sqrt{1+\\frac{a}{x^{2}}}\\to 1$。\n  - 当 $x<0$（如 $x\\to-\\infty$）：$\\sqrt{x^{2}}=-x$，把 $x$ 除进根号要带上负号平方：**$\\frac{\\sqrt{x^{2}+a}}{x}=-\\sqrt{\\frac{x^{2}+a}{x^{2}}}=-\\sqrt{1+\\frac{a}{x^{2}}}\\to -1$**。\n- 直觉检验：$x\\to-\\infty$ 时 $\\sqrt{x^{2}+100}$ 是很大的正数（约 $|x|$），后面加一个 $x$（很大的负数）是「两个大数抵消」，极限绝不能直接看成无穷大发散，有理化后答案必须是有限负数！\n\n### 二、防错绝招：遇到 $x\\to-\\infty$ 带根号，第一步换元 $t=-x$\n\n你自己最熟悉的是 $x\\to+\\infty$ 的有理化流程，那就**把所有 $-\\infty$ 题换成 $+\\infty$ 再做**，彻底绕开负数提根号的心理陷阱：\n\n$$\\begin{aligned}\nI&=\\lim_{x\\to-\\infty}x\\left(\\sqrt{x^{2}+100}+x\\right)\\quad(\\text{令 }x=-t)\\\\\n&=\\lim_{t\\to+\\infty}(-t)\\left(\\sqrt{t^{2}+100}-t\\right)\\quad(t\\to+\\infty)\n\\end{aligned}$$\n\n接着正常分子有理化（括号内是 $\\sqrt{t^{2}+100}-t$，乘以 $\\sqrt{t^{2}+100}+t$ 得 $100$）：\n\n$$\\begin{aligned}\nI&=\\lim_{t\\to+\\infty}(-t)\\cdot\\frac{100}{\\sqrt{t^{2}+100}+t}\\\\\n&=\\lim_{t\\to+\\infty}\\frac{-100}{\\sqrt{1+\\frac{100}{t^{2}}}+1}=\\frac{-100}{2}=-50\n\\end{aligned}$$\n\n### 三、根号里提因子的「不跳步写法」\n\n你 $x\\to+\\infty$ 那题把 $\\sqrt{x^{2}+1}$ 除以 $x$ 时写成了 $\\sqrt{1+\\frac{1}{x}}$——$x$ 提进根号必须变成 $x^{2}$，分母也跟着平方。以后固定写成两步：\n\n$$\\frac{\\sqrt{x^{2}+1}}{x}=\\sqrt{\\frac{x^{2}+1}{x^{2}}}=\\sqrt{1+\\frac{1}{x^{2}}}\\quad(x>0)$$\n\n有理化那一步 $\\left(\\sqrt{x^{2}+1}-x\\right)\\left(\\sqrt{x^{2}+1}+x\\right)=1$ 你已经做对了，保持这个手感即可。", "qRefs": [{"id": "3b33df91-c84f-4bfd-97a5-65587127f6f4", "subLabel": "", "group": "", "tag": "漏负号（典型）", "mistake": "有理化成 $\\lim_{x\\to-\\infty}\\frac{100x}{\\sqrt{x^{2}+100}-x}$ 这类形式后，把 $\\frac{\\sqrt{x^{2}+100}}{x}$ 当成 $\\sqrt{1+100/x^{2}}\\to1$，丢掉 $x<0$ 带来的负号，误得 $\\infty$ 而非 $-50$。", "fix": "换元 $t=-x\\to+\\infty$ 最稳：原式 $=-\\lim_{t\\to+\\infty}t(\\sqrt{t^{2}+100}-t)=-\\lim_{t\\to+\\infty}\\frac{100t}{\\sqrt{t^{2}+100}+t}=-50$。"}, {"id": "1e236191-b9b8-4d14-bc90-6c2d0ad3a217", "subLabel": "对应第(1)小问", "group": "", "tag": "根号提因子写错次数", "mistake": "分子有理化方向对，但分母把 $x$ 除进根号时写成 $\\sqrt{1+\\frac{1}{x}}$（正确应为 $\\sqrt{1+\\frac{1}{x^{2}}}$），过程会被扣步骤分。", "fix": "有理化后 $\\frac{x}{\\sqrt{x^{2}+1}+x}=\\frac{1}{\\frac{\\sqrt{x^{2}+1}}{x}+1}=\\frac{1}{\\sqrt{1+\\frac{1}{x^{2}}}+1}\\to\\frac{1}{1+1}=\\frac{1}{2}$（第(2)问见泰勒专题，第(3)问 $(\\sin x)^{\\tan x}\\to1$）。"}]}, {"id": "mono-bounded", "title": "单调有界准则证递推数列极限", "badge": "两题同坑合并", "summary": "没证收敛就先取极限；单调性起点写错；归纳漏递推步；解出极限方程不结合范围舍根。", "tags": ["递推数列", "单调有界准则", "数学归纳法"], "autoKey": "mono", "bodyMd": "你这两道递推数列题（$x_{n+1}=\\sqrt{x_n(3-x_n)}$ 和 $x_n=\\frac{3+4x_{n-1}}{1+x_{n-1}}$）错因几乎一模一样，合并成一套标准模板背下来即可。\n\n### 一、头号大忌：没证明收敛前，绝不两边取极限\n\n直接把 $\\lim_{n\\to\\infty}x_n=A$ 代入递推式解方程，得到的可能只是「如果收敛会收敛到谁」，甚至收敛到的根都不在你解出的根里。**卷面上必须先写「先证单调有界，故极限存在，再两边取极限」。**\n\n### 二、单调有界标准四步（考场直接按这个格子填）\n\n1. **草稿先猜界**：解不动点方程 $A=f(A)$ 猜出极限候选值，确定要证的上界或下界是多少。\n2. **第一步证有界**：\n   - 方法 A（基本不等式秒杀）：比如 $\\sqrt{x_{n-1}(3-x_{n-1})}$ 用均值不等式 $ab\\le\\left(\\frac{a+b}{2}\\right)^{2}$，立刻得 $x_n=\\sqrt{x_{n-1}(3-x_{n-1})}\\le\\frac{x_{n-1}+(3-x_{n-1})}{2}=\\frac{3}{2}$，而且平方根非负得 $x_n>0$。注意：**这个不等式从 $n=2$ 起才成立**（因为 $x_1$ 是任意给的 $0<x_1<3$，比如 $x_1=2.5$ 时 $x_1>\\frac{3}{2}$）！\n   - 方法 B（数学归纳法）：分「① 验证 $n=1$（或 $n=2$）成立；② 假设 $n=k$ 成立；③ 利用 $x_{k+1}=f(x_k)$ 推 $n=k+1$」三步写全，**不能只验证 $x_2>x_1$ 就宣布单调**。\n3. **第二步证单调（起点从界建立那一项开始）**：\n   - **单调性不要求从第 1 项开始，从某一项起单调有界就保证收敛**——但卷面上必须写明「当 $n\\ge 2$ 时单调不减且有上界 $\\frac{3}{2}$」，这就是你第一道题纠结的地方。\n   - 作差法常用技巧：根式递推先把两边平方再作差最干净！比如本题 $x_{n+1}^{2}=x_n(3-x_n)=3x_n-x_n^{2}$，于是 $x_{n+1}^{2}-x_n^{2}=3x_n-2x_n^{2}=x_n(3-2x_n)$（注意是 $x_{n+1}^{2}$ 减 $x_n^{2}$，下标别串）。当 $n\\ge2$ 时 $0<x_n\\le\\frac{3}{2}$，故 $3-2x_n\\ge0$，单调不减得证。\n   - 分式递推作差出现分母如 $(1+x_k)(1+x_{k-1})$ 时，**补一句「分母 $>0$，故分式符号由分子决定」**（你第二道题就因为没交代分母正性被扣分）。\n4. **第四步取极限 + 按范围舍根**：极限 $A$ 必须满足数列的有界范围，用「极限的保号性」把不在范围内的根舍掉并写明理由：\n   - $\\sqrt{x_n(3-x_n)}$ 题：$A=\\sqrt{A(3-A)}\\Rightarrow 2A^{2}-3A=0\\Rightarrow A=0$ 或 $A=\\frac{3}{2}$。由 $x_n\\ge x_2>0$（单调不减且第 2 项已为正）知 $A\\ge x_2>0$，**舍去 $A=0$**，极限 $=\\frac{3}{2}$。\n   - 分式 $x_n=\\frac{3+4x_{n-1}}{1+x_{n-1}}$ 题：$A=\\frac{3+4A}{1+A}\\Rightarrow A^{2}-3A-3=0\\Rightarrow A=\\frac{3\\pm\\sqrt{21}}{2}$。由 $x_n>0$ 舍去负根 $\\frac{3-\\sqrt{21}}{2}$，极限 $=\\frac{3+\\sqrt{21}}{2}$。\n\n### 三、证单调另一个顺手工具：函数单调性法\n\n若能把递推写成 $x_{n+1}=f(x_n)$，先证 $f(x)$ 在区间内**单调递增**：只要验证了起点 $x_2>x_1$，就有 $x_3=f(x_2)>f(x_1)=x_2$，依次递推全列递增（如果 $f$ 递减则不能用这个结论，改用 $x_{n+2}-x_n$ 看隔项单调）。", "qRefs": [{"id": "0364ee1f-df35-4345-8f01-7dbc40d96f08", "subLabel": "", "group": "", "tag": "单调起点与舍根", "mistake": "想先假设极限存在；忽视单调性仅从第 2 项起成立（$x_1$ 可能 $>\\frac{3}{2}$，如 $x_1=2.5$ 时 $x_2\\approx1.118<x_1$）；解出 $A=0$ 或 $\\frac{3}{2}$ 后忘用 $x_n\\ge x_2>0$ 舍去 $0$。", "fix": "先用均值不等式得 $n\\ge2$ 时 $0<x_n\\le\\frac{3}{2}$，再算 $x_{n+1}^{2}-x_n^{2}=x_n(3-2x_n)\\ge0$ 得从第 2 项起单调不减；极限方程 $2A^{2}-3A=0$ 舍去 $0$ 得 $\\frac{3}{2}$。"}, {"id": "d1f6215f-c7ab-4ef1-a160-753f4ffd5129", "subLabel": "", "group": "", "tag": "归纳跳步与分母保号", "mistake": "未先证极限存在就取极限；归纳法只验 $x_2>x_1$ 没写递推步骤；作差后漏写分母 $(1+x_k)(1+x_{k-1})>0$ 保号说明；解出二次方程两根后忘舍负根。", "fix": "化 $x_n=4-\\frac{1}{x_{n-1}+1}<4$ 得有上界 $4$ 且 $x_n>0$，数学归纳三步证单调递增；由 $A=\\frac{3+4A}{1+A}$ 得 $A^{2}-3A-3=0$，取正根 $\\frac{3+\\sqrt{21}}{2}$。"}]}, {"id": "asymptote-b", "title": "斜渐近线求 b 的拆项陷阱", "badge": "", "summary": "把 $(2x-1)e^{1/x}-2x$ 中的 $e^{1/x}\\to1$ 提前代入或乱拆极限，把 $b=1$ 错算成 $-1$。", "tags": ["斜渐近线", "拆极限", "等价无穷小"], "autoKey": "asym", "bodyMd": "这道题求 $b$ 你错得 $-1$，正确是 $1$，问题出在一个非常多同学都会犯的规则误用：**把和差里的因子当成独立乘积因子先取了极限**。\n\n### 一、先把两个基本公式写对\n\n- 斜渐近线 $y=kx+b$：$k=\\lim_{x\\to\\infty}\\frac{f(x)}{x}$（$k\\ne0$），$b=\\lim_{x\\to\\infty}\\left[f(x)-kx\\right]$。\n- 第(1)问证明距离 $d(M,L)\\to0$ 的充要条件：点到直线 $kx-y+b=0$ 距离 $d=\\frac{|f(x)-kx-b|}{\\sqrt{k^{2}+1}}$，因为 $\\sqrt{k^{2}+1}$ 是非零常数，所以 $d\\to0\\iff f(x)-kx-b\\to0$（证充要条件时**必要性、充分性方向都要写**，别只证一个方向）。\n\n### 二、拆极限的唯一合法标准\n\n> **和差拆开的前提：拆开之后的「每一块」极限都单独存在（是有限的数）。只要有一块趋于 $\\infty$，就不能拆！**\n\n- 你的式子 $b=\\lim_{x\\to\\infty}\\left[(2x-1)e^{1/x}-2x\\right]$ 中：$(2x-1)e^{1/x}\\to+\\infty$，$-2x\\to-\\infty$，**两块各自都发散**，属于 $\\infty-\\infty$ 未定式，绝不能拆成两个极限相减！\n- 同理，$e^{1/x}\\to1$ 虽然极限存在，但它乘在 $(2x-1)$（趋于无穷）上，**无穷大 × 趋于 1 的因子不能先把常数代入**，剩下的无穷大项会和后面的 $-2x$ 抵消，你提前代入就把抵消后剩下的常数项弄丢了。\n\n### 三、两种稳对做法（推荐第一种，三步出结果）\n\n**做法一：减一项加一项凑等价（凑 $e^{u}-1$）**\n\n把 $(2x-1)e^{1/x}-2x$ 配成 $(2x-1)(e^{1/x}-1)$ 减去常数：\n\n$$\\begin{aligned}\n&(2x-1)e^{1/x}-2x\\\\\n={}&(2x-1)\\left(e^{1/x}-1\\right)+(2x-1)-2x\\\\\n={}&(2x-1)\\left(e^{1/x}-1\\right)-1\n\\end{aligned}$$\n\n现在拆加法完全合法，因为每一块极限都存在：\n- 第一块：$x\\to\\infty$ 时 $e^{1/x}-1\\sim\\frac{1}{x}$，所以 $(2x-1)(e^{1/x}-1)\\sim(2x-1)\\cdot\\frac{1}{x}\\to 2$（乘积整体算，不拆！）。\n- 第二块：常数 $-1$。\n\n所以 $b=2-1=1$。\n\n**做法二：泰勒展开一眼看穿**\n\n当 $x\\to\\infty$ 时 $u=\\frac{1}{x}\\to0$，$e^{1/x}=1+\\frac{1}{x}+o\\left(\\frac{1}{x}\\right)$，代入展开：\n\n$$\\begin{aligned}\n&(2x-1)\\left(1+\\frac{1}{x}+o\\left(\\frac{1}{x}\\right)\\right)-2x\\\\\n={}&2x+2-1-\\frac{1}{x}-2x+o(1)\\\\\n={}&1+o(1)\\to1\n\\end{aligned}$$\n\n能看到 $2x$ 和 $-2x$ 精确抵消、剩下常数 $2-1=1$，根本不会得出 $-1$。", "qRefs": [{"id": "32c71041-b249-449a-9214-55225c2a9f8c", "subLabel": "", "group": "", "tag": "无穷大因子乱拆极限", "mistake": "手算求 $b=\\lim[(2x-1)e^{1/x}-2x]$ 时直接把 $e^{1/x}\\to1$ 代入，拆成 $(2x-1)-2x$，漏掉 $(2x-1)(e^{1/x}-1)\\to2$ 的贡献，错得 $b=-1$。", "fix": "凑成 $(2x-1)(e^{1/x}-1)-1$：前块用 $e^{1/x}-1\\sim\\frac{1}{x}$ 得 $(2x-1)\\cdot\\frac{1}{x}\\to2$，后块 $-1$，故 $b=2-1=1$。"}]}, {"id": "power-log", "title": "幂指函数极限：取对数后必须做完并还原", "badge": "", "summary": "判断对了 $\\infty^{0}$ 型也取了 ln，但洛必达求导后不会约分，或忘了最后一步还原 $e^{0}$。", "tags": ["幂指函数", "取对数", "洛必达法则"], "autoKey": "powlog", "bodyMd": "你这道题（$\\lim_{x\\to+\\infty}(x+\\sqrt{1+x^{2}})^{\\frac{1}{x}}$）思路开头完全对：认出 $\\infty^{0}$ 型、写出 $\\ln y=\\frac{\\ln(x+\\sqrt{1+x^{2}})}{x}$ 是 $\\frac{\\infty}{\\infty}$ 型。卡壳在**洛必达之后的代数约分和最后一步还原**。\n\n### 一、幂指函数统一流水线（所有 $u^{v}$ 题型通用）\n\n> **第一步**：改写 $u^{v}=e^{v\\ln u}$（或设 $y=u^{v}$ 取对数 $\\ln y=v\\ln u$）。\n> **第二步**：只求指数（或对数）部分的极限，记为 $L$。\n> **第三步**：**原极限 $=e^{L}$！** 如果你算的是 $\\ln y$ 的极限 $L$，最后必须写 $e^{L}$；算出 $L=0$ 时答案是 $e^{0}=1$，**不是 0**！（你最容易在最后一步把 $0$ 直接当答案）\n\n### 二、幂指三种未定式怎么选工具\n\n| 类型 | 长相特征 | 最快工具 |\n| --- | --- | --- |\n| $1^{\\infty}$ | 底数 $u\\to1$，形如 $(1+\\Box)^{\\Box}$ | 能凑就用 $e^{\\lim v(u-1)}$（前提 $\\ln u\\sim u-1$ 误差够小）；不放心就统一取对数 |\n| $\\infty^{0}$ | 底数趋于无穷，指数趋于 $0$ | **只能老实写 $e^{v\\ln u}$ 求指数极限**，不能用 $v(u-1)$（因为 $u\\not\\to1$） |\n| $0^{0}$ | 底数趋于 $0^{+}$，指数趋于 $0$ | 统一写 $e^{v\\ln u}$，注意定义域要求 $u>0$ |\n\n### 三、两个化简求导技巧（背下来少写三行）\n\n1. **$\\ln\\left(x+\\sqrt{1+x^{2}}\\right)$ 的导数直接背**：它等于 $\\frac{1}{\\sqrt{1+x^{2}}}$（这就是反双曲正弦的导数）。你自己推也很快：链式法则内层导数是 $1+\\frac{x}{\\sqrt{1+x^{2}}}=\\frac{\\sqrt{1+x^{2}}+x}{\\sqrt{1+x^{2}}}$，分子正好和前面的分母 $x+\\sqrt{1+x^{2}}$ **一模一样约掉**！所以\n\n$$\\lim_{x\\to+\\infty}\\frac{\\ln\\left(x+\\sqrt{1+x^{2}}\\right)}{x}=\\lim_{x\\to+\\infty}\\frac{1}{\\sqrt{1+x^{2}}}=0$$\n\n洛必达求导后分子变成 $\\frac{1}{\\sqrt{1+x^{2}}}$，与分母 $x$ 约成同阶后分子分母再消一次，或者直接看 $\\ln u / x\\to 0$，所以原极限 $=e^{0}=1$。\n\n2. **抓大头免洛必达**：$x\\to+\\infty$ 时 $\\sqrt{1+x^{2}}\\sim x$，所以 $x+\\sqrt{1+x^{2}}\\sim2x$，于是 $\\frac{\\ln(x+\\sqrt{1+x^{2}})}{x}\\sim\\frac{\\ln(2x)}{x}\\to0$（对数比幂慢得多），一样得 $e^{0}=1$。", "qRefs": [{"id": "aa886fe3-586f-4df9-b1f5-46785e2592bc", "subLabel": "", "group": "", "tag": "对数极限未收尾", "mistake": "正确判断为 $\\infty^{0}$ 型并写出 $\\ln y$ 的 $\\frac{\\infty}{\\infty}$ 形式，但没继续用洛必达化简到底（复合求导约分卡壳），或算出对数极限 $0$ 后忘记还原成 $e^{0}=1$。", "fix": "洛必达求导：分子导数 $\\frac{1}{x+\\sqrt{1+x^{2}}}\\left(1+\\frac{x}{\\sqrt{1+x^{2}}}\\right)$ 化简为 $\\frac{1}{\\sqrt{1+x^{2}}}\\to0$，故 $\\lim\\ln y=0$，原极限 $=e^{0}=1$。"}]}];
   var MASTER_KEY = 'wqk_mastered_v1';
 
   var root = null;
@@ -14865,6 +14968,7 @@ const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&
       var idx = Number(nodes[i].getAttribute('data-mdslot'));
       if (mdJobStore[idx] !== undefined) rich(nodes[i], mdJobStore[idx]);
     }
+    mdJobStore=[];mdJobSeq=0;
   }
   var mdJobStore = [];
   var mdJobSeq = 0;
@@ -14897,41 +15001,52 @@ const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&
     return s.slice(0, n) + '…';
   }
 
-  /* ---------- 掌握状态（本机保存） ---------- */
-  function readMaster() {
-    try { return JSON.parse(localStorage.getItem(MASTER_KEY) || '{}') || {}; } catch (e) { return {}; }
+  let CURATED=[],account=null,prefs=null,writing=Promise.resolve(),resume=null;
+  const defaults=()=>({known:{},overrides:{}});
+  const generic=[
+    ['taylor-master','taylor','泰勒公式展开与无穷小定阶','先比较首项的幂次和系数。相消时继续展开，保留必要的交叉项。'],
+    ['radical-sign','radical','根式有理化与无穷远符号','提取平方根时使用绝对值，再根据极限方向确定符号。'],
+    ['mono-bounded','mono','单调有界与递推数列','分别证明有界性和单调性，确认收敛后再取极限。'],
+    ['asymptote-b','asym','斜渐近线','先求斜率，再计算函数与线性主项之差的极限。'],
+    ['power-log','powlog','幂指函数极限','检查底数为正，取对数求极限，最后用指数还原。']
+  ].map(([id,autoKey,title,summary])=>({id,autoKey,title,summary,bodyMd:summary,qRefs:[]}));
+  function active(c){return c===account&&c===bridge().getClient();}
+  function savePrefs(){
+    const c=account,value=JSON.parse(JSON.stringify(prefs));
+    writing=writing.then(async()=>{
+      if(active(c)&&!await bridge().saveKnowledgePrefs(value))throw Error();
+    }).catch(()=>{if(active(c))toast('本机未能保存掌握状态和归类，请检查存储空间',true)});
   }
-  function isMastered(id) { return !!readMaster()[id]; }
-  function toggleMaster(id) {
-    var m = readMaster();
-    if (m[id]) delete m[id]; else m[id] = true;
-    try { localStorage.setItem(MASTER_KEY, JSON.stringify(m)); } catch (e) {}
+  function mastered(t){
+    const snapshot=prefs?.known[t.id];
+    if(!snapshot||!t.refs.length)return false;
+    const ids=new Set(snapshot);
+    return t.refs.every(r=>ids.has(r.id));
   }
-
-  /* ---------- 新错题自动归类规则（内置专题未显式列出的错题） ---------- */
-  function matchAuto(autoKey, it) {
-    var tags = (it.tags || []).join(' ');
-    var txt = [it.chapter || '', tags, it.error_reason || ''].join(' ');
-    if (autoKey === 'taylor') {
-      return /泰勒|麦克劳林/.test(txt) ||
-        (tags.indexOf('等价无穷小') !== -1 && /相消|相减|阶数|漏项|展到|展开阶数|抵消/.test(txt));
-    }
-    if (autoKey === 'radical') {
-      return /有理化|根式|根号|\\sqrt|√/.test(txt) &&
-        (/x\s*\\to\s*-\infty|负无穷|-\\infty|漏负号|符号错/.test(txt) || /根号.{0,12}(提|因子)/.test(txt));
-    }
-    if (autoKey === 'powlog') {
-      return /幂指/.test(txt) && !matchAuto('taylor', it);
-    }
-    if (autoKey === 'mono') {
-      return /单调有界|递推数列/.test(txt);
-    }
-    if (autoKey === 'asym') {
-      return /渐近线/.test(txt);
-    }
+  function toggleMaster(id){
+    const t=findTopic(id);
+    if(!t?.refs.length)return;
+    if(mastered(t))delete prefs.known[id];
+    else prefs.known[id]=[...new Set([...(prefs.known[id]||[]),...t.refs.map(r=>r.id)])];
+    savePrefs();
+  }
+  function pendingCount(t){
+    if(!prefs.known[t.id])return 0;
+    const done=new Set(prefs.known[t.id]);
+    return t.refs.filter(r=>!done.has(r.id)).length;
+  }
+  function matchAuto(autoKey,it){
+    if(normTopSubj(it.subject)!=='数学')return false;
+    const tags=(it.tags||[]).join(' ');
+    const txt=[it.chapter,tags,it.error_reason,it.question_md].join(' ');
+    if(autoKey==='taylor')return /泰勒|麦克劳林|taylor|maclaurin/i.test(txt)||
+      (/等价无穷小/.test(txt)&&/相消|相减|阶数|漏项|展到|抵消/.test(txt));
+    if(autoKey==='radical')return /有理化|根式|根号|\\sqrt|√/.test(txt)&&/负无穷|-\s*\\infty|漏负号|符号错|提因子/.test(txt);
+    if(autoKey==='powlog')return /幂指/.test(txt);
+    if(autoKey==='mono')return /单调有界|递推数列/.test(txt);
+    if(autoKey==='asym')return /渐近线/.test(txt);
     return false;
   }
-
   function hashStr(s) {
     var h = 5381;
     for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
@@ -14961,7 +15076,7 @@ const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&
       var subjSet = Object.create(null);
       (T.qRefs || []).forEach(function (r) {
         var it = byId[r.id];
-        if (!it || staticSet[r.id]) return;
+        if (!it || (prefs.overrides[r.id]&&prefs.overrides[r.id]!==T.id) || staticSet[r.id]) return;
         staticSet[r.id] = true;
         var cp = {};
         for (var k in r) if (Object.prototype.hasOwnProperty.call(r, k)) cp[k] = r[k];
@@ -14995,13 +15110,14 @@ const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&
     curated.forEach(function (T) {
       questions.forEach(function (it) {
         if (!it || !it.id) return;
-        if (allStaticSet[it.id] || autoClaimed[it.id]) return;
-        if (T.autoKey && matchAuto(T.autoKey, it)) {
+        const override=prefs.overrides[it.id];
+        if(autoClaimed[it.id]||T.staticSet[it.id]||(!override&&allStaticSet[it.id]))return;
+        if(override?override===T.id:T.autoKey&&matchAuto(T.autoKey,it)) {
           T.refs.push({
             id: it.id,
             subLabel: '',
             group: '',
-            tag: '新错题自动归入',
+            tag: override?'手动归入':'自动归入',
             mistake: shortText(it.error_reason || (it.tags || []).join('、') || '查看下方解析订正。', 120),
             fix: '',
             isAuto: true
@@ -15065,7 +15181,7 @@ const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&
       return {
         id: 'auto_' + hashStr(g.key),
         title: title,
-        badge: '自动归纳',
+        badge: '按章节归纳',
         summary: autoSummaryOfRefs(refs, byId),
         tags: tags,
         bodyMd: bodyMd,
@@ -15076,87 +15192,54 @@ const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&
       };
     });
 
-    // 排序：泰勒头号薄弱专题固定第一，其余内置专题按关联错题数从多到少，自动专题排在最后
-    curated.sort(function (a, b) {
-      if (a.id === 'taylor-master') return -1;
-      if (b.id === 'taylor-master') return 1;
-      if (a.refs.length !== b.refs.length) return b.refs.length - a.refs.length;
-      return a._order - b._order;
-    });
 
-    var all = curated.concat(autoTopics);
-    all.forEach(function (T) {
-      T.subjects = Object.keys(T.subjSet);
-    });
-    var uniqueQ = Object.create(null);
-    all.forEach(function (T) {
-      T.refs.forEach(function (r) { uniqueQ[r.id] = true; });
-    });
-    return {
-      topics: all,
-      totalQ: Object.keys(byId).length,
-      uniqueLinkedQ: Object.keys(uniqueQ).length
-    };
-  }
-
-  function findTopic(id) {
-    if (!state.model) return null;
-    for (var i = 0; i < state.model.topics.length; i++) {
-      if (state.model.topics[i].id === id) return state.model.topics[i];
+    const all=curated.concat(autoTopics);
+    for(const t of all){
+      t.subjects=Object.keys(t.subjSet);
+      t.recent=t.refs.reduce((last,r)=>Math.max(last,Date.parse(byId[r.id].created_at)||0),0);
+      t.index=[t.title,t.summary,t.tags.join(' '),t.bodyMd,...t.refs.map(r=>{
+        const it=byId[r.id];
+        return [it.question_md,it.error_reason,it.chapter,...(it.options||[]),...(it.tags||[]),r.mistake,r.fix].join(' ');
+      })].join('\n').toLowerCase();
     }
-    return null;
+    const topics=all.filter(t=>t.refs.length).sort((a,b)=>b.refs.length-a.refs.length||b.recent-a.recent||a._order-b._order);
+    return {topics,all,byId,totalQ:Object.keys(byId).length,guides:curated};
   }
-
-  function findQ(qid) {
-    for (var i = 0; i < state.questions.length; i++) {
-      if (state.questions[i].id === qid) return state.questions[i];
-    }
-    return null;
-  }
-
-  /* ---------- 数据加载 ---------- */
-  function fetchSolved(force) {
-    var b = bridge();
-    if (!b || (b.isUnlocked && !b.isUnlocked())) return Promise.reject(new Error('请先解锁错题库'));
-    var client = b.getClient && b.getClient();
-    if (!client) return Promise.reject(new Error('题库连接尚未就绪，请稍后重试'));
-    return client.fetchProblems(force !== false).then(function (d) {
-      if (d && Array.isArray(d.solved)) return d.solved;
-      return client.getRawText('data/index.json', d && d.head).then(function (r) {
-        if (r && r.status === 200 && r.text) {
-          var obj = JSON.parse(r.text);
-          return Array.isArray(obj.items) ? obj.items : [];
-        }
-        return [];
-      });
-    });
-  }
-
-  function loadQuestions(force) {
-    var seq = ++loadSeq;
-    state.loading = true;
-    state.error = '';
-    if (root) render({ keepScroll: true });
-    fetchSolved(force).then(function (list) {
-      if (!root || seq !== loadSeq) return;
-      state.questions = (list || []).filter(function (it) { return it && it.id; });
-      state.model = buildModel(state.questions);
-      state.loading = false;
-      state.error = '';
-      if (state.view === 'detail' && !findTopic(state.activeId)) {
-        state.view = 'list';
-        state.activeId = '';
+  function findTopic(id){return state.model?.all.find(t=>t.id===id)}
+  function findQ(id){return state.model?.byId[id]}
+  async function loadQuestions(force){
+    const c=account,seq=++loadSeq;
+    state.loading=true;state.error='';render({keepScroll:true});
+    try{
+      const [bank,file,local]=await Promise.all([
+        c.fetchProblems(force),
+        c.getRawText('data/knowledge-guides-v1.json',c.branch||'main').catch(()=>null),
+        prefs||bridge().readKnowledgePrefs()
+      ]);
+      if(!root||seq!==loadSeq||!active(c))return;
+      if(!Array.isArray(bank?.solved))throw Error('错题数据不完整');
+      let guides;
+      try{
+        const obj=JSON.parse(file?.text);
+        if(obj?.version===1&&Array.isArray(obj.topics)&&obj.topics.length&&obj.topics.every(t=>t.id&&t.title&&typeof t.bodyMd==='string'&&Array.isArray(t.qRefs)))guides=obj.topics;
+      }catch(_){}
+      if(!guides&&file?.status!==404)state.error='讲义暂时无法同步，已保留当前可用内容。';
+      CURATED=guides||(CURATED.length?CURATED:generic);
+      prefs=local?.known&&local?.overrides?local:defaults();
+      state.questions=bank.solved.filter(it=>it&&it.id);
+      state.model=buildModel(state.questions);
+      if(!local){
+        try{
+          const legacy=JSON.parse(localStorage.getItem(MASTER_KEY)||'{}');
+          if(!localStorage.getItem('wqk_migrated')&&Object.keys(legacy).length){
+            for(const t of state.model.topics)if(legacy[t.id])prefs.known[t.id]=t.refs.map(r=>r.id);
+            if(await bridge().saveKnowledgePrefs(prefs))localStorage.setItem('wqk_migrated','1');
+          }
+        }catch(_){}
       }
-      render({ keepScroll: true });
-    }).catch(function (err) {
-      if (!root || seq !== loadSeq) return;
-      state.loading = false;
-      state.error = (err && err.message) ? err.message : String(err || '读取失败');
-      render({ keepScroll: true });
-    });
+    }catch(_){if(active(c))state.error='同步失败，请检查网络并重试。';}
+    finally{if(root&&seq===loadSeq&&active(c)){state.loading=false;render({keepScroll:true})}}
   }
-
-  /* ---------- 渲染 ---------- */
   function topbarSimpleHtml() {
     return '<button class="wqn-top-btn" data-wqk="close">‹ 返回题库</button>' +
       '<div class="wqn-top-title">易错知识点</div>' +
@@ -15164,208 +15247,105 @@ const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&
       (state.loading ? '同步中…' : '↻ 同步') + '</button>';
   }
 
-  function subjectCount(topSubj) {
-    if (!state.model) return 0;
-    var n = 0;
-    state.model.topics.forEach(function (T) {
-      if (topSubj === '全部' || T.subjects.indexOf(topSubj) !== -1) n++;
-    });
-    return n;
+  function filteredTopics(){
+    if(!state.model)return [];
+    const words=state.query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    return (state.guides?state.model.guides:state.model.topics).filter(t=>
+      (state.guides||state.subject==='全部'||t.subjects.includes(state.subject))&&
+      (state.guides||!state.onlyTodo||!mastered(t))&&words.every(w=>t.index.includes(w)));
+  }
+  function markButton(t){
+    if(!t.refs.length)return '';
+    const done=mastered(t);
+    return '<button class="wqk-master-btn'+(done?' on':'')+'" aria-pressed="'+done+'" data-wqk="toggle-master" data-id="'+esc(t.id)+'">'+(done?'✓ 已掌握':'标为已掌握')+'</button>';
+  }
+  function cardsHtml(){
+    const list=filteredTopics();
+    if(!list.length)return '<div class="wqk-empty">'+(!state.model?.totalQ&&!state.guides?'还没有已解答的错题。可以先看参考讲义。':'当前没有匹配的专题，请调整筛选条件。')+'</div>';
+    return list.slice(0,state.limit).map(t=>{
+      const n=pendingCount(t);
+      return '<article class="wqk-card'+(mastered(t)?' is-mastered':'')+'" data-wqk="open-topic" data-id="'+esc(t.id)+'">'+
+        '<div class="wqk-meta"><span class="wqk-pill">'+esc(state.guides?'参考讲义':t.subjects.join(' · '))+'</span>'+
+        (n?'<span class="wqk-pill hot">'+n+' 道新题待复习</span>':'')+
+        '<span class="wqk-pill cnt">'+t.refs.length+' 道错题</span></div>'+
+        '<h3><button class="wqk-title" data-wqk="open-topic" data-id="'+esc(t.id)+'">'+esc(t.title)+'</button></h3>'+
+        '<div class="wqk-sum">'+slotHtml(t.summary)+'</div>'+
+        '<div class="wqk-foot"><span class="wqk-open-hint">'+(t.refs.length?'查看方法和错题 ›':'阅读讲义 ›')+'</span>'+markButton(t)+'</div></article>';
+    }).join('')+(list.length>state.limit?'<button class="wqn-btn" data-wqk="more">显示更多专题</button>':'');
+  }
+  function listBodyHtml(){
+    const m=state.model,topics=m?.topics||[],total=m?.totalQ||0;
+    const counts=new Map();
+    for(const t of topics)for(const sub of t.subjects)counts.set(sub,(counts.get(sub)||0)+1);
+    const subjects=['全部',...new Set([...topSubjects(),...counts.keys()])];
+    return '<div class="wqn-wrap">'+
+      (m?'<div class="wqk-stats">'+[[total,'已解答错题'],[topics.length,'关联知识点'],[topics.filter(mastered).length,'已掌握']].map(([n,label])=>'<div class="wqk-stat"><b>'+n+'</b><span>'+label+'</span></div>').join('')+'</div>':'')+
+      '<div class="kp-tabs">'+['我的易错点','参考讲义'].map((s,i)=>'<button data-wqk="tab" data-val="'+i+'" aria-pressed="'+(!!i===state.guides)+'">'+s+'</button>').join('')+'</div>'+
+      (state.guides?'':'<div class="wqk-subj-bar">'+subjects.filter(s=>s==='全部'||counts.has(s)||state.subject===s).map(s=>'<button class="wqk-subj-chip'+(s===state.subject?' active':'')+'" data-wqk="subj" data-subj="'+esc(s)+'">'+esc(s)+'<i>'+(s==='全部'?topics.length:counts.get(s)||0)+'</i></button>').join('')+'</div>')+
+      '<div class="wqk-tools"><input type="search" class="wqk-search" data-wqk-search="1" aria-label="搜索专题" placeholder="搜索错因、讲义或题干" value="'+esc(state.query)+'">'+
+      (state.guides?'':'<button class="wqk-todo-btn'+(state.onlyTodo?' active':'')+'" data-wqk="toggle-todo" aria-pressed="'+state.onlyTodo+'">只看未掌握</button>')+'</div>'+
+      (state.error?'<div class="kp-warning" role="status">'+esc(state.error)+(m?' 当前显示上次已读取内容。':'')+'</div>':'')+
+      (state.loading&&!m?'<div class="wqk-empty">正在归纳错题…</div>':m?'<div id="wqk-cards-host">'+cardsHtml()+'</div>':'')+'</div>';
   }
 
-  function filteredTopics() {
-    if (!state.model) return [];
-    var q = state.query.trim().toLowerCase();
-    var byIdList = state.questions;
-    return state.model.topics.filter(function (T) {
-      if (state.subject !== '全部' && T.subjects.indexOf(state.subject) === -1) return false;
-      if (state.onlyTodo && isMastered(T.id)) return false;
-      if (!q) return true;
-      var hay = [T.title, T.summary, T.tags.join(' ')].join(' ').toLowerCase();
-      if (hay.indexOf(q) !== -1) return true;
-      for (var i = 0; i < T.refs.length; i++) {
-        var it = null;
-        for (var j = 0; j < byIdList.length; j++) if (byIdList[j].id === T.refs[i].id) { it = byIdList[j]; break; }
-        if (it) {
-          var qtxt = ((it.question_md || '') + ' ' + (it.error_reason || '') + ' ' + (it.chapter || '') + ' ' + (it.tags || []).join(' ')).toLowerCase();
-          if (qtxt.indexOf(q) !== -1) return true;
-        }
-      }
-      return false;
-    });
+  function images(paths,caption){
+    if(!paths.length)return '';
+    return '<div class="wqk-imgs" data-imglist="'+esc(paths.join('||'))+'" data-label="'+caption+'"><div class="wqk-img-note">正在读取'+caption+'…</div></div>';
   }
-
-  function cardsHtml() {
-    var list = filteredTopics();
-    if (!list.length) {
-      return '<div class="wqk-empty">' +
-        (state.model && state.model.totalQ === 0
-          ? '错题本里还没有已解答的错题。<br>去拍题收录错题后，这里会自动生成你的专属易错知识点。'
-          : '没有符合当前筛选条件的易错知识点。') + '</div>';
-    }
-    var html = '';
-    list.forEach(function (T) {
-      var master = isMastered(T.id);
-      var pillCls = T.badge === '头号薄弱专题' ? 'hot' : '';
-      html += '<article class="wqk-card' + (master ? ' is-mastered' : '') + '" data-wqk="open-topic" data-id="' + esc(T.id) + '">';
-      html += '<div class="wqk-meta"><div class="wqk-pills">' +
-        (T.badge ? '<span class="wqk-pill ' + pillCls + '">' + esc(T.badge) + '</span>' : '') +
-        (master ? '<span class="wqk-pill done">已掌握</span>' : '') +
-        '</div><span class="wqk-pill cnt">' + T.refs.length + ' 道错题</span></div>';
-      html += '<h3 class="wqk-title">' + esc(T.title) + '</h3>';
-      html += '<div style="margin-bottom:4px">' + slotHtml(T.summary) + '</div>';
-      if (T.tags && T.tags.length) {
-        html += '<div class="wqk-tags">';
-        T.tags.slice(0, 3).forEach(function (tg) {
-          html += '<span class="wqk-tag">' + esc(tg) + '</span>';
-        });
-        html += '</div>';
-      }
-      html += '<div class="wqk-foot"><span class="wqk-open-hint">看方法总结与逐题复盘 ›</span>' +
-        '<button class="wqk-master-btn' + (master ? ' on' : '') + '" data-wqk="toggle-master" data-id="' + esc(T.id) + '">' +
-        (master ? '✓ 已掌握' : '○ 标为已掌握') + '</button></div>';
-      html += '</article>';
-    });
-    return html;
+  function qCardHtml(r,i){
+    const it=findQ(r.id);
+    if(!it)return '';
+    const {originals,work}=bridge().questionPhotos(it);
+    const options=(it.options||[]).map((o,n)=>slotHtml(/^[（(]?[A-P][)）.、．:：]/i.test(o)?o:String.fromCharCode(65+n)+'. '+o)).join('');
+    const id=esc(it.id),current=prefs.overrides[it.id]||'';
+    return '<article class="wqk-qcard" data-ref="'+id+'">'+
+      '<div class="wqk-qmeta"><span class="wqk-num">错题 '+(i+1)+'</span><span>'+esc(it.chapter||'')+'</span></div>'+
+      '<div class="wqk-qfull">'+slotHtml(bridge().displayStem(it)||'请看原题图片')+options+images(originals,'原题')+'</div>'+
+      '<div class="wqk-qops"><button class="wqn-btn sm soft" data-wqk="toggle-q" data-qid="'+id+'" aria-expanded="false">查看答案与解析</button>'+
+      '<button class="wqn-btn sm" data-wqk="go-item" data-qid="'+id+'">去题库看原题 ↗</button></div>'+
+      '<div class="kp-analysis" hidden></div>'+
+      '<details class="kp-move"><summary>调整归类</summary><label>本机归类 <select data-assign="'+id+'">'+
+      [['','自动匹配'],['chapter','按原章节归类'],...(normTopSubj(it.subject)==='数学'?CURATED.map(t=>[t.id,t.title]):[])].map(([v,name])=>'<option value="'+esc(v)+'" '+(v===current?'selected':'')+'>'+esc(name)+'</option>').join('')+'</select></label></details></article>';
   }
-
-  function listBodyHtml() {
-    var totalQ = state.model ? state.model.totalQ : state.questions.length;
-    var totalT = state.model ? state.model.topics.length : 0;
-    var mastered = state.model ? state.model.topics.filter(function (T) { return isMastered(T.id); }).length : 0;
-
-    var html = '<div class="wqn-wrap">';
-    html += '<div class="wqk-stats">' +
-      '<div class="wqk-stat"><b>' + totalQ + '</b><span>错题本已收录错题</span></div>' +
-      '<div class="wqk-stat"><b>' + totalT + '</b><span>归纳易错知识点</span></div>' +
-      '<div class="wqk-stat"><b>' + mastered + '</b><span>已掌握知识点</span></div>' +
-      '</div>';
-
-    html += '<div class="wqk-subj-bar">';
-    var subs = ['全部'].concat(topSubjects());
-    subs.forEach(function (s) {
-      html += '<button class="wqk-subj-chip' + (state.subject === s ? ' active' : '') + '" data-wqk="subj" data-subj="' + esc(s) + '">' +
-        esc(s) + '<i>' + subjectCount(s) + '</i></button>';
-    });
-    html += '</div>';
-
-    html += '<div class="wqk-tools">' +
-      '<input type="search" class="wqk-search" data-wqk-search="1" placeholder="搜索错因、公式或错题题干…" value="' + esc(state.query) + '" autocomplete="off">' +
-      '<button class="wqk-todo-btn' + (state.onlyTodo ? ' active' : '') + '" data-wqk="toggle-todo">只看未掌握</button>' +
-      '</div>';
-
-    if (state.loading && !state.questions.length) {
-      html += '<div class="wqk-empty">正在读取你的错题库并归纳易错知识点…</div>';
-    } else if (state.error && !state.questions.length) {
-      html += '<div class="wqk-empty">读取错题失败：' + esc(state.error) + '<br><br><button class="wqn-btn soft" data-wqk="refresh">重新加载</button></div>';
-    } else {
-      html += '<div class="wqk-intro">按「相似错因」合并自你的真实错题：先看 <b>方法总结</b>，再对号 <b>逐题错因</b>。以后新录错题会自动归入对应专题或生成新易错点。</div>';
-      if (state.error) {
-        html += '<div class="wqk-intro" style="color:#b42318">同步提示：' + esc(state.error) + '（当前显示上次已读取内容）</div>';
-      }
-      html += '<div id="wqk-cards-host">' + cardsHtml() + '</div>';
-    }
-    html += '</div>';
-    return html;
+  function reveal(card,expanded){
+    const id=card.dataset.ref,box=card.querySelector('.kp-analysis'),btn=card.querySelector('[data-wqk=toggle-q]');
+    const r=findTopic(state.activeId).refs.find(r=>r.id===id),it=findQ(id);
+    state.expandedQ[id]=expanded;box.hidden=!expanded;
+    btn.ariaExpanded=String(expanded);btn.textContent=expanded?'收起答案与解析':'查看答案与解析';
+    if(!expanded||box.childElementCount)return;
+    const work=bridge().questionPhotos(it).work;
+    box.innerHTML=[['参考答案',it.answer_md],['当时的错因',it.error_reason||r.mistake],['订正提示',r.fix],['详细解析',it.solution_md]].filter(row=>row[1]).map(([name,text])=>'<div class="wqk-full-block"><div class="wqk-full-title">'+name+'</div>'+slotHtml(text)+'</div>').join('')+
+      (work.length?'<details class="written-work"><summary>手写过程 · '+work.length+' 张</summary>'+images(work,'手写过程')+'</details>':'');
+    renderSlots(box);loadExpandedImages();
   }
-
-  function qCardHtml(ref, idx) {
-    var it = findQ(ref.id);
-    if (!it) return '';
-    var qid = it.id;
-    var exp = !!state.expandedQ[qid];
-    var html = '<article class="wqk-qcard">';
-    html += '<div class="wqk-qmeta"><span class="wqk-num">错题 ' + (idx + 1) + '</span>' +
-      (ref.subLabel ? '<span class="wqk-pill">' + esc(ref.subLabel) + '</span>' : '') +
-      (ref.tag ? '<span class="wqk-tag">' + esc(ref.tag) + '</span>' : '') +
-      (it.chapter ? '<span>' + esc(it.chapter) + '</span>' : '') +
-      '</div>';
-
-    if (ref.mistake) {
-      html += '<div class="wqk-qlabel mis">你当时的错法</div><div class="wqk-box mis">' + slotHtml(ref.mistake) + '</div>';
+  function detailBodyHtml(){
+    const t=findTopic(state.activeId);
+    if(!t)return listBodyHtml();
+    const n=t.refs.length;
+    let html='<div class="wqn-wrap"><div class="wqk-detail-head"><div class="wqk-meta"><span class="wqk-pill cnt">'+n+' 道关联错题</span>'+markButton(t)+'</div>'+
+      '<h2 class="wqk-detail-title">'+esc(t.title)+'</h2><div class="kp-actions">'+
+      (n?'<button class="kp-primary" data-wqk="jump">直接练错题</button>':'')+
+      '<button data-wqk="guide">'+(state.guideOpen?'收起讲义':'查看讲义')+'</button></div></div>';
+    if(state.guideOpen){
+      const sections=t.bodyMd.split(/\n(?=### )/);
+      const nav=sections.map((section,i)=>{
+        const h=section.match(/^### ([^\n]+)/);
+        return h?'<button data-wqk="section" data-idx="'+i+'">'+esc(h[1].replace(/[*$]/g,''))+'</button>':'';
+      }).join('');
+      html+='<div class="wqk-panel">'+(nav?'<details class="kp-index"><summary>章节目录</summary>'+nav+'</details>':'')+
+        sections.map((text,i)=>'<section id="kp-section-'+i+'">'+slotHtml(text)+'</section>').join('')+
+        (n?'<button class="wqn-btn" data-wqk="jump">练习关联错题</button>':'')+'</div>';
     }
-    if (ref.fix) {
-      html += '<div class="wqk-qlabel fix">这题正确抓分关键</div><div class="wqk-box fix">' + slotHtml(ref.fix) + '</div>';
+    if(n){
+      const refs=ordered(t);
+      html+='<div class="wqk-sec-title">逐题练习 · '+n+' 道</div>'+refs.slice(0,state.qLimit).map(qCardHtml).join('')+(n>state.qLimit?'<button data-wqk="more-q" class="wqn-btn">继续加载错题</button>':'');
     }
-
-    html += '<div class="wqk-qops">' +
-      '<button class="wqn-btn sm soft" data-wqk="toggle-q" data-qid="' + esc(qid) + '">' + (exp ? '收起完整解析 ▴' : '展开题干与解析 ▾') + '</button>' +
-      '<button class="wqn-btn sm" data-wqk="go-item" data-qid="' + esc(qid) + '">去题库看原题 ↗</button>' +
-      '</div>';
-
-    if (exp) {
-      html += '<div class="wqk-qfull">';
-      html += '<div class="wqk-full-block"><div class="wqk-full-title">完整题干</div>' + slotHtml(it.question_md || '') + '</div>';
-      var imgs = Array.isArray(it.image_paths) ? it.image_paths.filter(Boolean) : [];
-      if (imgs.length) {
-        html += '<div class="wqk-imgs" data-imglist="' + esc(imgs.join('||')) + '"><div class="wqk-img-note">正在加载原题手写/照片…</div></div>';
-      }
-      if (it.error_reason) {
-        html += '<div class="wqk-full-block"><div class="wqk-full-title">错题本里的完整错因记录</div>' + slotHtml(it.error_reason) + '</div>';
-      }
-      if (it.answer_md) {
-        html += '<div class="wqk-full-block"><div class="wqk-full-title">参考答案</div>' + slotHtml(it.answer_md) + '</div>';
-      }
-      if (it.solution_md) {
-        html += '<div class="wqk-full-block"><div class="wqk-full-title">详细解析</div>' + slotHtml(it.solution_md) + '</div>';
-      }
-      html += '</div>';
-    }
-    html += '</article>';
-    return html;
+    return html+'</div>';
   }
-
-  function detailBodyHtml() {
-    var T = findTopic(state.activeId);
-    if (!T) {
-      state.view = 'list';
-      return listBodyHtml();
-    }
-    var master = isMastered(T.id);
-    var html = '<div class="wqn-wrap">';
-    html += '<div class="wqk-detail-head">';
-    html += '<div class="wqk-meta"><div class="wqk-pills">' +
-      (T.badge ? '<span class="wqk-pill ' + (T.badge === '头号薄弱专题' ? 'hot' : '') + '">' + esc(T.badge) + '</span>' : '') +
-      '<span class="wqk-pill cnt">' + T.refs.length + ' 道错题</span>' +
-      '</div><span style="font-size:12px;color:#63786d">' + esc(T.subjects.join(' · ')) + '</span></div>';
-    html += '<h2 class="wqk-detail-title">' + esc(T.title) + '</h2>';
-    if (T.tags && T.tags.length) {
-      html += '<div class="wqk-tags">';
-      T.tags.forEach(function (tg) { html += '<span class="wqk-tag">' + esc(tg) + '</span>'; });
-      html += '</div>';
-    }
-    html += '<div class="wqk-head-ops"><span>复习完点右边标记，方便下次只看薄弱点</span>' +
-      '<button class="wqk-master-btn' + (master ? ' on' : '') + '" data-wqk="toggle-master" data-id="' + esc(T.id) + '">' +
-      (master ? '✓ 已掌握（点我取消）' : '○ 标为已掌握') + '</button></div>';
-    html += '</div>';
-
-    html += '<div class="wqk-panel">' + slotHtml(T.bodyMd) + '</div>';
-
-    html += '<div class="wqk-sec-title">对应你的错题（共 ' + T.refs.length + ' 道）</div>' +
-      '<div class="wqk-sec-sub">先对照「你当时的错法 → 正确抓分关键」，需要完整步骤再展开解析或跳题库原题。</div>';
-
-    var groups = [];
-    var groupMap = Object.create(null);
-    T.refs.forEach(function (r) {
-      var g = r.group || '';
-      if (!groupMap[g]) {
-        groupMap[g] = [];
-        groups.push({ name: g, list: groupMap[g] });
-      }
-      groupMap[g].push(r);
-    });
-
-    groups.forEach(function (g) {
-      if (g.name) html += '<div class="wqk-group-title">' + esc(g.name) + '</div>';
-      g.list.forEach(function (r, i) {
-        html += qCardHtml(r, i);
-      });
-    });
-
-    html += '</div>';
-    return html;
+  function ordered(t){
+    const done=new Set(prefs.known[t.id]||[]);
+    return t.refs.slice().sort((a,b)=>Number(done.has(a.id))-Number(done.has(b.id)));
   }
-
   function loadExpandedImages() {
     if (!bodyEl) return;
     var hosts = bodyEl.querySelectorAll('[data-imglist]');
@@ -15376,24 +15356,26 @@ const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&
         var key = host.getAttribute('data-imglist');
         if (host.getAttribute('data-loaded') === key) return;
         host.setAttribute('data-loaded', key);
+        if(host.closest("details:not([open])")){host.removeAttribute("data-loaded");return;}
         var paths = key.split('||').filter(Boolean);
         host.innerHTML = '';
         paths.forEach(function (p) {
+          const holder=document.createElement('span');holder.style.display='contents';host.appendChild(holder);
           b.getImageUrl(p).then(function (url) {
             if (!root || !host.isConnected || host.getAttribute('data-loaded') !== key) return;
             var img = document.createElement('img');
             img.className = 'wqk-qimg';
-            img.alt = '原题手写/照片';
+            img.alt=host.dataset.label;
             img.src = url;
             img.setAttribute('data-wqk', 'zoom-img');
             img.setAttribute('data-src', url);
-            host.appendChild(img);
+            holder.replaceWith(img);
           }).catch(function () {
             if (!host.isConnected) return;
             var note = document.createElement('div');
             note.className = 'wqk-img-note';
             note.textContent = '一张原题图片加载失败，可点「去题库看原题」查看。';
-            host.appendChild(note);
+            holder.replaceWith(note);
           });
         });
       })(hosts[i]);
@@ -15414,7 +15396,10 @@ const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&
     }
     bodyEl.innerHTML = state.view === 'detail' ? detailBodyHtml() : listBodyHtml();
     renderSlots(bodyEl);
+    if(state.view==='detail')for(const card of bodyEl.querySelectorAll('[data-ref]'))if(state.expandedQ[card.dataset.ref])reveal(card,true);
     loadExpandedImages();
+    const activeChip=bodyEl.querySelector('.wqk-subj-chip.active');
+    if(activeChip)activeChip.parentNode.scrollLeft=activeChip.offsetLeft-activeChip.parentNode.offsetLeft-12;
     if (opts.keepScroll) bodyEl.scrollTop = prevTop;
     else if (state._restoreListScroll) bodyEl.scrollTop = listScrollTop;
     else bodyEl.scrollTop = 0;
@@ -15425,22 +15410,21 @@ const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&
     if (!bodyEl) return;
     var host = bodyEl.querySelector('#wqk-cards-host');
     if (!host) return;
-    // 清理旧的 slot 占用但无需全清，renderSlots 只渲染当前 DOM 内的 slot
+
     host.innerHTML = cardsHtml();
     renderSlots(host);
   }
 
-  /* ---------- 打开 / 关闭 ---------- */
-  function open() {
-    if (root && root.isConnected) {
-      render({ keepScroll: true });
-      return;
-    }
-    var b = bridge();
-    if (!b || (b.isUnlocked && !b.isUnlocked()) || !(b.getClient && b.getClient())) {
-      toast('请先解锁错题库，再查看易错知识点', true);
-      return;
-    }
+
+  function reset(){
+    close();account=null;resume=null;prefs=null;CURATED=[];
+    Object.assign(state,{model:null,questions:[],query:'',activeId:'',expandedQ:Object.create(null),loading:false,error:''});
+  }
+  function open(restore=false){
+    const c=bridge().getClient();
+    if(!c||!bridge().isUnlocked())return;
+    if(root)return;
+    if(c!==account){reset();account=c;}
     prevBodyOverflow = document.body.style.overflow || '';
     document.body.style.overflow = 'hidden';
 
@@ -15454,17 +15438,11 @@ const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&
     document.body.appendChild(root);
     bodyEl = root.querySelector('#wqn-body');
 
-    state.view = 'list';
-    state.activeId = '';
-    state.query = '';
-    state.expandedQ = Object.create(null);
-    state._restoreListScroll = false;
-
+    if(!restore)Object.assign(state,{view:'list',subject:'全部',onlyTodo:false,query:'',guides:false,activeId:'',limit:40,_restoreListScroll:false,expandedQ:Object.create(null)});
     bindEvents();
-    render({ resetScroll: true });
+    if(restore){render({});return;}
     loadQuestions(true);
   }
-
   function close() {
     loadSeq++;
     document.removeEventListener('keydown', onKeydown);
@@ -15475,42 +15453,49 @@ const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&
     document.body.style.overflow = prevBodyOverflow || '';
   }
 
-  function goItem(qid) {
-    if (!qid) return;
-    close();
-    var b = bridge();
-    try { if (b && b.refreshBank) b.refreshBank(); } catch (e) {}
-    var targetHash = '#/item/' + encodeURIComponent(qid);
-    try {
-      if (location.hash === targetHash) {
-        window.dispatchEvent(new HashChangeEvent('hashchange'));
-      } else {
-        location.hash = targetHash;
-      }
-      window.scrollTo(0, 0);
-    } catch (e) {
-      location.href = targetHash;
-    }
-  }
 
-  /* ---------- 事件 ---------- */
-  function onKeydown(e) {
-    if (e.key !== 'Escape' || !root) return;
-    var lb = root.querySelector('.wqk-lightbox');
-    if (lb) { lb.remove(); return; }
-    if (state.view === 'detail') {
-      state._restoreListScroll = true;
-      state.view = 'list';
-      render({ keepScroll: true });
-      return;
-    }
+  function goItem(qid){
+    if(!qid)return;
+    const key=Date.now().toString(36);
+    resume={key,y:bodyEl.scrollTop,id:qid};
+    history.replaceState({kpReturn:key},'',location.href);
     close();
+    history.pushState({kpItem:key},'','#/item/'+encodeURIComponent(qid));
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+    window.scrollTo(0,0);
+    bridge().refreshBank()?.catch(()=>{});
   }
-
+  function canReturn(){return !!(resume&&history.state?.kpItem===resume.key&&active(account))}
+  window.addEventListener('popstate',()=>{
+    if(!resume||!active(account))return;
+    if(history.state?.kpReturn===resume.key){
+      open(true);bodyEl.scrollTop=resume.y;
+    }else if(root&&history.state?.kpItem===resume.key)close();
+  });
+  function back(){
+    const id=state.activeId;
+    state._restoreListScroll=true;state.view='list';render({});
+    Array.from(bodyEl.querySelectorAll('.wqk-title')).find(b=>b.dataset.id===id)?.focus({preventScroll:true});
+  }
+  function onKeydown(e){
+    if(!root||e.key!=='Escape')return;
+    const box=root.querySelector('.wqk-lightbox');
+    if(box)box.remove();else if(state.view==='detail')back();else close();
+  }
   function bindEvents() {
     document.removeEventListener('keydown', onKeydown);
     document.addEventListener('keydown', onKeydown);
 
+
+    root.addEventListener('toggle',()=>loadExpandedImages(),true);
+    root.addEventListener('change',e=>{
+      const sel=e.target.closest('[data-assign]');
+      if(!sel||!active(account))return;
+      const id=sel.dataset.assign;
+      if(sel.value)prefs.overrides[id]=sel.value;else delete prefs.overrides[id];
+      savePrefs();
+      state.model=buildModel(state.questions);back();toast('已在本机调整归类');
+    });
     root.addEventListener('click', function (e) {
       if (!root) return;
       var btn = e.target && e.target.closest ? e.target.closest('[data-wqk]') : null;
@@ -15521,52 +15506,31 @@ const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&
 
       if (act === 'close') return close();
       if (act === 'refresh') return loadQuestions(true);
-      if (act === 'back') {
-        state._restoreListScroll = true;
-        state.view = 'list';
-        render({});
-        return;
+
+      if(!active(account))return;
+      if(act==='back')return back();
+      if(act==='tab'){
+        state.guides=btn.dataset.val==='1';state.query='';state.limit=40;render({});return;
       }
-      if (act === 'subj') {
-        state.subject = btn.getAttribute('data-subj') || '全部';
-        render({});
-        return;
+      if(act==='more'){state.limit+=40;renderCardsOnly();return;}
+      if(act==='more-q'){state.qLimit+=20;render({keepScroll:true});return;}
+      if(act==='jump'){bodyEl.querySelector('.wqk-sec-title')?.scrollIntoView({block:'start'});return;}
+      if(act==='guide'){state.guideOpen=!state.guideOpen;render({keepScroll:true});return;}
+      if(act==='section'){document.getElementById('kp-section-'+Number(btn.dataset.idx))?.scrollIntoView({block:'start'});return;}
+      if(act==='subj'){state.subject=btn.dataset.subj;render({});return;}
+      if(act==='toggle-todo'){state.onlyTodo=!state.onlyTodo;render({keepScroll:true});return;}
+      if(act==='open-topic'){
+        listScrollTop=bodyEl.scrollTop;state.activeId=btn.dataset.id;
+        state.view='detail';state.guideOpen=state.guides;state.qLimit=20;
+        state.expandedQ=Object.create(null);render({});
+        root.querySelector('[data-wqk=back]')?.focus({preventScroll:true});return;
       }
-      if (act === 'toggle-todo') {
-        state.onlyTodo = !state.onlyTodo;
-        btn.classList.toggle('active', state.onlyTodo);
-        renderCardsOnly();
-        return;
+      if(act==='toggle-master'){
+        toggleMaster(btn.dataset.id);render({keepScroll:true});return;
       }
-      if (act === 'open-topic') {
-        if (e.target.closest('[data-wqk="toggle-master"]')) return;
-        listScrollTop = bodyEl ? bodyEl.scrollTop : 0;
-        state.activeId = btn.getAttribute('data-id') || '';
-        state.view = 'detail';
-        state.expandedQ = Object.create(null);
-        state._restoreListScroll = false;
-        render({ resetScroll: true });
-        return;
-      }
-      if (act === 'toggle-master') {
-        var tid = btn.getAttribute('data-id') || '';
-        toggleMaster(tid);
-        if (state.view === 'list') {
-          var st = bodyEl ? bodyEl.scrollTop : 0;
-          render({ keepScroll: true });
-          if (bodyEl) bodyEl.scrollTop = st;
-        } else {
-          render({ keepScroll: true });
-        }
-        return;
-      }
-      if (act === 'toggle-q') {
-        var qid = btn.getAttribute('data-qid') || '';
-        state.expandedQ[qid] = !state.expandedQ[qid];
-        var st2 = bodyEl ? bodyEl.scrollTop : 0;
-        render({ keepScroll: true });
-        if (bodyEl) bodyEl.scrollTop = st2;
-        return;
+      if(act==='toggle-q'){
+        const card=btn.closest('[data-ref]');
+        reveal(card,!state.expandedQ[card.dataset.ref]);return;
       }
       if (act === 'go-item') {
         goItem(btn.getAttribute('data-qid') || '');
@@ -15597,13 +15561,10 @@ const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&
     });
   }
 
-  // 让外部统一通过 WQNotes.open / WQNotes.close 调用（保持主页入口兼容）
-  window.WQNotes = {
-    __isKnowledgeModule: true,
-    open: open,
-    close: close
-  };
+  window.WQNotes={__isKnowledgeModule:true,open,close,reset,canReturn};
 })();
+
+
 </script>
 </body>
 </html>

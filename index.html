@@ -2644,7 +2644,7 @@ body.wq-selecting-body #cards-wrap{padding-bottom:calc(140px + env(safe-area-ins
 .learn-chat .db-text{width:100%;padding:10px;border:1px solid #c7dcd4;background:white;border-radius:12px;margin:12px 0;max-height:32vh;font:inherit;line-height:1.6;resize:vertical}
 .db-images summary{cursor:pointer;padding:12px 0;font-weight:600}
 .learn-chat .tutor-actions{justify-content:space-between}
-</style></head>
+</style><style>.learn-chat .tutor-preview{display:block;padding:4px 0;color:#116652;font-size:12px}.learn-chat .tutor-chatgpt{color:#09694e;font-weight:600}.db-status{display:block;line-height:1.6}</style></head>
 <body>
 <div id="app"></div>
 <input type="file" id="input-camera" accept="image/*" capture="environment" style="display:none">
@@ -9910,28 +9910,34 @@ let previewObserver;
     }
   }
 
-  function tutorChatGPT(it,question) {
+  function tutorChatGPT(it,launch) {
     const root=document.getElementById('tutor-card'), client=state.client;
     if (!it || !root || !client || root.dataset.id!==it.id) return;
     root.querySelector('.to-chatgpt')?.remove();
     if(speechJob)return toast('请先结束听写');
     const general=it===generalTutor;
-    if(general&&!question)return toast('请先输入你的问题');
+    const input=root.querySelector('.tutor-compose textarea');
+    const question=input.value.trim();
+    if(!question){
+      input.focus();
+      return toast('先说说你现在的疑问，可以打字或听写');
+    }
+    if(sensitiveQuestion(question)||client.token&&question.includes(client.token))return toast('请先移除密钥',true);
     const paths=general?[]:questionPhotos(it).originals;
     const box=document.createElement('section');
     box.className='to-chatgpt';
     box.innerHTML='<header><strong>问 ChatGPT</strong><button type="button" class="tutor-link db-close">收起</button></header>'+
       '<div class="db-choices"><label><input type="checkbox" class="db-answer">附上参考解答</label></div>'+
       '<textarea class="db-text" rows="5" readonly aria-label="要复制的提问内容"></textarea>'+
-      '<div class="db-actions"><button class="btn btn-primary db-text-copy">复制提问</button>'+
-      '<a class="tutor-link db-web" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">打开 ChatGPT ↗</a></div>'+
-      '<small>复制后打开 ChatGPT，粘贴并确认发送。不会自动上传。</small>'+
+      '<div class="db-actions"><button class="btn btn-primary db-text-copy">仅复制</button><a class="tutor-link db-native" rel="noopener noreferrer" target="_blank" href="https://chatgpt.com/#native">打开客户端</a>'+
+      '<a class="tutor-link db-web" href="https://chatgpt.com/#no_universal_links" target="_blank" rel="noopener noreferrer">网页版 ↗</a></div>'+
+      '<small><span class="db-status" role="status">先复制，再到 ChatGPT 粘贴并确认发送。客户端未打开时可选网页版。</span></small>'+
       '<details class="db-images"><summary>改用图片提问</summary><div class="db-choices"><label><input type="checkbox" class="db-original">附上原题照片</label><label hidden><input type="checkbox" class="db-only">用原图替代题干</label></div>'+
       '<div class="db-frame" hidden><img class="db-preview" alt="题目和本次追问的图片预览"></div>'+
       '<small role="status" aria-live="polite"></small><button class="tutor-link db-retry" hidden>重新生成</button>'+
       '<div class="db-actions db-image-actions" hidden><button class="btn btn-primary db-share" hidden>分享图片</button><button class="btn btn-primary db-copy">复制图片</button>'+
       '<a class="tutor-link db-save" download="题目与追问.png">保存图片</a></div></details>';
-    const get=sel=>box.querySelector(sel), hint=get('[role=status]'), preview=get('.db-preview'), frame=get('.db-frame');
+    const get=sel=>box.querySelector(sel), hint=get('.db-images [role=status]'), preview=get('.db-preview'), frame=get('.db-frame');
     const original=get('.db-original'), key=get('.db-answer'), copy=get('.db-copy'), share=get('.db-share');
     const only=get('.db-only');
     const mobile=matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPad/.test(navigator.userAgent);
@@ -9947,18 +9953,44 @@ let previewObserver;
         displayStem(it)||'（请另附题目图片）',
         ...(it.options||[]).map((o,i)=>optionLine(o,i)),
         key.checked?[it.answer_md,it.solution_md].filter(Boolean).join('\n'):'',
-        question||'请先给出答案，再分步讲解，说明关键步骤的理由和易错点。'
+        '我现在的疑问：'+question
       ].filter(Boolean).join('\n\n');
       const unsafe=sensitiveQuestion(value)||!!client.token&&value.includes(client.token);
       draft.value=unsafe?'请先移除内容中的密钥。':value;
       get('.db-text-copy').disabled=unsafe;
     }
+    const native=get('.db-native'),message=get('.db-status');
+    const desktop=/Win|Mac/.test(navigator.platform)&&!(navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform));
+    if(desktop){
+      native.href='chatgpt://';
+      native.removeAttribute('target');
+      native.textContent='尝试打开客户端';
+    }
+    function current(){
+      return box.isConnected&&client===state.client&&!curtain&&floatContext().id===it.id&&input.value.trim()===question&&!speechJob;
+    }
+    function copyDraft(open){
+      if(!current()||get('.db-text-copy').disabled)return;
+      const value=draft.value;
+      function copied(){
+        if(!current()||value!==draft.value)return;
+        message.textContent='已复制，请粘贴后确认发送。客户端未打开？点「网页版」。';
+        if(open)native.click();
+      }
+      // Keep native navigation inside the tap when synchronous selection copy succeeds.
+      draft.focus({preventScroll:true});
+      draft.select();
+      draft.setSelectionRange(0,value.length);
+      let ok=false;
+      try{ok=document.execCommand('copy');}catch(_){}
+      if(ok){draft.blur();copied();return;}
+      function manual(){
+        if(current())message.textContent='未能自动复制。请长按上方文字，选择复制，再打开 ChatGPT。';
+      }
+      try{navigator.clipboard.writeText(value).then(copied,manual);}catch(_){manual();}
+    }
     updateText();
-    get('.db-text-copy').onclick=()=>{
-      if(client!==state.client||curtain)return;
-      draft.select();copyText(draft.value,'已复制，请打开 ChatGPT 粘贴');
-    };
-    const input=root.querySelector('.tutor-compose textarea');
+    get('.db-text-copy').onclick=()=>copyDraft(false);
     input.blur();
     root.querySelector('.tutor-compose').after(box);
     let seq=0, url='';
@@ -10044,7 +10076,8 @@ let previewObserver;
     key.onchange=()=>{updateText();if(images.open)refresh();};
     images.ontoggle=()=>{if(images.open)refresh();else{++seq;clear();}};
     if(original.checked)images.open=true;
-    box.scrollIntoView({block:'nearest'});
+    if(launch&&!original.checked)copyDraft(true);
+    else if(original.checked)message.textContent='题目只有照片，请先核对下方图片，再分享或复制。';
   }
 
 // Keep local teaching material encrypted with the active vault. Each field has its own authenticated slot.
@@ -10148,7 +10181,7 @@ let previewObserver;
         '<div class="tutor-compose">' +
           '<textarea rows="2" maxlength="4000" aria-label="针对本题提问" placeholder="输入你对这道题的疑问…"></textarea>' +
           '<div class="tutor-actions"><button type="button" class="tutor-link dictate" aria-pressed="false"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></svg><span>听写</span></button><button class="tutor-link tutor-chatgpt">问 ChatGPT</button>' +
-          '<button class="btn btn-sm btn-primary tutor-send"></button></div><small role="status" class="speech-note">听写由浏览器处理，可能使用云端识别。确认文字后再发送。</small>' +
+          '<button class="btn btn-sm btn-primary tutor-send"></button></div><button type="button" class="tutor-link tutor-preview">预览提问 / 带图问 ChatGPT</button><small role="status" class="speech-note">听写由浏览器处理，可能使用云端识别。确认文字后再发送。</small>' +
         '</div>' +
       '</div></section>';
   }
@@ -10534,7 +10567,9 @@ function excerptForTutor(value,limit){
         get('.tutor-send').click();
       }
     };
-    get('.tutor-chatgpt').onclick = () => tutorChatGPT(s.id===generalTutor.id?generalTutor:findItem(s.id), input.value.trim());
+    const handoff=launch=>tutorChatGPT(s.id===generalTutor.id?generalTutor:findItem(s.id),launch);
+    get('.tutor-chatgpt').onclick=()=>handoff(true);
+    get('.tutor-preview').onclick=()=>handoff(false);
     updateKey();
     fold(false);
     drawTutorMessages(root, s);

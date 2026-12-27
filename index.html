@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="wq-version" content="v11.12.1-study">
+<meta name="wq-version" content="v11.12.2-study">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f6f8f5">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -3630,6 +3630,17 @@ validateIndex(data) {
       const it=!curtain&&state.mode==='unlocked'&&findItem(id);
       return it?[it.question_md||it.preset?.question_md,...(it.options||it.preset?.options||[])].filter(Boolean).join('\n\n'):'';
     },
+    async readStudyCache(kind){
+      if(!state.client||curtain||!['history','guides'].includes(kind))return null;
+      const client=state.client,rec=await protectedGet('study-cache/'+kind);
+      return client===state.client&&!curtain&&rec?.scope===cacheScope()?rec.value:null;
+    },
+    saveStudyCache:(kind,value)=>state.client&&!curtain&&['history','guides'].includes(kind)
+      ?protectedSet('study-cache/'+kind,{scope:cacheScope(),value}):null,
+    knowledgeBank:()=>state.client&&!curtain?{
+      solved:state.solved,pending:state.pending,lastSync:state.lastSync,failed:!!state.syncError
+    }:null,
+    syncKnowledge:force=>state.client&&!curtain?refreshData(force,true):null,
     readKnowledgePrefs:()=>state.client&&!curtain?protectedGet('knowledge/v2/'+cacheScope()+'/'+deviceTag()):null,
     saveKnowledgePrefs:value=>state.client&&!curtain?protectedSet('knowledge/v2/'+cacheScope()+'/'+deviceTag(),value):null,
     questionPhotos,displayStem,
@@ -4379,7 +4390,7 @@ async function fullDir(c,path,listing){
       if(!sub?.sha)throw new Error();
       entries=await tree(sub.sha);
     }
-    return entries.filter(x=>x.type==='blob').map(x=>({name:x.path,size:x.size}));
+    return entries.filter(x=>x.type==='blob').map(x=>({name:x.path,size:x.size,sha:x.sha}));
   }
   window.WQBridge.fullDir=fullDir;
 // Vector ink uses fixed paper coordinates. Zooming, rotating or moving the overlay never rescales saved points.
@@ -6219,6 +6230,7 @@ function renderUnlock(errMsg) {
       try{
         if(device)await verifyDevice();else await decryptVault(state.vault,el.querySelector('input').value);
         el.remove();curtain=null;away=0;sessionTouch();if(ink)tallyInk(ink);
+        window.dispatchEvent(new Event('wq-resumed'));
       }catch(_){el.querySelector('small').textContent='未完成验证，请重试。';}
       finally{busy=false;}
     };
@@ -6271,6 +6283,7 @@ function renderUnlock(errMsg) {
 
   async function lockApp() {
     window.WQNotes?.reset();
+    window.WQGrading?.lock?.();
     if(ink)tallyInk(ink,true);curtain?.remove();curtain=null;stopPolling(); clearDrafts(); clearLastExportUrls();
     resetStudy(); releasePreviews(); stopPreviewObserver(); state.syncing = false; state.queuedSync = false;
     tutorSessions.forEach(s => { if (s.job) { s.job.controller.abort(); s.job = null; } });
@@ -6292,7 +6305,7 @@ function renderUnlock(errMsg) {
     app.replaceChildren();
     renderQueue=[];
     await idbDel('unlockKey');
-    await idbDel('dataCache');
+    await Promise.all(['dataCache','study-cache/history','study-cache/guides'].map(idbDel));
     closeModal();
     renderUnlock('');
     toast('已锁定题库，收藏和复习进度已保留');
@@ -6338,7 +6351,10 @@ function cacheScope() {
         if (data.epoch !== (client.epoch || 0)) { state.queuedSync = true; return; }
         state.lastSync = data.fetchedAt;
         state.syncError = '';
-        if (data.unchanged) return;
+        if (data.unchanged) {
+          window.WQNotes?.synced?.(client);
+          return;
+        }
         client.revision = data.head;
         state.pending = data.pending;
         state.solved = data.solved;
@@ -12698,9 +12714,9 @@ if(state.uploading)return;
     });
   }
 
-  function decodeContents(res) {
+  function decodeContents(res,expectedSha) {
     return res.json().then(function (j) {
-      if (!j || !j.content) return null;
+      if (!j || !j.content || (expectedSha&&j.sha&&expectedSha!==j.sha)) return null;
       var b64 = String(j.content).replace(/\s+/g, '');
       var bin = atob(b64);
       var bytes = Uint8Array.from(bin, function (ch) { return ch.charCodeAt(0); });
@@ -12977,7 +12993,8 @@ if(state.uploading)return;
       (state.lastError ? '<div class="wqg-card" style="border:1px solid #fca5a5;background:#fef2f2"><div style="font-size:14px;font-weight:700;color:#b91c1c;margin-bottom:6px">提交/触发遇到问题</div><div style="font-size:13px;color:#7f1d1d;line-height:1.6">' + esc(state.lastError) + '</div>' + (state.uploaded && state.batchId ? '<button type="button" class="wqg-btn wqg-btn-primary" style="margin-top:10px;width:100%" id="wqg-err-retry">重新启动批改（无需重传）</button>' : '') + '</div>' : '') +
       '<div class="wqg-card">' +
       '  <div class="gh-head"><div class="wqg-card-title">查找批改记录</div><button type="button" class="gh-manage" aria-pressed="false" disabled>批量管理</button></div>' +
-      '  <div id="wqg-history"><div class="wqg-empty">加载中…</div></div>' +
+      '  <div id="wqg-history"><div class="wqg-empty">正在读取批改记录…</div></div>' +
+      '  <div id="gh-sync" role="status" class="wqg-card-desc" hidden></div>' +
       '</div>';
     const match=$('grade-paper'),codeInput=$('grade-code');
     if(match){
@@ -13624,6 +13641,7 @@ if(state.uploading)return;
   }
   // Select reports by their last seen revision. Filters cannot leave invisible records selected.
   function gradeRevision(r){
+    if(state.gradeConfirmed===false||!navigator.onLine)return '';
     const entry=state.gradeCache?.get(r.id+'.json');
     return ['done','failed'].includes(r.status)&&/^[A-Za-z0-9_-]{1,128}$/.test(r.id)&&entry?.summary===r&&entry.sha||'';
   }
@@ -13744,7 +13762,7 @@ if(state.uploading)return;
           return {entries,result:true};
         },remove?'Remove selected grading reports':'Update grading report titles and subjects',3);
         if(!active())return;
-        for(const t of changes)state.gradeCache.delete(t.r.id+'.json');
+        invalidateHistory(changes.map(t=>t.r.id+'.json'));
         if(remove&&changes.some(t=>t.r.id===loadPendingBatch()?.batchId))clearPendingBatch();
         state.deletingGrade=null;dlg.close();
         state.history=state.history.filter(r=>!changes.some(t=>t.r.id===r.id));
@@ -13789,7 +13807,7 @@ if(state.uploading)return;
         }
         throw Error();
       }
-      state.gradeCache?.delete(name);
+      invalidateHistory([name]);
       if(loadPendingBatch()?.batchId===r.id)clearPendingBatch();
       if(state.gradeReturn===r.id)state.gradeReturn=null;
       state.history=state.history.filter(x=>x.id!==r.id);state.gradeTotal=Math.max(0,state.gradeTotal-1);
@@ -13854,7 +13872,9 @@ if(state.uploading)return;
             item.setAttribute('role','checkbox');item.setAttribute('aria-checked',String(state.gradeSelection.has(r.id)));
           }else{item.setAttribute('aria-disabled','true');item.tabIndex=-1;}
         }
-        item.onclick=()=>{if(state.deletingGrade||state.view!=='home')return;if(toggle)return toggle(r);if(state.uploading||state.preparing){toast('正在处理作业，请稍等。');return}
+        item.dataset.batch=r.id;
+        item.onclick=()=>{if(state.deletingGrade||state.view!=='home')return;if(toggle)return toggle(r);
+          if(!navigator.onLine){toast('当前只可浏览已保存的摘要，联网后可查看完整报告。');return;}if(state.uploading||state.preparing){toast('正在处理作业，请稍等。');return}
           if(!state.gradeReturn)state.beforeGrade={batch:state.batchId,code:state.paperCode};
           state.gradeScroll=root.querySelector('.wqg-body').scrollTop;state.filter='all';state.historyOnly=true;state.gradeReturn=r.id;openBatch(r.id)};
         item.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();item.click()}};
@@ -13864,103 +13884,222 @@ if(state.uploading)return;
           del.setAttribute('aria-label','删除批改记录 '+r.display+' '+r.subject+' '+r.title.slice(0,24));
           del.onclick=()=>deleteGrade(r,del);wrap.append(del);
         }
-        if(state.gradeReturn===r.id&&state.view==='home'&&state.historyOnly){state.gradeReturn=null;requestAnimationFrame(()=>{if(item.isConnected){root.querySelector('.wqg-body').scrollTop=state.gradeScroll||0;item.focus({preventScroll:true});item.scrollIntoView({block:'nearest'})}})}
+        if(state.gradeReturn===r.id&&state.view==='home'&&state.historyOnly){
+          requestAnimationFrame(()=>{
+            if(!item.isConnected||state.view!=='home'||state.gradeReturn!==r.id)return;
+            state.gradeReturn=null;
+            const body=root.querySelector('.wqg-body');body.scrollTop=state.gradeScroll||0;
+            item.focus({preventScroll:true});
+            const rect=item.getBoundingClientRect(),bounds=body.getBoundingClientRect();
+            if(rect.bottom<bounds.top||rect.top>bounds.bottom)item.scrollIntoView({block:'nearest'});
+          });
+        }
       }
     }
     for(const k of ['sub','period','kind','order']){const el=$('gh-'+k);el.value=pref[k];el.onchange=()=>{pref[k]=el.value;draw()}}
     const q=$('gh-find');q.value=pref.query;q.oninput=()=>{pref.query=q.value;draw()};draw();
   }
 
-  function loadHistory() {
-    var box = $('wqg-history');
-    if(!box)return;
-    const firstOpen=!state.gradeLimit&&!state.gradeReturn&&!state.gradeFilter;
-    const emptyStart=()=>{if(firstOpen&&state.historyOnly&&!state.managingGrades)root.querySelector('.gh-tabs button:first-child')?.click();};
-    const requestRoot=root;const historyVersion=state.historyVersion=(state.historyVersion||0)+1;
-    apiGet(repoPath() + '/contents/grading_batches?ref=main').then(function (res) {
-      if(!res.ok){
-        if(box.isConnected&&historyVersion===state.historyVersion){
-          box.textContent=res.status===404?'暂无批改记录':'暂时读不到批改记录，请稍后刷新。';
-          if(res.status===404)emptyStart();
+  // The cache belongs to the unlocked client. Only the first page of summaries
+  // is kept across restarts, in the same protected store as the home list.
+  const historySessions=new WeakMap();
+  function historySession(c){
+    if(historySessions.has(c))return historySessions.get(c);
+    const session={rows:new Map(),requests:new Map(),total:0,writes:Promise.resolve()};
+    historySessions.set(c,session);
+    session.restore=bridge().readStudyCache('history').then(data=>{
+      if(!Array.isArray(data?.entries))return;
+      for(const entry of data.entries.slice(0,12)){
+        const r=entry?.summary;
+        if(r?.id&&entry.sha&&typeof r.title==='string'&&Array.isArray(r.subs)&&typeof r.words==='string'){
+          session.rows.set(r.id+'.json',entry);
         }
-        return;
       }
-      return res.json().then(async function (arr) {
-        if(!root||root!==requestRoot||historyVersion!==state.historyVersion||!box.isConnected)return;
-        arr=await bridge().fullDir(client(),'grading_batches',arr);
-        var list = arr.filter(function (f) { return /\.json$/.test(f.name); });
-        list.sort(function (a, b) { return b.name.localeCompare(a.name); });
-const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&&box.isConnected;
+      session.total=Number(data.total)||session.rows.size;
+      session.saved=JSON.stringify([session.total,...data.entries.slice(0,12).map(x=>[x.summary.id,x.sha])]);
+    }).catch(()=>{}).finally(()=>{session.restore=null;});
+    return session;
+  }
+  function rememberHistory(c){
+    const session=historySessions.get(c);
+    if(!session||c!==client())return;
+    const entries=[...session.rows.keys()].sort((a,b)=>b.localeCompare(a)).slice(0,12).map(k=>session.rows.get(k));
+    const total=session.total=state.gradeTotal;
+    const signature=JSON.stringify([total,...entries.map(x=>[x.summary.id,x.sha])]);
+    if(session.saved===signature)return;
+    session.saved=signature;
+    session.writes=session.writes.then(async()=>{
+      if(session.saved!==signature)return;
+      if(c!==client()||!await bridge().saveStudyCache('history',{entries,total})){
+        if(session.saved===signature)session.saved=null;
+      }
+    }).catch(()=>{if(session.saved===signature)session.saved=null;});
+  }
+  function invalidateHistory(names){
+    const c=client(),session=historySessions.get(c);
+    if(!session)return;
+    state.historyVersion++;
+    session.requests.clear();
+    for(const name of names)session.rows.delete(name);
+    rememberHistory(c);
+  }
+  function historyRequest(session,key,read){
+    if(session.requests.has(key))return session.requests.get(key);
+    const job=read().finally(()=>{if(session.requests.get(key)===job)session.requests.delete(key);});
+    session.requests.set(key,job);
+    return job;
+  }
+  function historyNote(text){
+    const el=$('gh-sync');
+    if(el){el.textContent=text;el.hidden=!text;}
+  }
+  function drawHistoryRows(rows){
+    const box=$('wqg-history'),body=root.querySelector('.wqg-body');
+    const active=document.activeElement,search=active===$('gh-find')&&active;
+    const scroll=state.gradeReturn?state.gradeScroll||0:body.scrollTop;
+    state.history=rows;
+    renderHistory();
+    if(search){
+      const q=$('gh-find');q.focus({preventScroll:true});q.setSelectionRange(search.selectionStart,search.selectionEnd);
+    }
+    if(active?.classList.contains('gh-record')){
+      [...box.querySelectorAll('.gh-record')].find(el=>el.dataset.batch===active.dataset.batch)?.focus({preventScroll:true});
+    }
+    body.scrollTop=scroll;
+  }
+  async function loadHistory(){
+    const box=$('wqg-history'),c=client(),page=root;
+    if(!box||!c||state.view!=='home')return;
+    const version=state.historyVersion=(state.historyVersion||0)+1;
+    const fresh=()=>page===root&&c===client()&&version===state.historyVersion&&box.isConnected&&state.view==='home';
+    const firstOpen=!state.gradeLimit&&!state.gradeReturn&&!state.gradeFilter;
+    const session=historySession(c),cached=state.gradeCache=session.rows;
+    const fail=()=>{
+      if(!fresh())return;
+      const reason=navigator.onLine?'暂时无法更新':'当前离线';
+      if(state.history.length)historyNote(reason+'，显示上次读取的记录。');
+      else box.textContent=reason+'，请联网后点右上角刷新。';
+    };
+    if(session.restore)await session.restore;
+    if(!fresh())return;
+    if(!box.querySelector('.gh-rows')&&(cached.size||state.history.length)){
+      state.gradeTotal=session.total;
+      const recent=[...cached.keys()].sort((a,b)=>b.localeCompare(a)).slice(0,state.gradeLimit||12);
+      const rows=state.history.length?state.history:recent.map(name=>cached.get(name).summary);
+      if(rows.length){
+        if(!state.history.length)state.gradeConfirmed=false;
+        drawHistoryRows(rows);
+        historyNote('上次读取的记录 · 正在检查更新');
+      }
+    }
+    if(!navigator.onLine){fail();return;}
+    try{
+      const list=await historyRequest(session,'directory',async()=>{
+        const res=await apiGet(repoPath()+'/contents/grading_batches?ref=main');
+        if(res.status===404)return [];
+        if(!res.ok)throw Error();
+        const listing=await bridge().fullDir(c,'grading_batches',await res.json());
+        return listing.filter(f=>typeof f.name==='string'&&/\.json$/.test(f.name))
+          .sort((a,b)=>b.name.localeCompare(a.name));
+      });
+      if(!fresh())return;
+      const versions=new Map(list.map(f=>[f.name,f.sha]));
+      let changed=false;
+      for(const [name,entry] of cached){
+        if(!versions.has(name)||versions.get(name)!==entry.sha){cached.delete(name);changed=true;}
+      }
+      state.gradeTotal=list.length;
+      state.gradeConfirmed=true;
+      if(changed)rememberHistory(c);
+      if(!list.length&&firstOpen&&state.historyOnly&&!state.managingGrades)root.querySelector('.gh-tabs button:first-child')?.click();
+      const loaded=[];
+      let offset=0,busy=false,stopping=false;
+      async function readFile(f){
+        const id=f.name.slice(0,-5),entry=cached.get(f.name);
+        if(entry&&entry.sha===f.sha&&f.sha)return entry.summary;
         if(!fresh())return;
-        const cached=state.gradeCache??=new Map();
-        state.gradeTotal=list.length;
-        if(!list.length)emptyStart();
-        const loaded=[];
-        let offset=0,busy=false,stopping=false;
-        async function readFile(f){
-          const id=f.name.slice(0,-5),entry=cached.get(f.name);
-          if(entry&&entry.sha===f.sha&&f.sha)return entry.summary;
-          if(!fresh())return;
-          try{
+        try{
+          const summary=await historyRequest(session,f.name+'@'+(f.sha||''),async()=>{
             const res=await apiGet(repoPath()+'/contents/grading_batches/'+encodeURIComponent(f.name)+'?ref=main');
             if(!res.ok)return;
-            const row=await decodeContents(res);
+            const row=await decodeContents(res,f.sha);
             if(!row||typeof row!=='object'||Array.isArray(row)||row.batch_id&&row.batch_id!==id)return;
-            const summary=describeBatch({...row,batch_id:id});
-            if(f.sha&&fresh())cached.set(f.name,{sha:f.sha,summary});
-            return summary;
-          }catch(_){return null}
-        }
-        async function next(n=12){
-          if(!fresh()||busy)return;
-          busy=true;stopping=false;
-          const initial=offset,target=Math.min(list.length,offset+n);
-          const old=box.querySelector('.gh-more');
-          const prog=document.createElement('button');
-          prog.type='button';prog.className='wqg-btn wqg-btn-block wqg-btn-secondary';
-          prog.onclick=()=>{stopping=true;prog.disabled=true;prog.textContent='正在停止…'};
-          if(old)old.replaceWith(prog);
-          else if(n>12&&!box.querySelector('.gh-rows')){box.replaceChildren(prog)}
-          let consecutiveFailures=0;
+            return describeBatch({...row,batch_id:id});
+          });
+          if(summary&&f.sha&&fresh())cached.set(f.name,{sha:f.sha,summary});
+          return summary;
+        }catch{return null;}
+      }
+      async function next(n=12){
+        if(!fresh()||busy)return;
+        busy=true;stopping=false;
+        const initial=offset,target=Math.min(list.length,offset+n);
+        const old=box.querySelector('.gh-more');
+        const prog=document.createElement('button');
+        prog.type='button';prog.className='wqg-btn wqg-btn-block wqg-btn-secondary';
+        prog.onclick=()=>{stopping=true;prog.disabled=true;prog.textContent='正在停止…'};
+        if(old)old.replaceWith(prog);
+        let consecutiveFailures=0,previewTimer;
+        // Show already available summaries even if a single report is slow.
+        const arriving=new Map();
+        const preview=()=>{
+          if(!fresh()||state.managingGrades||state.deletingGrade||!busy)return;
+          const partial=list.slice(0,target).map(f=>cached.get(f.name)?.summary||arriving.get(f.name)).filter(Boolean);
+          if(partial.length&&(!state.history.length||changed)){
+            drawHistoryRows(partial);historyNote('正在更新其余记录…');
+          }
+        };
+        try{
           while(offset<target&&fresh()&&!stopping){
             prog.textContent='读取中 '+offset+' / '+list.length+' · 停止';
-            const subset=list.slice(offset,Math.min(target,offset+6));
-            const rows=await Promise.all(subset.map(readFile));
+            const subset=list.slice(offset,Math.min(target,offset+8));
+            const rows=await Promise.all(subset.map(async f=>{
+              const row=await readFile(f);
+              if(row&&initial===0&&fresh()){
+                arriving.set(f.name,row);
+                if(!previewTimer)previewTimer=setTimeout(preview,70);
+              }
+              return row;
+            }));
             if(!fresh())return;
             offset+=rows.length;loaded.push(...rows.filter(Boolean));
             consecutiveFailures=rows.some(Boolean)?0:consecutiveFailures+rows.length;
             if(consecutiveFailures>=12)break;
             if(n>12&&offset<target&&offset>initial&&offset%12===0)await new Promise(r=>setTimeout(r,90));
           }
-          if(!fresh())return;
-          busy=false;
-          state.gradeLimit=Math.max(12,offset);
-          state.history=loaded.slice();
-          if(state.gradeReturn&&!state.history.some(r=>r.id===state.gradeReturn))state.gradeReturn=null;
-          const active=document.activeElement,restore=active===$('gh-find')&&active;
-          renderHistory();
-          if(restore){const q=$('gh-find');q.focus({preventScroll:true});q.setSelectionRange(restore.selectionStart,restore.selectionEnd)}
-          if(loaded.length<offset){
-            const msg=document.createElement('p');msg.className='gh-warn';msg.textContent='有 '+(offset-loaded.length)+' 份记录未能读取，请点右上角刷新重试。';box.prepend(msg);
-          }
-          if(offset<list.length){
-            const bar=document.createElement('div');bar.className='gh-more';
-            const count=list.length-offset;
-            const add=(num,label)=>{
-              const b=document.createElement('button');b.type='button';b.className='wqg-btn wqg-btn-secondary';
-              b.textContent=label;b.onclick=()=>next(num);bar.append(b);
-            };
-            add(12,'再读 '+Math.min(count,12)+' 份');
-            if(count>12)add(60,'扩大搜索至 '+Math.min(offset+60,list.length)+' 份');
-            const hint=document.createElement('small');hint.textContent='还有 '+count+' 份未读取，当前筛选和排序只作用于已读记录。';
-            bar.append(hint);box.append(bar);
-          }
+        }finally{busy=false;clearTimeout(previewTimer);}
+        if(!fresh())return;
+        prog.remove();
+        state.gradeLimit=Math.max(12,offset);
+        if(state.gradeReturn&&!loaded.some(r=>r.id===state.gradeReturn))state.gradeReturn=null;
+        box.querySelector('.gh-more')?.remove();
+        drawHistoryRows(loaded.slice());
+        rememberHistory(c);
+        historyNote(loaded.length<offset?'有 '+(offset-loaded.length)+' 份记录未能读取，请点右上角刷新重试。':'');
+        if(offset<list.length){
+          const bar=document.createElement('div');bar.className='gh-more';
+          const count=list.length-offset;
+          const add=(num,label)=>{
+            const b=document.createElement('button');b.type='button';b.className='wqg-btn wqg-btn-secondary';
+            b.textContent=label;b.onclick=()=>next(num);bar.append(b);
+          };
+          add(12,'再读 '+Math.min(count,12)+' 份');
+          if(count>12)add(60,'扩大搜索至 '+Math.min(offset+60,list.length)+' 份');
+          const hint=document.createElement('small');hint.textContent='还有 '+count+' 份未读取，当前筛选和排序只作用于已读记录。';
+          bar.append(hint);box.append(bar);
         }
-        return next(state.gradeLimit||12);
-      });
-
-    }).catch(function () { if(box.isConnected&&historyVersion===state.historyVersion)box.textContent='暂时读不到完整的批改记录，请稍后刷新。'; });
+      }
+      await next(state.gradeLimit||12);
+    }catch{fail();}
   }
+  function resumeHistory(){
+    if(root&&client()&&state.view==='home'&&!state.deletingGrade&&!state.uploading&&!state.managingGrades)loadHistory();
+  }
+  window.addEventListener('online',resumeHistory);
+  window.addEventListener('wq-resumed',resumeHistory);
+  window.addEventListener('offline',()=>{
+    if($('wqg-history')&&state.history.length)historyNote('当前离线，显示上次读取的记录。');
+  });
 
   var LS_PENDING_KEY = 'wqg_pending_batch_v1';
   function pendingSlot(){
@@ -14115,9 +14254,18 @@ const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&
     state.batchId = batchId;
     if (!skipPrecheck) {
       apiGet(repoPath() + '/contents/grading_batches/' + encodeURIComponent(batchId) + '.json?ref=main')
-        .then(function (res) { return res.ok ? decodeContents(res) : null; })
+        .then(function (res) {
+          if(res.status===404&&state.gradeReturn===batchId&&root===initialRoot&&state.batchId===batchId&&
+             state.history.some(r=>r.id===batchId&&['done','failed'].includes(r.status))){
+            invalidateHistory([batchId+'.json']);
+            state.history=state.history.filter(r=>r.id!==batchId);
+            root.querySelector('[data-act=back]').click();
+            toast('这份报告已无法读取，正在重新核对记录。');return null;
+          }
+          return res.ok?decodeContents(res):null;
+        })
         .then(function (data) {
-          if (!root||root!==initialRoot||state.batchId !== batchId) return;
+          if (!root||root!==initialRoot||state.view!=='detail'||state.batchId !== batchId) return;
           if (data && data.status === 'done') {
             state.data = data;
             stopPolling();
@@ -14902,7 +15050,7 @@ const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&
   function close() {
     if(state.uploading||state.archiveBusy||state.deletingGrade){toast('正在提交，请稍候');return;}
     state.managingGrades=false;state.gradeSelection=new Map();state.gradeScroll=0;state.formScroll=0;
-    state.gradeCache=null;state.gradeFilter=null;state.drawGrades=null;state.historyOnly=false;state.gradeReturn=null;state.gradeLimit=0;state.gradeTotal=0;
+    state.gradeConfirmed=false;state.gradeCache=null;state.gradeFilter=null;state.drawGrades=null;state.historyOnly=false;state.gradeReturn=null;state.gradeLimit=0;state.gradeTotal=0;
     state.beforeGrade=null;
     state.deletingGrade=null;
     teardownGradeCropDom();
@@ -14945,7 +15093,12 @@ const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&
     return startGrading(true);
   }
   function refreshInk(id){if(root&&state.batchId===id&&state.view==='detail'&&state.data?.status==='done')renderDetail();}
-  global.WQGrading = { copyImage,saveInk,gradeInk,refreshInk,open: open, close: close };
+  function lock(){
+    if(client())historySessions.delete(client());
+    state.uploading=state.archiveBusy=false;state.deletingGrade=null;
+    close();
+  }
+  global.WQGrading = { lock,copyImage,saveInk,gradeInk,refreshInk,open: open, close: close };
 
 })(window);
 
@@ -15365,62 +15518,129 @@ const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&
 
   function findTopic(id){return state.model?.all.find(t=>t.id===id)}
   function findQ(id){return state.model?.byId[id]}
-  let trail=[],nextBank=null;
+  // Read the same snapshot as the main list. Only explicit refresh forces a full sync.
+  let trail=[],modelRows=null,modelGuides=null,guideHead=null,guideJob=null;
   function updateBank(bank){
     state.questions=bank.solved.filter(it=>it?.id&&it.status!=='pending');
     state.pending=bank.pending?.length||0;
     state.model=buildModel(state.questions);
+    modelRows=bank.solved;modelGuides=CURATED;
     if(state.cause&&!state.model.unique.some(x=>x.cause===state.cause))state.cause='';
     if(state.view==='detail'&&!findTopic(state.activeId)?.refs.length&&!state.guides){
       state.view='list';state.activeId='';trail=[];
     }
   }
-  function onBank(c,bank){
-    if(!active(c)||!state.model||!root&&!resume)return;
-    if(state.loading){nextBank=bank;return;}
+  function showBank(bank,opening=false){
+    const changed=modelRows!==bank.solved||modelGuides!==CURATED||state.pending!==bank.pending.length;
+    if(!changed&&!opening)return;
     const focused=bodyEl?.querySelector('.wqk-search')===document.activeElement;
     const caret=focused?document.activeElement.selectionStart:0;
-    const anchor=bodyEl&&[...bodyEl.querySelectorAll('[data-ref],.wqk-card')].find(x=>x.getBoundingClientRect().bottom>bodyEl.getBoundingClientRect().top);
+    const cards=()=>Array.from(bodyEl?.querySelectorAll('[data-ref],.wqk-card')||[]);
+    const anchor=cards().find(x=>x.getBoundingClientRect().bottom>bodyEl.getBoundingClientRect().top);
     const y=anchor?.getBoundingClientRect().top;
-    updateBank(bank);
+    const expanded=new Set(cards().filter(x=>x.querySelector('.kp-related[open]')).map(x=>x.dataset.ref));
+    if(changed)updateBank(bank);
     if(!root)return;
     render({keepScroll:true});
     if(focused){const input=bodyEl.querySelector('.wqk-search');input?.focus({preventScroll:true});input?.setSelectionRange(caret,caret);}
-    const now=anchor&&[...bodyEl.querySelectorAll('[data-ref],.wqk-card')].find(x=>(x.dataset.ref||x.dataset.id)===(anchor.dataset.ref||anchor.dataset.id));
+    for(const el of cards())if(expanded.has(el.dataset.ref)){
+      const group=el.querySelector('.kp-related');
+      if(group){group.open=true;relatedPreview(group);}
+    }
+    const now=anchor&&cards().find(x=>(x.dataset.ref||x.dataset.id)===(anchor.dataset.ref||anchor.dataset.id));
     if(now)bodyEl.scrollTop+=now.getBoundingClientRect().top-y;
   }
-  async function loadQuestions(force){
-    const c=account,seq=++loadSeq;
-    state.loading=true;state.error='';render({keepScroll:true});
-    try{
-      const [bank,file,local]=await Promise.all([
-        c.fetchProblems(force),
-        c.getRawText('data/knowledge-guides-v1.json',c.branch||'main').catch(()=>null),
-        prefs||bridge().readKnowledgePrefs()
-      ]);
-      if(!root||seq!==loadSeq||!active(c))return;
-      if(!Array.isArray(bank?.solved))throw Error('错题数据不完整');
-      let guides;
-      try{
-        const obj=JSON.parse(file?.text);
-        if(obj?.version===1&&Array.isArray(obj.topics)&&obj.topics.length&&obj.topics.every(t=>t.id&&t.title&&typeof t.bodyMd==='string'&&Array.isArray(t.qRefs)))guides=obj.topics;
-      }catch(_){}
-      if(!guides&&file?.status!==404)state.error='讲义暂时无法同步，已保留当前可用内容。';
-      CURATED=guides||(CURATED.length?CURATED:generic);
-      prefs=local?.known&&local?.overrides?local:defaults();
-      updateBank(bank);
-      if(!local){
-        try{
-          const legacy=JSON.parse(localStorage.getItem(MASTER_KEY)||'{}');
-          if(!localStorage.getItem('wqk_migrated')&&Object.keys(legacy).length){
-            for(const t of state.model.topics)if(legacy[t.id])prefs.known[t.id]=t.refs.map(r=>r.id);
-            if(await bridge().saveKnowledgePrefs(prefs))localStorage.setItem('wqk_migrated','1');
-          }
-        }catch(_){}
-      }
-    }catch(_){if(active(c))state.error='同步失败，请检查网络并重试。';}
-    finally{if(root&&seq===loadSeq&&active(c)){state.loading=false;if(nextBank){updateBank(nextBank);nextBank=null;}render({keepScroll:true})}}
+  function statusLine(message){
+    state.error=message;
+    const box=bodyEl?.querySelector('.kp-warning');
+    if(box){box.hidden=!message;box.textContent=message;}
   }
+  function guideFor(c,head,force=false){
+    if(!head||!navigator.onLine||!active(c))return;
+    if(guideJob?.head===head)return guideJob.promise;
+    if(!force&&guideHead===head)return;
+    const job=guideJob={head};
+    const current=()=>guideJob===job&&active(c)&&head===c.revision;
+    job.promise=c.getRawText('data/knowledge-guides-v1.json',head).then(file=>{
+      if(!current())return;
+      let guides=generic;
+      if(file.status!==404){
+        const obj=JSON.parse(file.text);
+        if(obj?.version!==1||!Array.isArray(obj.topics)||!obj.topics.length||
+           !obj.topics.every(t=>t?.id&&t.title&&typeof t.bodyMd==='string'&&Array.isArray(t.qRefs)))throw Error();
+        guides=obj.topics;
+      }
+      guideHead=head;
+      bridge().saveStudyCache('guides',{head,guides})?.catch(()=>{});
+      if(JSON.stringify(guides)===JSON.stringify(CURATED))return;
+      CURATED=guides;
+      if((root||resume)&&prefs)showBank(bridge().knowledgeBank());
+    }).catch(()=>{
+      if(current()){guideHead=null;statusLine('讲义暂时无法更新，仍可使用现有内容。');}
+    }).finally(()=>{if(guideJob===job)guideJob=null;});
+    return job.promise;
+  }
+  function onBank(c,bank){
+    if(!active(c)||!prefs||(!root&&!resume))return;
+    statusLine('');
+    showBank(bank);
+    guideFor(c,c.revision);
+  }
+  async function loadQuestions(force=false){
+    const c=account,seq=++loadSeq;
+    const current=()=>root&&seq===loadSeq&&active(c);
+    const busy=value=>{
+      state.loading=value;
+      const button=root?.querySelector('[data-wqk=refresh]');
+      if(button){button.disabled=value;button.textContent=value?'同步中…':'↻ 同步';}
+    };
+    const opening=!bodyEl.firstChild;
+    statusLine('');
+    try{
+      let migrate=false;
+      if(!prefs){
+        const [local,saved]=await Promise.all([bridge().readKnowledgePrefs(),bridge().readStudyCache('guides')]);
+        migrate=!local;
+        if(!current())return;
+        prefs=local?.known&&local?.overrides?local:defaults();
+        if(saved?.head&&Array.isArray(saved.guides)&&saved.guides.length){
+          CURATED=saved.guides;guideHead=saved.head;
+        }else CURATED=generic;
+      }
+      let bank=bridge().knowledgeBank();
+      const ready=!!(bank.lastSync||bank.solved.length||bank.pending.length);
+      busy(force||!ready);
+      if(ready)showBank(bank,opening);
+      else render({});
+      if(!navigator.onLine){statusLine(ready?'离线浏览，联网后自动更新。':'尚无本机题库，请联网同步。');return;}
+      // A warm open never waits for the guide or duplicates an in-flight home refresh.
+      if(force||!c.revision||bank.failed||Date.now()-bank.lastSync>=30000){
+        await bridge().syncKnowledge(force);
+        if(!current())return;
+        bank=bridge().knowledgeBank();
+        if(bank.failed){statusLine(state.model?'同步失败，暂时显示本机内容。':'暂时无法同步，请稍后重试。');return;}
+        showBank(bank);
+      }
+      await guideFor(c,c.revision,force);
+      if(!current()||!state.model||!migrate)return;
+      try{
+        const legacy=JSON.parse(localStorage.getItem(MASTER_KEY)||'{}');
+        if(!localStorage.getItem('wqk_migrated')&&!Object.keys(prefs.known).length&&Object.keys(legacy).length){
+          for(const t of state.model.topics)if(legacy[t.id])prefs.known[t.id]=t.refs.map(r=>r.id);
+          if(await bridge().saveKnowledgePrefs(prefs)&&current()){
+            localStorage.setItem('wqk_migrated','1');renderCardsOnly();
+          }
+        }
+      }catch(_){}
+    }catch(_){if(current())statusLine('暂时无法更新，请稍后重试。');}
+    finally{if(current()){busy(false);if(!state.model)render({});}}
+  }
+  function resumeKnowledge(){
+    if(root&&active(account)&&!document.hidden)loadQuestions();
+  }
+  window.addEventListener('offline',()=>{if(root&&state.model)statusLine('离线浏览，联网后自动更新。');});
+  window.addEventListener('online',resumeKnowledge);
+  window.addEventListener('wq-resumed',resumeKnowledge);
   function topbarSimpleHtml() {
     return '<button class="wqn-top-btn" data-wqk="close">‹ 返回题库</button>' +
       '<div class="wqn-top-title">易错知识点</div>' +
@@ -15468,7 +15688,7 @@ const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&
       dashboard()+
       '<div class="wqk-tools"><input type="search" class="wqk-search" data-wqk-search="1" aria-label="搜索专题" placeholder="搜索错因、讲义或题干" value="'+esc(state.query)+'">'+
       (state.guides?'':'<button class="wqk-todo-btn'+(state.onlyTodo?' active':'')+'" data-wqk="toggle-todo" aria-pressed="'+state.onlyTodo+'">只看未掌握</button>')+'</div>'+
-      (state.error?'<div class="kp-warning" role="status">'+esc(state.error)+(m?' 当前显示上次已读取内容。':'')+'</div>':'')+
+      '<div class="kp-warning" role="status"'+(state.error?'':' hidden')+'>'+esc(state.error)+'</div>'+
       (state.loading&&!m?'<div class="wqk-empty">正在归纳错题…</div>':m?'<div id="wqk-cards-host">'+cardsHtml()+'</div>':'')+'</div>';
   }
 
@@ -15606,7 +15826,8 @@ const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&
 
 
   function reset(){
-    close();trail=[];nextBank=null;account=null;resume=null;prefs=null;CURATED=[];
+    close();trail=[];account=null;resume=null;prefs=null;CURATED=[];
+    modelRows=modelGuides=guideHead=guideJob=null;
     Object.assign(state,{model:null,questions:[],query:'',activeId:'',expandedQ:Object.create(null),loading:false,error:''});
   }
   function open(restore=false){
@@ -15630,11 +15851,11 @@ const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&
     if(!restore){trail=[];resume=null;}
     if(!restore)Object.assign(state,{cause:'',view:'list',subject:'全部',onlyTodo:false,query:'',guides:false,activeId:'',limit:40,_restoreListScroll:false,expandedQ:Object.create(null)});
     bindEvents();
-    if(restore){render({});return;}
-    loadQuestions(true);
+    if(restore)render({});
+    loadQuestions();
   }
   function close() {
-    nextBank=null;loadSeq++;
+    state.loading=false;loadSeq++;
     document.removeEventListener('keydown', onKeydown);
     if (!root) return;
     root.remove();
@@ -15653,7 +15874,6 @@ const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&
     history.pushState({kpItem:key},'','#/item/'+encodeURIComponent(qid));
     window.dispatchEvent(new HashChangeEvent('hashchange'));
     window.scrollTo(0,0);
-    bridge().refreshBank()?.catch(()=>{});
   }
   function canReturn(){return !!(resume&&history.state?.kpItem===resume.key&&active(account))}
   window.addEventListener('popstate',()=>{
@@ -15782,7 +16002,12 @@ const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&
     });
   }
 
-  window.WQNotes={__isKnowledgeModule:true,open,close,reset,canReturn,onBank};
+  function synced(c){
+    if(root&&active(c)&&prefs&&!state.loading){
+      statusLine('');guideFor(c,c.revision);
+    }
+  }
+  window.WQNotes={__isKnowledgeModule:true,open,close,reset,canReturn,onBank,synced};
 })();
 
 

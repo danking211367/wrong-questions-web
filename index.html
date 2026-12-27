@@ -13954,7 +13954,7 @@ if(state.uploading)return;
 
       '<div class="wqs-card">' +
       '  <div class="wqs-card-title">AI 接口用量与额度</div>' +
-      '  <div class="wqs-hint">四格分别展示账户剩余余额、累计解答题数、每道题平均解题花费与累计解题花费（后三项按 DeepSeek 官方单价估算）。点下方按钮可实时刷新余额。</div>' +
+      '  <div class="wqs-hint">自动解题与作业批改分开统计。金额按站内费率估算，实际扣费以平台账单为准。</div>' +
       '  <div class="wqs-current">' +
       '    <span>Base URL：<span class="wqs-mono" id="wqs-cfg-base">—</span></span>' +
       '    <span>模型：<span class="wqs-mono" id="wqs-cfg-model">—</span></span>' +
@@ -13965,6 +13965,13 @@ if(state.uploading)return;
       '    <div class="wqs-usage-cell"><div class="wqs-usage-num" id="wqs-u-solved">—</div><div class="wqs-usage-label">累计解答题数</div></div>' +
       '    <div class="wqs-usage-cell"><div class="wqs-usage-num" id="wqs-u-avg">—</div><div class="wqs-usage-label">每题平均花费</div></div>' +
       '    <div class="wqs-usage-cell"><div class="wqs-usage-num" id="wqs-u-cost">—</div><div class="wqs-usage-label">累计解题花费</div></div>' +
+      '  </div>' +
+      '  <div class="wqs-card-title">作业批改用量</div>' +
+      '  <div class="wqs-usage-grid">' +
+      '    <div class="wqs-usage-cell"><div class="wqs-usage-num" id="wqs-g-cost">—</div><div class="wqs-usage-label">累计批改花费（估算）</div></div>' +
+      '    <div class="wqs-usage-cell"><div class="wqs-usage-num" id="wqs-g-total">—</div><div class="wqs-usage-label">累计批改题次</div></div>' +
+      '    <div class="wqs-usage-cell"><div class="wqs-usage-num" id="wqs-g-avg">—</div><div class="wqs-usage-label">每题平均花费（估算）</div></div>' +
+      '    <div class="wqs-usage-cell"><div class="wqs-usage-num" id="wqs-g-batches">—</div><div class="wqs-usage-label">完成批次</div></div>' +
       '  </div>' +
       '  <div class="wqs-split" id="wqs-split"></div>' +
       '  <div id="wqs-status-box" class="wqs-status-box wqs-status-neutral"><div>正在读取当前接口配置与额度快照…</div></div>' +
@@ -14304,6 +14311,12 @@ if(state.uploading)return;
     var solvedN = (typeof state.solvedCount === 'number' && state.solvedCount > 0) ? state.solvedCount : null;
     var avgCost = (solvedN && solvedN > 0) ? (ledger.cost / solvedN) : null;
 
+    var n = grading.questions, batches = grading.batches;
+    var cost = Number.isFinite(grading.estimated_micro_cny) ? grading.estimated_micro_cny/1000000 : (grading.calls ? ledger.gcost : null);
+    $('wqs-g-cost').textContent = dpWqsMoney(cost, cost>0 && cost<0.01 ? 4 : 2);
+    $('wqs-g-total').textContent = Number.isInteger(n) ? n+' 题次' : '—';
+    $('wqs-g-batches').textContent = Number.isInteger(batches) ? batches+' 批' : '—';
+    $('wqs-g-avg').textContent = n>0 && cost!=null ? dpWqsMoney(cost/n,3) : '—';
     $('wqs-u-solved').textContent = solvedN ? (solvedN + ' 道') : '—';
     $('wqs-u-cost').textContent = dpWqsMoney(ledger.cost, 2);
     $('wqs-u-avg').textContent = avgCost != null ? dpWqsMoney(avgCost, 3) : '—';
@@ -14313,8 +14326,8 @@ if(state.uploading)return;
     }
 
     $('wqs-split').innerHTML =
-      '<div>作业批改估算另花 <b>' + esc(dpWqsMoney(ledger.gcost, 2)) + '</b>（未计入上方解题花费与均价）</div>' +
-      '<div>口径：累计解题花费与每题均价仅计自动解题，按 DeepSeek 官方单价与历史用量估算（缓存命中部分实际略低）</div>' +
+      '<div>每题均价按累计批改花费除以完成题次计算。重批另计，删除记录不扣减。失败重试和批改识别产生的用量计入费用，不另算题次。</div>' +
+      '<div>历史批改按提交时段估算，新批改按用量记录时段估算。未扣除缓存优惠。</div>' +
       '<div>用量数据更新：' + esc(fmtTimeLocal(u.updated_at)) + '</div>';
   }
 

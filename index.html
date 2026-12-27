@@ -2610,6 +2610,35 @@ body.wq-selecting-body #cards-wrap{padding-bottom:calc(140px + env(safe-area-ins
 .speech-note{display:block;color:#5c736b;font-size:12px;line-height:1.5}
 @media print{#learn-float{display:none!important}}
 </style>
+<style>
+.learn-link,.learn-tools button,.learn-book{color:#10684f;background:#eaf5ef;border:0;font:inherit;font-size:13px;border-radius:10px;padding:9px 12px;cursor:pointer}
+.learn-book{display:block;margin:8px 0 4px auto;font-weight:600}
+.learn-solution .sec-title,.learn-tools .sec-title{display:flex;justify-content:space-between;align-items:center}
+.learn-part,.learn-tools details,#learn-saved article{border-top:1px solid #e2ebe5;padding:5px 0 9px;overflow-wrap:anywhere}
+.learn-part summary,.learn-tools summary{padding:10px 0;cursor:pointer;color:#174d3d;font-weight:600}
+.learn-part .rich{margin-bottom:8px}
+.learn-levels{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}
+.learn-tools button[aria-pressed=true]{background:#10684f;color:white}
+.learn-tools textarea{font:inherit;font-size:16px;display:block;width:100%;padding:10px;border:1px solid #c8d7d0;border-radius:10px}
+.learn-buttons{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.learn-tools small,.learn-hint{color:#587267;font-size:13px;font-weight:400;line-height:1.6}
+.learn-hint{margin:6px 0 12px}
+#learn-saved button{margin:6px 6px 0 0}
+#learnbook{position:fixed;inset:0;background:#edf4f0;overflow:auto;overscroll-behavior:contain;z-index:9900;color:#18382e}
+.book-page{max-width:820px;margin:auto;padding:0 16px 100px;background:white;min-height:100%}
+.book-actions{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:12px 0;background:white;font-size:13px;z-index:2}
+.book-page article{border-top:1px solid #cfded7;padding:16px 0}
+.book-page h3,.book-page b{color:#09674e}
+.book-page b{display:block;font-size:13px;margin-top:12px;overflow-wrap:anywhere}
+.book-page.brief .example,.book-page:not(.personal) .personal-note{display:none}
+@media print{
+ body:has(#learnbook)>*:not(#modal-root){display:none!important}
+ body:has(#learnbook),#learnbook,.book-page{position:static!important;background:white;overflow:visible!important;height:auto!important;max-height:none;padding:0;min-height:0}
+ .book-page section{break-inside:avoid}
+ .book-page h3,.book-page strong{break-after:avoid}
+ .book-page .rich{font-size:11pt}
+}
+</style>
 </head>
 <body>
 <div id="app"></div>
@@ -4383,7 +4412,7 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
       html = html.split(m.key).join(escHtml(m.raw));
     });
     if (window.DOMPurify) {
-      html = window.DOMPurify.sanitize(html, elm.closest('.db-paper,#tutor-card,#drill-sheet,.ansbox-root,.paper-audit,#ink-space,.ink-viewer,.wqn-root') ? {
+      html = window.DOMPurify.sanitize(html, elm.closest('.db-paper,#tutor-card,#drill-sheet,.ansbox-root,.paper-audit,#ink-space,.ink-viewer,.wqn-root,#learnbook,#learn-saved') ? {
         ALLOWED_TAGS: ['p','br','strong','b','em','i','del','pre','code','ul','ol','li','blockquote','h1','h2','h3','h4','h5','h6','hr','table','thead','tbody','tr','td','th','sup','sub'],
         ALLOWED_ATTR: [], ALLOW_DATA_ATTR: false, ALLOW_ARIA_ATTR: false
       } : {
@@ -7015,7 +7044,7 @@ window.WQDrillPrep = {
       w.notify();return;
     }
     const prompt=['【题干】',displayStem(it),...(it.options||[]),'【参考答案与解析】',it.answer_md,it.solution_md,'【学生文字作答】',a.text,
-      '请判断作答是否正确，指出错误或得分点并给出简短评语。首行写“判定：正确”、“判定：错误”或“判定：无法判断”。'].join('\n');
+      '请沿学生思路判断作答是否正确，指出首错、原因、最小改法和得分点。没有细则时不虚构分数。首行写“判定：正确”、“判定：错误”或“判定：无法判断”。'].join('\n');
     if(sensitiveQuestion(prompt)){w.notice='内容疑似包含密钥，请移除后再试。';w.notify();return;}
     const content=[{type:'text',text:prompt},...[...a.inkImages,...a.photos].map(url=>({type:'image_url',image_url:{url}}))];
     const job=w.job=new AbortController();
@@ -7589,7 +7618,7 @@ window.WQDrillPrep = {
   function saveMark(id,delta){
     loadReview();
     const value = {...markFor(id),...delta};
-    if (!value.star&&!value.due) study.marks.delete(id);
+    if (!value.star&&!value.due&&!Number.isInteger(value.level)) study.marks.delete(id);
     else study.marks.set(id,value);
     if(state.mode==='unlocked') {
       try{localStorage.setItem(reviewStore(),JSON.stringify([...study.marks]));}
@@ -7684,6 +7713,7 @@ window.WQDrillPrep = {
     if(['reset-all-filters','reset-cat-filter','filter-subject','filter-section','filter-qtype'].includes(act))resetDirectory();
     if(['reset-all-filters','reset-cat-filter','filter-subject','filter-section','filter-qtype','flt-chip'].includes(act))study.limit=30;
     switch(act){
+      case 'learn-book':openBook();break;
       case 'star':{
         const id=t.dataset.id; if(!findItem(id))break;
         const on=!markFor(id).star;
@@ -9352,6 +9382,7 @@ function reviewHero() {
       '<button type="button" class="btn btn-sm '+(state.selectMode?'btn-soft':'btn-ghost')+'" id="btn-select-mode" data-act="toggle-select-mode">'+(state.selectMode?'退出多选':'多选')+'</button></div>'+
       (crumb.length?'<div class="selected-tags"><span>'+escHtml(crumb.join(' / '))+'</span><button data-act="reset-all-filters">清除筛选</button></div>':'')+
       filterPanelHtml()+
+      '<button class="learn-book" data-act="learn-book">考前速记 · PDF</button>'+
       '<div class="tab-row"><nav class="list-tabs" aria-label="题目状态">'+tabsHtml()+'</nav><button class="s-sort" data-act="sort-date" aria-label="切换时间排序">'+glyph('sort')+(study.sort==='old'?'最早':'最新')+'</button></div>'+
       '<div id="cards-wrap">'+renderCardsHtml()+'</div><p class="device-hint">收藏、组卷与练习记录保存在本机</p></main></div>'+bottomBarHtml()+selectBarHtml();
     document.body.classList.toggle('wq-selecting-body',!!state.selectMode);
@@ -9384,7 +9415,7 @@ function reviewHero() {
     const thumb=cover?'<div class="q-thumb-side"><img data-imgpath="'+escHtml(cover)+'" alt="原题照片" decoding="async"></div>':'';
     const sel=!!state.selectedIds[it.id], c=TOP_SUBJECTS.indexOf(cat);
     const mark=markFor(it.id),rec=recordFor(it);
-    const note=[isPending?'待解答':(it.needs_review?'待核对':''),it.difficulty||'',...(it.tags||[]).slice(0,2)].filter(Boolean);
+    const note=[skillLevels[mark.level]||'',isPending?'待解答':(it.needs_review?'待核对':''),it.difficulty||'',...(it.tags||[]).slice(0,2)].filter(Boolean);
     const path=[...new Set([bankGroup(it)[1],chapter.sec!==it.subject&&chapter.sec!==cat&&cat!=='数学'?chapter.sec:'',chapter.typ||chapter.sec].filter(v=>v&&v!==cat))].join('  /  ');
     renderQueue.push({domId:'qp-'+it.id,md:it.question_md||(isPending?'题目已上传，等待云端解答。':'查看原题照片')});
     return '<article class="q-row-card'+(state.selectMode?' is-selecting':'')+(sel&&state.selectMode?' is-selected':'')+'" tabindex="0" data-act="open-item" data-id="'+id+'">'+
@@ -10210,6 +10241,11 @@ function excerptForTutor(value,limit){
     btn.textContent = '存入本题笔记';
     btn.onclick = () => saveTutorNote(s, question, answer);
     box.appendChild(btn);
+    if(document.getElementById('learn-tools')){
+      const keep=btn.cloneNode(false);keep.textContent='存入我的疑问';
+      keep.onclick=async()=>{if(await changeDoubt(it,rows=>[...rows.filter(x=>x.q!==question),{q:question,a:answer}]))toast('问答已保存到本机');};
+      box.appendChild(keep);
+    }
   }
 
   function drawTutorMessages(root, s) {
@@ -10541,13 +10577,28 @@ function excerptForTutor(value,limit){
     stopSpeech();
     document.getElementById('learn-float')?.remove();
   }
+  const ballKey='wq_tutor_position_v1';
+  let ballPosition=null;
+  try{
+    const xy=JSON.parse(lsGet(ballKey));
+    if(Array.isArray(xy)&&xy.length===2&&xy.every(x=>Number.isFinite(x)&&x>=0&&x<=1))ballPosition=xy;
+  }catch(_){}
+  function placeBall(ball,x,y){
+    const v=window.visualViewport;
+    const left=(v?.offsetLeft||0)+4,top=(v?.offsetTop||0)+4;
+    const w=Math.max(1,(v?.width||innerWidth)-58),h=Math.max(1,(v?.height||innerHeight)-58);
+    const unit=n=>Math.min(1,Math.max(0,n));
+    if(x!=null)ballPosition=[unit((x-left)/w),unit((y-top)/h)];
+    if(!ballPosition)return;
+    Object.assign(ball.style,{bottom:'auto',right:'auto',left:(left+ballPosition[0]*w)+'px',top:(top+ballPosition[1]*h)+'px'});
+  }
   function floatGeometry(){
     const host=document.getElementById('learn-float');if(!host)return;
     const v=window.visualViewport;
     host.style.setProperty('--fh',(v?.height||innerHeight)+'px');
     host.style.setProperty('--ft',(v?.offsetTop||0)+'px');
     const ball=host.querySelector('.learn-ball');
-    if(ball.style.top)ball.style.top=Math.max(12,Math.min(innerHeight-116,parseFloat(ball.style.top)))+'px';
+    placeBall(ball);
   }
   function floatContext(){
     const it=findItem(state.route.id);
@@ -10564,15 +10615,18 @@ function excerptForTutor(value,limit){
       const ball=host.querySelector('.learn-ball');
       host.querySelector('.learn-cap button').onclick=dismissFloat;
       let down=null,moved=false;
-      ball.onpointerdown=e=>{if(e.button!==0)return;const r=ball.getBoundingClientRect();down=[e.clientX,e.clientY,r.top];moved=false;ball.setPointerCapture(e.pointerId);};
+      ball.onpointerdown=e=>{if(e.button!==0||!e.isPrimary)return;const r=ball.getBoundingClientRect();down=[e.clientX,e.clientY,r.left,r.top,e.pointerId];moved=false;ball.setPointerCapture(e.pointerId);};
       ball.onpointermove=e=>{
-        if(!down)return;
+        if(!down||e.pointerId!==down[4])return;
         if(Math.hypot(e.clientX-down[0],e.clientY-down[1])>6)moved=true;
         if(!moved)return;
-        ball.style.top=Math.max(12,Math.min(innerHeight-116,down[2]+e.clientY-down[1]))+'px';
-        ball.style.bottom='auto';ball.style.left=e.clientX<innerWidth/2?'12px':'auto';ball.style.right=e.clientX<innerWidth/2?'auto':'12px';
+        placeBall(ball,down[2]+e.clientX-down[0],down[3]+e.clientY-down[1]);
       };
-      ball.onpointercancel=ball.onpointerup=()=>{down=null;};
+      ball.onlostpointercapture=ball.onpointercancel=ball.onpointerup=e=>{
+        if(!down||e.pointerId!==down[4])return;
+        if(moved)lsSet(ballKey,JSON.stringify(ballPosition));
+        down=null;
+      };
       ball.onclick=e=>{if(moved&&e.detail){moved=false;return;}openFloat();};
       const place=()=>{
         if(!host.isConnected){observer.disconnect();if(!document.getElementById('learn-float'))ensureFloat();return;}
@@ -10621,6 +10675,195 @@ function excerptForTutor(value,limit){
       e.stopImmediatePropagation();e.preventDefault();dismissFloat();
     }
   },true);
+  const skillLevels=['完全不会','看懂了','能独立做','变式也会'];
+  const skillTips=['先弄懂第一步为什么这样做','遮住答案，试着自己写完','换个条件再验证一次','能独立完成同类变式'];
+  const variantModes=['基础变式','易错变式','综合变式'];
+  const demoDoubts=new Map();
+  function lessonSections(value){
+    const rows=[],md=String(value||'').trim();
+    let fenced=false,display=false;
+    for(const line of md.split('\n')){
+      const m=!fenced&&!display&&line.match(/^\s*(?:#{1,4}\s+(.+)|\*\*([^*\n]{1,28})\*\*\s*[：:]?\s*(.*))$/);
+      if(m && (m[1]||/考点|切入|步骤|易错|解法|思路|速记|同类|反例|验证|方法|几何意义|小结|验算/.test(m[2]))){
+        rows.push({title:m[1]||m[2],lines:[m[3]||'']});
+      }else{
+        if(!rows.length)rows.push({title:'解题过程',lines:[]});
+        rows.at(-1).lines.push(line);
+      }
+      if(/^\s*\x60{3}/.test(line))fenced=!fenced;
+      if(!fenced&&(line.match(/\$\$/g)||[]).length%2)display=!display;
+    }
+    return rows.map(r=>({title:r.title,text:r.lines.join('\n').trim()})).filter(r=>r.text);
+  }
+  function lessonHtml(it){
+    const parts=lessonSections(it.solution_md);
+    if(!parts.length)return '';
+    const html=parts.map((p,i)=>{
+      const id='learn-part-'+i;
+      renderQueue.push({domId:id,md:p.text});
+      return '<details class="learn-part" '+(!i?'open':'')+'><summary>'+escHtml(p.title)+'</summary><div class="rich" id="'+id+'"></div>'+
+        (state.mode==='unlocked'?'<button class="learn-link no-print" data-why="'+i+'">追问这一步</button>':'')+'</details>';
+    }).join('');
+    return '<section class="detail-panel learn-solution"><div class="sec-title">详细解析<button class="learn-link no-print" id="learn-expand">全部展开</button></div><div id="rich-s">'+html+'</div></section>';
+  }
+  function learningTools(it){
+    const level=markFor(it.id).level;
+    return '<section class="detail-panel learn-tools no-print" id="learn-tools"><div class="sec-title">掌握程度<small>本机记录</small></div><div class="learn-levels">'+
+      skillLevels.map((s,i)=>'<button data-level="'+i+'" aria-pressed="'+(i===level)+'">'+s+'</button>').join('')+'</div>'+
+      '<p class="learn-hint" role="status">'+(skillTips[level]||'按独立完成的程度自评')+'</p>'+
+      '<details id="learn-doubts"><summary>我的疑问 <span></span></summary><div id="learn-saved"></div>'+
+      '<textarea id="learn-question" maxlength="1400" rows="2" placeholder="哪一步没想明白？" aria-label="记录本题疑问"></textarea>'+
+      '<div class="learn-buttons"><button data-learn="remember" disabled>保存到本机</button><button data-learn="ask">向助教提问</button></div></details>'+
+      '<details><summary>我的解法能用吗？</summary><textarea id="learn-work" rows="3" maxlength="2600" placeholder="写下你的步骤，或带入上方的文字作答" aria-label="我的解法"></textarea>'+
+      '<div class="learn-buttons"><button data-learn="copy">带入文字作答</button><button data-learn="check">请助教检查</button></div></details>'+
+      '<details><summary>AI 变式训练</summary><p class="learn-hint">选一种练习，先独立做，答完再请助教批改。</p><div class="learn-buttons">'+
+      variantModes.map((label,i)=>'<button data-learn="variant" data-kind="'+i+'">'+label+'</button>').join('')+'</div></details>'+
+      '<small>提问、检查和变式会先填入助教输入框，点击发送才调用模型。</small></section>';
+  }
+  async function readDoubts(id){
+    if(state.mode==='demo')return demoDoubts.get(id)||[];
+    const list=await readTutorValue('learn-doubts-'+id);
+    return Array.isArray(list)?list.filter(x=>typeof x?.q==='string'&&typeof x?.a==='string'):[];
+  }
+  async function changeDoubt(it,change){
+    const root=document.getElementById('learn-tools');
+    if(!root||state.route.id!==it.id||root.dataset.busy)return false;
+    root.dataset.busy='1';
+    try{
+      const rows=await readDoubts(it.id);
+      if(!root.isConnected)return false;
+      const next=change(rows);
+      if(!next)return false;
+      if(state.mode==='demo')demoDoubts.set(it.id,next);
+      else if(!await storeTutor('learn-doubts-'+it.id,next))throw Error();
+      if(root.isConnected)paintDoubts(it,root,next);
+      return true;
+    }catch(_){toast('未能保存疑问，请检查浏览器存储空间',true);return false;}
+    finally{delete root.dataset.busy;}
+  }
+  function paintDoubts(it,root,rows){
+    root.querySelector('#learn-doubts summary span').textContent=rows.length?' · '+rows.length:'';
+    const box=root.querySelector('#learn-saved');
+    box.replaceChildren();
+    rows.forEach(({q,a})=>{
+      const node=document.createElement('article');
+      node.innerHTML='<b></b><div class="rich"></div><button class="learn-link">追问</button><button class="learn-link">删除</button>';
+      node.querySelector('b').textContent=q;
+      box.append(node);
+      if(a)renderRich(node.querySelector('.rich'),a);
+      node.querySelector('button').onclick=()=>composeLesson(q);
+      node.querySelector('button:last-child').onclick=()=>{
+        if(confirm('删除这条本机疑问和对应解答？'))changeDoubt(it,list=>list.filter(r=>r.q!==q));
+      };
+    });
+  }
+  async function composeLesson(prompt){
+    if(speechJob)return toast('请先结束听写');
+    await openFloat();
+    const card=document.getElementById('tutor-card');
+    if(!card)return toast('解锁题库后可使用智能助教');
+    if(card.inert||!card.dataset.id)return toast('助教正在准备，请稍后再试');
+    const input=card.querySelector('textarea');
+    if(tutorSessions.get(card.dataset.id)?.job)return toast('请等待当前回答结束');
+    if(input.value.trim()&&input.value!==prompt&&!confirm('替换助教输入框里还未发送的内容？'))return;
+    if(card.querySelector('#tutor-body').hidden)card.querySelector('.tutor-toggle').click();
+    input.value=prompt.slice(0,4000);input.dispatchEvent(new Event('input',{bubbles:true}));
+    input.focus({preventScroll:true});
+  }
+  function bindLesson(it){
+    const root=document.getElementById('learn-tools');if(!root)return;
+    const parts=lessonSections(it.solution_md);
+    const exp=document.getElementById('learn-expand');
+    const nodes=[...document.querySelectorAll('.learn-part')];
+    function sync(){if(exp)exp.textContent=nodes.every(n=>n.open)?'全部收起':'全部展开';}
+    if(exp)exp.onclick=()=>{const open=nodes.some(n=>!n.open);nodes.forEach(n=>n.open=open);sync();};
+    sync();
+    nodes.forEach((node,i)=>{
+      node.ontoggle=()=>{sync();if(node.open)fitDetailFormulas(node.querySelector('.rich'));};
+      const ask=node.querySelector('[data-why]');
+      if(ask)ask.onclick=()=>composeLesson('请解释「'+parts[i].title+'」中的这一步，补出中间推导，说明每次变形的依据和条件。\n'+parts[i].text.slice(0,2400));
+    });
+    root.querySelectorAll('[data-level]').forEach(btn=>btn.onclick=()=>{
+      const n=Number(btn.dataset.level),level=markFor(it.id).level===n?null:n;
+      saveMark(it.id,{level});
+      root.querySelectorAll('[data-level]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.level===level)));
+      root.querySelector('.learn-hint').textContent=skillTips[level]||'按独立完成的程度自评';
+    });
+    const question=root.querySelector('#learn-question'),work=root.querySelector('#learn-work');
+    readDoubts(it.id).then(rows=>{
+      if(!root.isConnected)return;
+      paintDoubts(it,root,rows);root.querySelector('[data-learn="remember"]').disabled=false;
+    }).catch(()=>toast('未能读取本机疑问',true));
+    root.querySelectorAll('[data-learn]').forEach(btn=>btn.onclick=async()=>{
+      const act=btn.dataset.learn,q=question.value.trim();
+      if(act==='remember'||act==='ask'){
+        if(!q)return question.focus();
+        if(sensitiveQuestion(q))return toast('请移除密钥后再继续',true);
+        if(act==='ask')return composeLesson(q);
+        if(await changeDoubt(it,rows=>rows.some(x=>x.q===q)?rows:[...rows,{q,a:''}]))question.value='';
+      }
+      if(act==='copy'){
+        const text=document.querySelector('#app .ansbox-root')?.answer?.data?.text;
+        if(!text)return toast('未找到文字作答。手写或图片请用作答区批改。');
+        if(!work.value||confirm('替换当前解法？'))work.value=text.slice(0,2600);
+      }
+      if(act==='check'){
+        if(!work.value.trim())return work.focus();
+        composeLesson('我的解法能用吗？沿着我的思路检查每一步，指出首个不成立的地方和理由、最小改法、考试能否得分及规范写法。没有评分细则时不要虚构分数。我的步骤：\n'+work.value);
+      }
+      if(act==='variant'){
+        const i=Number(btn.dataset.kind);
+        composeLesson('【'+variantModes[i]+'】围绕本题出一道新题。'+['保留核心方法，换数据或情境。','改变一个容易忽略的适用条件，检验能否辨别。','在原考点上结合一个相关知识点。'][i]+'先自行验算，首轮只给完整题干和必要选项，不透露解法或答案。我提交作答后请批改，指出首错和改法，再给标准答案。');
+      }
+    });
+  }
+  async function openBook(){
+    const items=filteredItems().filter(it=>it.status==='done');
+    if(!items.length)return toast('当前范围还没有已解答的题目');
+    const root=document.getElementById('modal-root');
+    state.modalOpen='learnbook';
+    root.innerHTML='<div id="learnbook" role="dialog" aria-label="考前速记"><div class="book-page"><div class="book-actions no-print"><button class="btn btn-ghost btn-sm">返回</button><label><input type="checkbox" checked> 例题</label><label><input type="checkbox"> 我的疑问</label><button class="btn btn-primary btn-sm" disabled>存为 PDF</button></div><h2>考前速记</h2><p class="no-print">当前范围共 '+items.length+' 题。点击存为 PDF 后在系统打印页保存或分享。</p><main></main></div></div>';
+    const page=root.querySelector('.book-page'),list=page.querySelector('main');
+    const [back,print]=page.querySelectorAll('button'),[examples,doubts]=page.querySelectorAll('input');
+    back.onclick=closeModal;
+    print.onclick=()=>window.print();
+    examples.onchange=()=>page.classList.toggle('brief',!examples.checked);
+    doubts.onchange=()=>page.classList.toggle('personal',doubts.checked);
+    const rank=it=>markFor(it.id).level??1.5;
+    items.sort((a,b)=>bankGroup(a).join('/').localeCompare(bankGroup(b).join('/'),'zh')||rank(a)-rank(b));
+    let group='';
+    for(const [i,it] of items.entries()){
+      if(!page.isConnected)return;
+      const topic=bankGroup(it).join(' / ');
+      if(group!==topic){
+        group=topic;
+        const h=document.createElement('h3');h.textContent=topic;list.append(h);
+      }
+      const box=document.createElement('article');list.append(box);
+      const title=document.createElement('strong');
+      title.textContent=[i+1+'.',chapParts(it).typ,skillLevels[markFor(it.id).level],it.needs_review?'待核对':''].filter(Boolean).join('  ');
+      box.append(title);
+      function part(label,md,cls=''){
+        if(!md)return;
+        const row=document.createElement('section');row.className=cls;
+        const name=document.createElement('b');name.textContent=label;
+        const body=document.createElement('div');body.className='rich';
+        row.append(name,body);box.append(row);renderRich(body,md);
+      }
+      const parts=lessonSections(it.solution_md),pick=re=>parts.find(p=>re.test(p.title))?.text;
+      part('考试速记',pick(/速记|小结/)||pick(/考点|思路/));
+      part('典型例题',[displayStem(it),...(it.options||[]).map((o,j)=>optionLine(o,j))].join('\n\n'),'example');
+      part('参考答案',it.answer_md);
+      part('易错辨析',pick(/易错|反例/)||it.error_reason);
+      part('同类题怎么做',pick(/同类|方法/)||(!pick(/速记|考点|易错/)?it.solution_md:''));
+      try{
+        const rows=await readDoubts(it.id);
+        if(!page.isConnected)return;
+        for(const {q,a} of rows)part('我的疑问 · '+q,a||'待解答','personal-note');
+      }catch(_){part('我的疑问','本机记录读取失败','personal-note');}
+    }
+    print.disabled=false;
+  }
   function renderDetail() {
     const app = document.getElementById('app');
     const it = findItem(state.route.id);
@@ -10667,9 +10910,9 @@ function excerptForTutor(value,limit){
       mainHtml += '<div class="detail-panel veil no-print"><span>先独立做一遍，再核对思路。</span><button class="btn btn-primary" data-act="toggle-hide-ans">'+glyph('eye')+' 查看答案与解析</button></div>';
     } else {
       renderQueue.push({ domId: aid, md: it.answer_md || '' });
-      renderQueue.push({ domId: sid, md: it.solution_md || '' });
+
       mainHtml += '<div class="detail-panel answer-clean"><div class="sec-title"><span>最终答案</span></div><div id="' + aid + '" class="rich"></div></div>';
-      mainHtml += '<div class="detail-panel"><div class="sec-title"><span>详细解析</span></div><div id="' + sid + '" class="rich"></div>'+workHtml+'</div>';
+      mainHtml+=lessonHtml(it)+workHtml+learningTools(it);
       if (it.error_reason) {
         renderQueue.push({ domId: 'rich-err', md: it.error_reason });
         mainHtml += '<div class="detail-panel err-clean"><div class="sec-title"><span>易错点与错因</span></div><div id="rich-err" class="rich"></div></div>';
@@ -10707,7 +10950,7 @@ function excerptForTutor(value,limit){
         '<button class="btn btn-danger btn-sm mt8" data-act="delete-item" data-id="' + escHtml(it.id) + '">删除这道题</button></div>' : '') +
       '</div>';
     mountStudyAnswer(it);
-    
+    bindLesson(it);
   }
 
   function openLightbox(imgPath) {

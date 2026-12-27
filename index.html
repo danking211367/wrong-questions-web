@@ -2590,6 +2590,26 @@ body.wq-selecting-body #cards-wrap{padding-bottom:calc(140px + env(safe-area-ins
 @media(max-width:345px){.wqs-grid{grid-template-columns:1fr}}
 @media(min-width:1250px){.wqs-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 </style>
+<style>
+#learn-float [hidden],#learn-float .learn-ball[aria-expanded=true],body:has(#study-shield) #learn-float{display:none!important}
+.learn-ball,.learn-pop{position:fixed;z-index:1000010;right:12px;box-shadow:0 6px 22px #052f2730}
+.learn-ball{bottom:calc(92px + env(safe-area-inset-bottom));border:2px solid #fff;background:#096c54;color:white;width:50px;height:50px;border-radius:50%;display:grid;place-items:center;touch-action:none;cursor:pointer;user-select:none;-webkit-touch-callout:none}
+.learn-ball svg{width:25px;height:25px}
+.learn-pop{--h:min(630px,calc(var(--fh) - 24px - env(safe-area-inset-bottom)));top:calc(var(--ft) + var(--fh) - var(--h) - 12px - env(safe-area-inset-bottom));height:var(--h);width:min(430px,100vw - 24px);display:flex;flex-direction:column;background:white;color:#193e34;border-radius:20px;border:1px solid #c5ded4;overflow:hidden;font-size:14px}
+.learn-cap{display:flex;align-items:center;justify-content:space-between;background:#e5f4ed;padding:0 8px 0 16px}
+.learn-cap strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.learn-cap button{background:none;border:none;font-size:25px;color:#125943;min-width:42px;height:42px;cursor:pointer}
+.learn-chat,.learn-chat #tutor-card,.learn-chat #tutor-body{display:flex;flex-direction:column;min-height:0;flex:1;overflow:auto;overscroll-behavior:contain}
+.learn-chat #tutor-card{margin:0;border:0;padding:10px;border-radius:0}
+.learn-chat .tutor-log{min-height:65px;flex:1;max-height:none;overflow:auto;overscroll-behavior:contain}
+.learn-chat .tutor-compose,.learn-chat .tutor-key-box{flex:none}
+.learn-chat textarea{font-size:16px;max-height:100px}
+.learn-chat .tutor-actions{gap:5px;flex-wrap:wrap}
+.dictate{display:inline-flex;align-items:center;gap:4px;min-height:38px}
+.dictate[aria-pressed=true]{color:#a6381d;background:#fff1ed}
+.speech-note{display:block;color:#5c736b;font-size:12px;line-height:1.5}
+@media print{#learn-float{display:none!important}}
+</style>
 </head>
 <body>
 <div id="app"></div>
@@ -8336,6 +8356,7 @@ function renderUnlock(errMsg) {
   }
   function shield(){
     if(curtain||state.mode!=='unlocked'||!state.client||unlocking)return;
+    dismissFloat();
     const el=curtain=document.createElement('dialog');if(ink)tallyInk(ink,true);
     el.id='study-shield';
     el.innerHTML='<section><h2>题库已暂停</h2><p>验证后回到刚才的位置</p>'+
@@ -8400,6 +8421,7 @@ function renderUnlock(errMsg) {
   }
 
   async function lockApp() {
+    destroyFloat();
     resetAnswers();
     dpStopSession();
     window.WQNotes?.reset();
@@ -9471,6 +9493,7 @@ function reviewHero() {
       if (app && app.dataset) { app.dataset.detailId = ''; app.dataset.detailSig = ''; }
       renderList();
     }
+    ensureFloat();
     hydratePendingQueue();
     if (!isDetail && focused && preserveScroll) {
       const input = document.getElementById('search-input');
@@ -9973,6 +9996,7 @@ let previewObserver;
   let directTutor=false,tutorSecret='',tutorWrites=Promise.resolve();
   const tutorSlot=k=>'teaching.v1/'+cacheScope()+'/'+k;
   function resetTutor(){
+    destroyFloat();
     directTutor=false;tutorSecret='';
     tutorSessions.forEach(s=>{if(s.job){s.job.controller.abort();s.job=null;}});
     tutorSessions.clear();
@@ -10068,8 +10092,8 @@ let previewObserver;
         '<div class="tutor-log" tabindex="0" role="log" aria-label="本题对话"></div>' +
         '<div class="tutor-compose">' +
           '<textarea rows="2" maxlength="4000" aria-label="针对本题提问" placeholder="输入你对这道题的疑问…"></textarea>' +
-          '<div class="tutor-actions"><button class="tutor-link tutor-doubao">用图片问豆包</button>' +
-          '<button class="btn btn-sm btn-primary tutor-send"></button></div>' +
+          '<div class="tutor-actions"><button type="button" class="tutor-link dictate" aria-pressed="false"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></svg><span>听写</span></button><button class="tutor-link tutor-doubao">用图片问豆包</button>' +
+          '<button class="btn btn-sm btn-primary tutor-send"></button></div><small role="status" class="speech-note">听写由浏览器处理，可能使用云端识别。确认文字后再发送。</small>' +
         '</div>' +
       '</div></section>';
   }
@@ -10432,6 +10456,7 @@ function excerptForTutor(value,limit){
       drawTutorMessages(root, s);
     };
     get('.tutor-send').onclick = function () {
+      if(speechJob)return;
       if (s.job) { s.job.controller.abort(); return; }
       const question = input.value.trim();
       if (!question) { input.focus(); toast('请先输入你的疑问'); return; }
@@ -10441,7 +10466,7 @@ function excerptForTutor(value,limit){
       if (sensitiveQuestion(question)) { toast('请从提问中移除 API Key', true); return; }
       showKey(false);
       root.querySelector('.to-doubao')?.remove();
-      askTutor(s, findItem(s.id), question, key);
+      askTutor(s, s.id===generalTutor.id?generalTutor:findItem(s.id), question, key);
     };
     input.onkeydown = function (e) {
       if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !e.isComposing && !s.job) {
@@ -10451,7 +10476,7 @@ function excerptForTutor(value,limit){
     };
     get('.tutor-doubao').onclick = () => tutorDoubao(findItem(s.id), input.value.trim());
     updateKey();
-    fold(lsGet(TUTOR_FOLD) === '1');
+    fold(false);
     drawTutorMessages(root, s);
   }
 
@@ -10464,6 +10489,138 @@ function excerptForTutor(value,limit){
     return parts.join(' · ');
   }
 
+  const generalTutor={id:'wq-general-study-v1',status:'done',question_md:'自由学习提问，未关联题目。请依据用户提供的内容作答，缺少条件先询问。'};
+  let speechJob=null;
+  function stopSpeech(){
+    const job=speechJob;
+    if(job){job.end();try{job.rec.abort();}catch(_){}}
+  }
+  function bindSpeech(root){
+    const button=root.querySelector('.dictate'),input=root.querySelector('textarea');
+    const note=root.querySelector('.speech-note'),send=root.querySelector('.tutor-send');
+    const API=window.SpeechRecognition||window.webkitSpeechRecognition;
+    const fallback='可点输入框，用键盘上的麦克风听写。';
+    button.onclick=()=>{
+      if(speechJob?.root===root){try{speechJob.rec.stop();}catch(_){stopSpeech();}return;}
+      if(!API){input.focus();note.textContent='当前浏览器不支持网页听写。'+fallback;return;}
+      if(tutorSessions.get(root.dataset.id)?.job)return toast('请等待助教回答完毕');
+      stopSpeech();
+      let rec;
+      try{rec=new API();}catch(_){note.textContent=fallback;return;}
+      const start=input.selectionStart,end=input.selectionEnd,before=input.value.slice(0,start),after=input.value.slice(end);
+      rec.lang='zh-CN';rec.interimResults=true;rec.continuous=false;
+      const job=speechJob={rec,root,end:()=>{
+        if(speechJob!==job)return;
+        speechJob=null;button.setAttribute('aria-pressed','false');button.querySelector('span').textContent='听写';
+        input.readOnly=false;send.disabled=false;
+        note.textContent='可编辑识别结果，确认后点发送。';
+      }};
+      button.setAttribute('aria-pressed','true');button.querySelector('span').textContent='停止';
+      input.readOnly=true;send.disabled=true;note.textContent='正在听写普通话，点停止结束。';
+      rec.onresult=e=>{
+        if(job!==speechJob||!root.isConnected||curtain)return;
+        const result=Array.from(e.results,r=>r[0].transcript).join('').slice(0,Math.max(0,4000-before.length-after.length));
+        input.value=before+result+after;input.setSelectionRange(start+result.length,start+result.length);
+        input.dispatchEvent(new Event('input',{bubbles:true}));
+      };
+      rec.onerror=e=>{if(job!==speechJob)return;job.end();note.textContent=({'not-allowed':'麦克风权限未开启。','no-speech':'没有听清，请再试一次。','network':'听写服务连接失败。'}[e.error]||'未能启动听写。')+fallback;};
+      rec.onend=job.end;
+      try{rec.start();}catch(_){job.end();note.textContent=fallback;}
+    };
+  }
+  function dismissFloat(){
+    stopSpeech();
+    const host=document.getElementById('learn-float');
+    if(!host)return;
+    host.querySelector('textarea')?.blur();
+    const secret=host.querySelector('#tutor-secret');if(secret)secret.value='';
+    host.querySelector('.learn-pop').hidden=true;
+    host.querySelector('.learn-ball').setAttribute('aria-expanded','false');
+  }
+  function destroyFloat(){
+    stopSpeech();
+    document.getElementById('learn-float')?.remove();
+  }
+  function floatGeometry(){
+    const host=document.getElementById('learn-float');if(!host)return;
+    const v=window.visualViewport;
+    host.style.setProperty('--fh',(v?.height||innerHeight)+'px');
+    host.style.setProperty('--ft',(v?.offsetTop||0)+'px');
+    const ball=host.querySelector('.learn-ball');
+    if(ball.style.top)ball.style.top=Math.max(12,Math.min(innerHeight-116,parseFloat(ball.style.top)))+'px';
+  }
+  function floatContext(){
+    const it=findItem(state.route.id);
+    return it?.status==='done'&&!document.querySelector('.wqn-root,.wqg-root,.wqs-mask,#drill-sheet')?it:generalTutor;
+  }
+  function ensureFloat(){
+    if(state.mode!=='unlocked'||!state.client||curtain)return;
+    let host=document.getElementById('learn-float');
+    if(!host){
+      host=document.createElement('div');host.id='learn-float';host.className='no-print';
+      host.innerHTML='<button class="learn-ball" type="button" aria-expanded="false" aria-controls="learn-pop" aria-label="打开智能助教，可拖动">'+iconSvg('spark')+'</button>'+
+        '<section id="learn-pop" class="learn-pop" role="dialog" aria-label="学习助教" hidden><div class="learn-cap"><strong></strong><button aria-label="收起助教">×</button></div><div class="learn-chat"></div></section>';
+      document.body.append(host);
+      const ball=host.querySelector('.learn-ball');
+      host.querySelector('.learn-cap button').onclick=dismissFloat;
+      let down=null,moved=false;
+      ball.onpointerdown=e=>{if(e.button!==0)return;const r=ball.getBoundingClientRect();down=[e.clientX,e.clientY,r.top];moved=false;ball.setPointerCapture(e.pointerId);};
+      ball.onpointermove=e=>{
+        if(!down)return;
+        if(Math.hypot(e.clientX-down[0],e.clientY-down[1])>6)moved=true;
+        if(!moved)return;
+        ball.style.top=Math.max(12,Math.min(innerHeight-116,down[2]+e.clientY-down[1]))+'px';
+        ball.style.bottom='auto';ball.style.left=e.clientX<innerWidth/2?'12px':'auto';ball.style.right=e.clientX<innerWidth/2?'auto':'12px';
+      };
+      ball.onpointercancel=ball.onpointerup=()=>{down=null;};
+      ball.onclick=e=>{if(moved&&e.detail){moved=false;return;}openFloat();};
+      const place=()=>{
+        if(!host.isConnected){observer.disconnect();if(!document.getElementById('learn-float'))ensureFloat();return;}
+        const dialog=Array.from(document.querySelectorAll('dialog[open]:not(#study-shield)')).at(-1);
+        const dest=dialog||document.body;
+        if(host.parentNode!==dest)dest.append(host);
+        if(!host.querySelector('.learn-pop').hidden&&host.dataset.for!==floatContext().id)dismissFloat();
+      };
+      const observer=new MutationObserver(place);
+      observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['open']});
+      place();
+    }
+    if(host.dataset.for!==floatContext().id){dismissFloat();host.querySelector('.learn-chat').replaceChildren();host.dataset.for='';}
+    floatGeometry();
+  }
+  async function openFloat(){
+    ensureFloat();
+    const host=document.getElementById('learn-float');if(!host||curtain)return;
+    const it=floatContext(),pop=host.querySelector('.learn-pop');
+    pop.hidden=false;host.querySelector('.learn-ball').setAttribute('aria-expanded','true');
+    host.querySelector('.learn-cap strong').textContent=it===generalTutor?'自由提问 · 未关联题目':'正在问 · '+(chapParts(it).typ||it.chapter||'当前题目');
+    const wrap=host.querySelector('.learn-chat');
+    if(host.dataset.for!==it.id||!wrap.firstElementChild){
+      host.dataset.for=it.id;wrap.innerHTML=renderTutorCardHtml();
+      const root=wrap.firstElementChild;
+      bindSpeech(root);
+      if(it===generalTutor){
+        root.querySelector('.tutor-doubao').hidden=true;
+        root.querySelector('textarea').placeholder='说说你的疑问，记得补充题目条件…';
+        root.querySelector('textarea').setAttribute('aria-label','自由提问');
+      }
+      await hydrateTutorCard(it);
+      if(!root.isConnected||pop.hidden)return;
+      if(root.querySelector('#tutor-body').hidden)root.querySelector('.tutor-toggle').click();
+    }
+    floatGeometry();
+    const log=wrap.querySelector('.tutor-log');
+    if(log)log.scrollTop=log.scrollHeight;
+  }
+  window.addEventListener('resize',floatGeometry);
+  window.visualViewport?.addEventListener('resize',floatGeometry);
+  window.visualViewport?.addEventListener('scroll',floatGeometry);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)stopSpeech();});
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&document.querySelector('.learn-pop:not([hidden])')){
+      e.stopImmediatePropagation();e.preventDefault();dismissFloat();
+    }
+  },true);
   function renderDetail() {
     const app = document.getElementById('app');
     const it = findItem(state.route.id);
@@ -10544,13 +10701,13 @@ function excerptForTutor(value,limit){
       '<div class="detail-meta-line tutor-meta-note">' + escHtml(detailMetaText(state.hideAnswers ? {...it,note:""} : it)) + '</div>' +
       (state.hideAnswers ? "" : tagsLine) + imgSection +
       '</div>' +
-      mainHtml + (state.hideAnswers ? '' : renderTutorCardHtml(it)) + studyDock(it) +
+      mainHtml + studyDock(it) +
       (state.mode !== 'demo' && !study.run ? '<div class="detail-panel danger-zone no-print"><div class="sec-title"><span>移除题目</span></div>' +
         '<p class="small muted" style="margin:0">删除后会同步从私有仓库移除记录和对应照片。</p>' +
         '<button class="btn btn-danger btn-sm mt8" data-act="delete-item" data-id="' + escHtml(it.id) + '">删除这道题</button></div>' : '') +
       '</div>';
     mountStudyAnswer(it);
-    if (document.getElementById('tutor-card')) hydrateTutorCard(it);
+    
   }
 
   function openLightbox(imgPath) {

@@ -2554,6 +2554,29 @@ body.wq-selecting-body #cards-wrap{padding-bottom:calc(140px + env(safe-area-ins
 
 
 </style>
+<style>
+.wqs-heading,.wqs-top,.wqs-topic strong,.wqs-heading button,.wqs-back{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.wqs-heading{margin:15px 0 12px;font-size:16px;color:#1b352e}
+.wqs-heading button,.wqs-back{border:0;background:none;color:#106952;font:inherit;font-size:14px;font-weight:600;padding:7px 0;cursor:pointer}
+.wqs-heading .s-icon,.wqs-topic .s-icon,.wqs-back .s-icon{width:16px;height:16px;flex:none}
+.wqs-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding-bottom:12px}
+.wqs-topic{--ink:#106952;--tint:#e1f4ec;display:flex;flex-direction:column;align-items:stretch;text-align:left;gap:7px;padding:16px;border-radius:16px;background:#fff;border:1px solid #dce6df;cursor:pointer;color:#1a322b;font:inherit;min-width:0}
+.wqs-topic.tone-1{--ink:#315fa0;--tint:#e8f0fc}
+.wqs-topic.tone-2{--ink:#90581a;--tint:#fff2d8}
+.wqs-topic.tone-3{--ink:#745496;--tint:#f2ebfa}
+.wqs-topic:hover,.wqs-topic:focus-visible{border-color:var(--ink)}
+.wqs-top{font-size:14px;font-weight:600;color:var(--ink);margin-bottom:4px}
+.wqs-symbol{display:grid;place-items:center;width:38px;height:36px;border-radius:11px;background:var(--tint);font:italic 600 20px Georgia,serif}
+.wqs-topic strong{font-size:17px;line-height:1.4;overflow-wrap:anywhere}
+.wqs-topic strong .s-icon{color:#71867d}
+.wqs-topic small{font-size:13px;line-height:1.55;color:#587067;overflow-wrap:anywhere}
+.wqs-back{margin:10px 0 4px;justify-content:flex-start;flex-wrap:wrap}
+.wqs-back span{font-weight:400;color:#566c64}
+.main-col:has(.wqs-grid) .s-sort{display:none}
+@media(max-width:480px){.wqs-grid{gap:10px}.wqs-topic{padding:13px}.wqs-topic strong{font-size:16px;gap:2px}}
+@media(max-width:345px){.wqs-grid{grid-template-columns:1fr}}
+@media(min-width:1250px){.wqs-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
 </head>
 <body>
 <div id="app"></div>
@@ -7498,7 +7521,7 @@ window.WQDrillPrep = {
   const study = {marks:new Map(),run:null,tab:'',sort:'new',limit:30,returnTo:null,restore:null};
   function resetStudy(){
     stopStudy();clearPractice();
-    Object.assign(study,{marks:new Map(),tab:'',sort:'new',limit:30,returnTo:null,restore:null});
+    Object.assign(study,{shelf:'',marks:new Map(),tab:'',sort:'new',limit:30,returnTo:null,restore:null});
     document.body.classList.remove('wq-selecting-body');
     Object.assign(state,{search:'',subjectFilter:'',sectionFilter:'',qtypeFilter:'',filterDifficulty:'',selectMode:false,
       selectedIds:Object.create(null),filterPanelOpen:false,lastSync:null,syncError:'',deferredRender:false,hideAnswers:false,fastSyncUntil:0});
@@ -7623,6 +7646,7 @@ window.WQDrillPrep = {
   }
   function handleStudy(t,act,e){
     if(state.mode!=='demo'&&state.mode!=='unlocked')return false;
+    if(['reset-all-filters','reset-cat-filter','filter-subject','filter-section','filter-qtype','directory-pick','directory-clear','flt-chip'].includes(act))study.shelf='';
     if(inkAction(act)||directoryClick(t,act)||practiceAction(t,act))return true;
     if(['reset-all-filters','reset-cat-filter','filter-subject','filter-section','filter-qtype'].includes(act))resetDirectory();
     if(['reset-all-filters','reset-cat-filter','filter-subject','filter-section','filter-qtype','flt-chip'].includes(act))study.limit=30;
@@ -7641,7 +7665,10 @@ window.WQDrillPrep = {
         if(i>=0)goQuestion(list[i+Number(t.dataset.step)]?.id,true);break;
       }
       case 'again': case 'learned':gradeStudy(act==='learned');break;
-      case 'tab':study.tab=t.dataset.tab; study.limit=30; renderApp(true);break;
+      case 'shelf-open':setShelf(t.dataset.name);break;
+      case 'shelf-all':setShelf('*');break;
+      case 'shelf-back':state.search='';study.tab='';setShelf('');break;
+      case 'tab':study.shelf='';study.tab=t.dataset.tab; study.limit=30; renderApp(true);break;
       case 'sort-date':study.sort=study.sort==='new'?'old':'new';renderApp(true);break;
       case 'more-rows':{
         const rows=filteredItems(), more=rows.slice(study.limit,study.limit+30);
@@ -8609,10 +8636,73 @@ function cacheScope() {
     }
     return prev.text;
   }
+  // Derive one primary topic per question. Keep original chapter and tags for search.
+  function shelfOf(it){
+    if(it.status!=='done')return '待解答';
+    const cat=catSubjectOf(it), {sec,typ}=chapParts(it);
+    if(cat!=='数学')return cat||'待分类';
+    const label=[it.subject,sec,typ].join(' '), q=String(it.question_md||'');
+    if(/线性代数|高等代数|矩阵|行列式/.test(label))return '线性代数';
+    if(/概率|数理统计|随机变量/.test(label))return '概率与统计';
+    if(/数列|递推|单调有界/.test(label)||/数列|递推数列/.test(q))return '数列极限';
+    if(/无穷小.*阶|阶.*无穷小|泰勒.*(系数|公式证明|多项式)/.test(typ||sec)||/无穷小.{0,6}阶|阶数最高|阶数最低/.test(q))return '无穷小与泰勒';
+    if(/多元|偏导|全微分|方向导数|梯度/.test(label))return '多元微分';
+    if(/微分方程/.test(label))return '微分方程';
+    if(/级数/.test(label))return '无穷级数';
+    if(/渐近线|切线|法线|可导|求导|高阶导数|导数定义/.test(typ)||/渐近线|求.*切线方程|可导的.*条件/.test(q))return '导数与微分';
+    if(/函数极限|极限计算|求极限|幂指.*极限/.test(label)||/求.{0,6}极限|求\s*\$?\\(?:displaystyle\s*)?lim/.test(q))return '函数极限';
+    if(/积分|原函数/.test(label))return '积分学';
+    if(/泰勒|无穷小/.test(label))return '无穷小与泰勒';
+    if(/导数|微分|极值|最值|单调性|中值定理/.test(label))return '导数与微分';
+    if(/连续|间断/.test(label))return '函数与连续性';
+    if(/极限/.test(label))return '函数极限';
+    return sec||it.subject||'其他数学';
+  }
+  function shelfMatches(it){
+    return !study.shelf||study.shelf==='*'||study.shelf===shelfOf(it);
+  }
+  function shelfOverview(){
+    return !study.shelf&&!state.selectMode&&!hasNarrowingFilter();
+  }
+  function shelfHtml(items){
+    const styles={
+      '函数极限':['lim','等价替换、幂指型'],
+      '导数与微分':['ƒ′','求导、切线、渐近线'],
+      '数列极限':['aₙ','递推、单调有界'],
+      '无穷小与泰勒':['Tₙ','定阶、待定系数']
+    };
+    const groups=new Map();
+    for(const it of items){
+      const name=shelfOf(it);
+      if(!groups.has(name))groups.set(name,[]);
+      groups.get(name).push(it);
+    }
+    const cards=[...groups].sort((a,b)=>b[1].length-a[1].length||a[0].localeCompare(b[0],'zh-CN'));
+    return '<div class="wqs-heading"><strong>按专题复习</strong><button data-act="shelf-all">全部题目 '+items.length+glyph('right')+'</button></div>'+
+      '<div class="wqs-grid">'+cards.map(([name,rows],i)=>{
+        const style=Object.hasOwn(styles,name)?styles[name]:null;
+        const sample=[...new Set(rows.map(it=>chapParts(it).typ||chapParts(it).sec).filter(v=>v&&v!==name))].slice(0,3).join('、');
+        const caption=(style&&rows.length>1?style[1]:'')||sample||(name==='待解答'?'完成解答后自动归类':'查看本组题目');
+        return '<button type="button" class="wqs-topic tone-'+(i%4)+'" data-act="shelf-open" data-name="'+escHtml(name)+'">'+
+          '<span class="wqs-top"><span class="wqs-symbol" aria-hidden="true">'+(style?style[0]:glyph('book'))+'</span><span>'+rows.length+' 道</span></span>'+
+          '<strong>'+escHtml(name)+glyph('right')+'</strong><small>'+escHtml(caption)+'</small></button>';
+      }).join('')+'</div>';
+  }
+  function setShelf(name){
+    study.shelf=name;study.limit=30;
+    try{
+      if(name) history.pushState({wqShelf:name},'',location.href);
+      else history.replaceState(null,'',location.href);
+    }catch(_){}
+    renderApp(true);
+    const box=document.querySelector('.tab-row');
+    if(box)window.scrollBy(0,box.getBoundingClientRect().top-76);
+  }
+
   function filteredItems() {
     const words=foldSearch(state.search.trim()).split(' ').filter(Boolean);
     const rows=allCatItems().filter(it=>{
-      if(!focusMatches(it)||study.tab==='focus'&&!recordFor(it).focus)return false;
+      if(!shelfMatches(it)||!focusMatches(it)||study.tab==='focus'&&!recordFor(it).focus)return false;
       if (study.tab==='star' && !markFor(it.id).star) return false;
       if (study.tab==='check' && !it.needs_review) return false;
       if (study.tab==='wait' && it.status==='done') return false;
@@ -9206,7 +9296,7 @@ function reviewHero() {
     const sel=!!state.selectedIds[it.id], c=TOP_SUBJECTS.indexOf(cat);
     const mark=markFor(it.id),rec=recordFor(it);
     const note=[isPending?'待解答':(it.needs_review?'待核对':''),it.difficulty||'',...(it.tags||[]).slice(0,2)].filter(Boolean);
-    const path=[it.subject&&it.subject!==cat?it.subject:'',chapter.sec,chapter.typ].filter(Boolean).join('  /  ');
+    const path=[...new Set([shelfOf(it),chapter.sec!==it.subject&&chapter.sec!==cat&&cat!=='数学'?chapter.sec:'',chapter.typ||chapter.sec].filter(v=>v&&v!==cat))].join('  /  ');
     renderQueue.push({domId:'qp-'+it.id,md:it.question_md||(isPending?'题目已上传，等待云端解答。':'查看原题照片')});
     return '<article class="q-row-card'+(state.selectMode?' is-selecting':'')+(sel&&state.selectMode?' is-selected':'')+'" tabindex="0" data-act="open-item" data-id="'+id+'">'+
       (state.selectMode?'<span class="q-sel-hit" data-act="toggle-select-item" data-id="'+id+'"><input class="q-sel-input" type="checkbox" aria-label="选择题目" '+(sel?'checked':'')+'></span>':'')+
@@ -9223,16 +9313,18 @@ function reviewHero() {
   }
   function renderCardsHtml(){
     const items=filteredItems();
+    if(items.length&&shelfOverview())return shelfHtml(items);
+    const back=study.shelf?'<button class="wqs-back" data-act="shelf-back">'+glyph('left')+'全部专题 <span>/ '+escHtml(study.shelf==='*'?'全部题目':study.shelf)+' · '+items.length+' 道</span></button>':'';
     if(!items.length){
       if(!state.lastSync&&!state.syncError&&state.mode==='unlocked'&&!allCatItems().length)
         return '<div class="initial-loading" role="status">正在同步…</div>';
-      const narrow=hasNarrowingFilter();
+      const narrow=hasNarrowingFilter()||!!study.shelf;
       const empty=study.tab==='focus'?'还没有重复出错的题型':study.tab==='star'?'还没有收藏的题目':study.tab==='check'?'没有需要核对的题目':study.tab==='wait'?'没有等待解答的题目':'还没有错题';
-      return '<div class="s-empty">'+glyph(study.tab==='star'?'star':'book')+'<strong>'+
+      return back+'<div class="s-empty">'+glyph(study.tab==='star'?'star':'book')+'<strong>'+
         (narrow&&(state.search||activeExtraFilterCount())?'没有匹配的题目':state.syncError&&!narrow?'未能加载题库':empty)+'</strong>'+
         (narrow?'<button data-act="reset-all-filters">查看全部错题</button>':'<span>可以拍照、从相册选择，或在电脑上粘贴截图</span>')+'</div>';
     }
-    return '<div class="s-list">'+items.slice(0,study.limit).map(renderOneRowCard).join('')+moreRows(items.length)+'</div>';
+    return back+'<div class="s-list">'+items.slice(0,study.limit).map(renderOneRowCard).join('')+moreRows(items.length)+'</div>';
   }
 
   
@@ -12845,7 +12937,8 @@ if(state.uploading)return;
         if(t.classList.contains('back')&&window.WQNotes?.canReturn()){history.back();return;}
         closeModal();
         state.route = { view: 'list', id: null };
-        if (location.hash !== '#/') { try { history.pushState(null, '', '#/'); } catch (err) {} }
+        if (!t.classList.contains('back')) study.shelf='';
+        if (location.hash !== '#/') { try { history.pushState({wqShelf:study.shelf}, '', '#/'); } catch (err) {} }
         renderApp();
         return;
       }
@@ -13076,7 +13169,12 @@ if(state.uploading)return;
     });
     window.addEventListener('popstate', function () {
     if(curtain||ink)return;
-      if (state.mode === 'unlocked' || state.mode === 'demo') { routeChanged(); }
+      if (state.mode === 'unlocked' || state.mode === 'demo') {
+        const previousShelf=study.shelf;
+        if(!location.hash.startsWith('#/item/'))study.shelf=history.state?.wqShelf||'';
+        if(previousShelf!==study.shelf && state.route.view==='list')return renderApp(true);
+        routeChanged();
+      }
     });
 
     // 电脑端直接 Ctrl+V 粘贴截图错题

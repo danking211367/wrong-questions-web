@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="wq-version" content="v11.16.0-study">
+<meta name="wq-version" content="v11.16.1-study">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f6f8f5">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -2562,7 +2562,7 @@ body.wq-selecting-body #cards-wrap{padding-bottom:calc(140px + env(safe-area-ins
 <div id="modal-root"></div>
 <div id="toast-root" class="toast-wrap"></div>
 
-<script id="wq-config" type="application/json">{"vault":{"v":1,"kdf":"PBKDF2-SHA256","iter":600000,"salt":"SnrxPA9PMbp+eyKUIZJusg==","iv":"zvKf8++vbRMIhL4g","cipher":"AES-GCM","data":"8WaOqL7DaVxBJGDNB3P/UiMg7MK7envv2VPOjxBEQ7knoNXi5dUIkh4PWq6BzqqfRivxx5t0SJGITm2gCLj8D2H1rYc6On3jU8K+As0TUrNiQRsuY9QNj212Ala0ZCU5VDTnLskfo2CzOtH/08h75kJh/v+s88sGBrhqnpxGBxiQDJNwCLtrRUDwcbg3Wg=="},"vaultSavedAt":1798188766188,"repoPreset":{"owner":"danking211367","dataRepo":"wrong-questions","dataFull":"danking211367/wrong-questions","webFull":"danking211367/wrong-questions-web","pagesUrl":"https://danking211367.github.io/wrong-questions-web/"}}</script>
+<script id="wq-config" type="application/json">{"vault":{"v":1,"kdf":"PBKDF2-SHA256","iter":600000,"salt":"U4o/ncdszGXTpVRh0+1JJQ==","iv":"GlwsLq70CwC4rWji","cipher":"AES-GCM","data":"eatKRSN5mibl+aFbP/IB4uueT9P29bEFP0PybJ1c7PWNUKX6HjOPUKBeBbXTUUFUpaRaLchkvPXA2U1i5oP9LYFcRLq3gnUklnZ8YHJrmzPruVU+V61bqwp8O+3gzuOqGYnxTygMB9EO2mD5vCpm+nX8fTfMExU93rVk0+JEBqKZPi3XVXQDEmCCW2ddGQ=="},"vaultSavedAt":1798359825908,"repoPreset":{"owner":"danking211367","dataRepo":"wrong-questions","dataFull":"danking211367/wrong-questions","webFull":"danking211367/wrong-questions-web","pagesUrl":"https://danking211367.github.io/wrong-questions-web/"},"previousLocalTag":"SnrxPA9PMbp+eyKUIZJusg==:zvKf8++vbRMIhL4g"}</script>
 <script>
 (function () {
   'use strict';
@@ -3918,7 +3918,8 @@ validateIndex(data) {
     if (rawLocal) {
       try {
         const l = JSON.parse(rawLocal);
-        if (l && l.vault && Number(l.vaultSavedAt || 0) >= best.vaultSavedAt) best = { vault: l.vault, vaultSavedAt: Number(l.vaultSavedAt || 0) };
+        if (cfg.previousLocalTag && vaultFingerprint(l?.vault)===cfg.previousLocalTag) lsDel('wq_vault_local');
+        else if (l && l.vault && Number(l.vaultSavedAt || 0) >= best.vaultSavedAt) best = { vault: l.vault, vaultSavedAt: Number(l.vaultSavedAt || 0) };
       } catch (e) {}
     }
     return best;
@@ -6759,7 +6760,7 @@ function dpStopSession(){
 
 /* ---------- 调试与验证接口 ---------- */
 window.WQDrillPrep = {
-  version: 'v11.16.0-study',
+  version: 'v11.16.1-study',
   status(){ return { algo: DP_ALGO_VER, queue: dpQueue.length, queuedIds: [...dpQueuedSet], running: dpRunning, cachedPacks: dpPackMem.size, loadedBuckets: dpBucketMeta.size, refIndexed: !!dpRefIndex, watching: dpWatchingIds.size, stagedWrites: dpStageWrites.size }; },
   packItems(id){ const p = dpGetPackRecord(id); return p ? JSON.parse(JSON.stringify(p.items)) : null; },
   packMeta(id){ const p = dpPackMem.get(id); return p ? { sig: p.sig, updated_at: p.updated_at, count: (p.items || []).length } : null; },
@@ -7683,7 +7684,7 @@ function renderUnlock(errMsg) {
       '<section class="lock-form"><div class="s-brand">'+bookLogo()+'我的错题库</div><h1>欢迎回来</h1><p>继续上次的学习。</p>'+deviceHTML()+
       '<form method="post" id="device-login" autocomplete="on"><input hidden name="username" autocomplete="username" value="个人错题库"><label class="field" for="unlock-pw">专属密码</label><div class="pwd-wrap">'+glyph('lock')+
       '<input type="password" name="password" id="unlock-pw" autocomplete="current-password" placeholder="输入密码"><button type="button" class="pwd-eye" data-act="toggle-pw" data-target="unlock-pw">显示</button></div>'+
-      deviceOption()+(errMsg?'<p role="alert">'+escHtml(errMsg)+'</p>':'')+
+      migrationFields()+deviceOption()+(errMsg?'<p role="alert">'+escHtml(errMsg)+'</p>':'')+
       '<button id="btn-unlock" type="submit" class="btn btn-'+(matchesDevice()?"soft":"primary")+' btn-block">解锁题库 '+glyph('next')+'</button></form>'+
       '<div class="lock-links"><button data-act="demo">浏览演示题库</button><button data-act="goto-setup">更换密码 / 令牌</button></div>'+
       '<div class="trust">'+glyph('lock')+' 题目和照片保存在你的 GitHub 私有仓库</div></section></div></main>';
@@ -8028,7 +8029,78 @@ function renderUnlock(errMsg) {
   let enrolled=null,unlocking=false;
   const deviceTag=()=>vaultFingerprint(state.vault);
   function matchesDevice(){return enrolled?.fp&&enrolled.fp===deviceTag()&&platformOK();}
+  // 改密后仅处理本机旧记录。解锁当前配置成功之前，不接受迁移密码。
+  let previousSlots=[];
+  async function findPreviousSlots(){
+    const cfg=readInitialConfig(),previous=cfg.previousLocalTag;
+    if(!previous||deviceTag()!==vaultFingerprint(cfg.vault)||previous===deviceTag())return [];
+    if(lsGet('wq.recordsChecked')===deviceTag())return [];
+    const scope=cfg.repoPreset?.dataFull+'/main';
+    const keys=await idbOp('readonly',s=>s.getAllKeys());
+    const found=[];
+    let complete=!!keys;
+    for(const name of keys||[]){
+      if(typeof name!=='string')continue;
+      if(!['practice.v1/','ink.v1/','teaching.v1/'].some(prefix=>name.startsWith(prefix+scope+'/')) &&
+         name!=='knowledge/v2/'+scope+'/'+previous)continue;
+      if(name.startsWith('knowledge/v2/')&&keys.includes('knowledge/v2/'+scope+'/'+deviceTag()))continue;
+      const row=await idbGet(name);
+      if(!row)complete=false;
+      if(row?.sealed===1&&row.fp===previous)found.push(name);
+    }
+    if(complete&&!found.length&&keys.length)lsSet('wq.recordsChecked',deviceTag());
+    return found;
+  }
+  function migrationFields(){
+    if(!previousSlots.length)return '';
+    return '<div class="notice notice-blue" style="display:block;margin:12px 0">'+
+      '<label for="previous-local-password"><strong>迁移本机记录（可选）</strong></label>'+
+      '<p class="small">上方输入新密码。这里填更改前的密码，可保留本机助教密钥、历史作答和草稿。仅在本机处理。</p>'+
+      '<input id="previous-local-password" type="password" placeholder="留空跳过迁移" autocomplete="off" spellcheck="false">'+
+      '<p class="small">跳过后，重新保存同一记录可能覆盖旧内容。</p></div>';
+  }
+  async function migratePreviousSlots(password,res){
+    const prior=readInitialConfig().previousLocalTag;
+    const from=await deriveVaultKey(password,b64ToBytes(prior.split(':')[0]));
+    for(const name of previousSlots){
+      const row=await idbGet(name);
+      if(!row?.sealed||row.fp!==prior)continue;
+      const next=name.startsWith('knowledge/v2/')?name.slice(0,-prior.length)+res.fp:name;
+      const raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:row.iv,additionalData:utf(name)},from,row.data);
+      const iv=randomBytes(12);
+      let data;
+      try{
+        data=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:utf(next)},res.key,raw);
+      }finally{new Uint8Array(raw).fill(0);}
+      // 逐条原子替换。若另一标签刚更新过，不覆盖该版本。
+      const saved=await idbOp('readwrite',store=>{
+        const check=store.get(name);
+        check.onsuccess=()=>{
+          const current=check.result;
+          if(current?.fp!==prior||bytesToB64(current.iv)!==bytesToB64(row.iv))return;
+          const value={sealed:1,fp:res.fp,iv,data};
+          if(name===next)store.put(value,name);
+          else{
+            const existing=store.get(next);
+            existing.onsuccess=()=>{
+              if(!existing.result){
+                store.put(value,next);
+                store.delete(name);
+              }
+            };
+          }
+        };
+        return check;
+      });
+      if(!saved)throw new Error();
+    }
+    previousSlots=await findPreviousSlots();
+    if(previousSlots.length)throw new Error();
+  }
+
+
   async function accessInit(){
+    previousSlots=await findPreviousSlots();
     await idbDel('unlockKey');
     const old=await idbGet('dataCache');if(old&&!old.sealed)await idbDel('dataCache');
     enrolled=await idbGet(deviceStore);
@@ -8173,6 +8245,16 @@ function renderUnlock(errMsg) {
       const res=await decryptVault(vault,pw);
       if(!input.isConnected||state.vault!==vault)return;
       let msg='';
+      const oldField=document.getElementById('previous-local-password');
+      if(oldField?.value && previousSlots.length){
+        const oldPassword=oldField.value;oldField.value='';
+        try{
+          await migratePreviousSlots(oldPassword,res);
+          msg='本机记录已用新密码加密';
+        }catch(_){
+          return renderUnlock('未完成本机迁移，请检查原密码和浏览器可用空间。也可以留空跳过迁移。');
+        }
+      }
       if(enroll){
         try{await registerDevice(pw,vault);msg='已启用设备解锁。下次打开可直接验证。';}
         catch(e){msg=e.name==='NotSupportedError'?'通行密钥不支持安全解密。请更新系统或使用密码。':'未完成绑定，仍可用专属密码或系统自动填充。';}

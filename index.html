@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="wq-version" content="v11.12.0-study">
+<meta name="wq-version" content="v11.12.1-study">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f6f8f5">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -2476,7 +2476,14 @@ body.wq-selecting-body #cards-wrap{padding-bottom:calc(140px + env(safe-area-ins
 .wqn-root .kp-point p,.wqn-root .kp-point .wqk-md{clear:both}
 .wqn-root .kp-point .kp-link{float:right;background:none;border:0;padding:4px 2px}
 .wqn-root .kp-related .kp-link{display:block;width:100%;margin:5px 0;border-radius:10px;font-size:14px;white-space:normal}
-.wqn-root .kp-related summary{color:#136449;font-size:14px}
+.wqn-root .kp-related summary{color:#136449;font-size:14px;cursor:pointer}
+.wqn-root .kp-related .kp-link{padding:10px 12px;margin:8px 0;box-sizing:border-box}
+.wqn-root .kp-method{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700;font-size:13px}
+.wqn-root .kp-method>span{font-size:20px;line-height:1}
+.wqn-root .kp-preview{display:block;max-width:100%;font-weight:400;color:#1e3327;line-height:1.7;overflow-x:auto;overflow-wrap:anywhere;padding:5px 0 3px}
+.wqn-root .kp-preview .katex{display:inline-block;font-size:1.05em;white-space:nowrap}
+.wqn-root .kp-preview .katex-mathml{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.wqn-root .kp-related .kp-link:active{background:#eff8f3}
 .wqn-root .kp-book small,.wqn-root .kp-insights small,.wqn-root .kp-tags{color:#52695f;font-size:13px}
 .wqn-root .kp-wait{margin:10px 0;color:#315d49;line-height:1.6;font-size:13px}
 .wqn-root .kp-book .katex-display,.wqn-root .kp-book .wqk-md{max-width:100%;overflow-x:auto}
@@ -11106,6 +11113,7 @@ if(state.uploading)return;
     watchReleases();
     loadFrontendDeps().then(function () {
       state.libsReady = true;
+      window.dispatchEvent(new Event('wq-rich-ready'));
       if (state.mode === 'unlocked' || state.mode === 'demo') renderApp(true);
       if (location.hash.indexOf('#setup') === 0) {
         // 补画二维码（若完成页正展示）
@@ -15297,7 +15305,62 @@ const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&
   }
   function relatedHtml(id){
     const links=related(id);
-    return links.length?'<details class="kp-related"><summary>关联练习 · '+links.length+' 道</summary>'+links.map(({row,label})=>sourceButton(row.id,label+' · '+shortText(findQ(row.id).question_md||row.info.chapter,34))).join('')+'</details>':'';
+    if(!links.length)return '';
+    return '<details class="kp-related"><summary>关联练习 · '+links.length+' 道</summary>'+
+      links.map(({row,label})=>'<button type="button" class="kp-link" data-wqk="source" data-qid="'+esc(row.id)+'">'+
+        '<span class="kp-method">'+esc(label)+'<span aria-hidden="true">›</span></span>'+
+        '<span class="kp-preview">查看题目</span></button>').join('')+'</details>';
+  }
+  window.addEventListener('wq-rich-ready',()=>{
+    bodyEl?.querySelectorAll('.kp-related[open]').forEach(relatedPreview);
+  });
+  function relatedPreview(group){
+    if(!group.open||!active(account))return;
+    if(!window.renderMathInElement||!window.katex||!window.DOMPurify||!window.marked){
+      return;
+    }
+    for(const button of group.querySelectorAll('[data-qid]')){
+      const node=button.querySelector('.kp-preview'),q=findQ(button.dataset.qid);
+      if(!node||!q||node.dataset.done)continue;
+      const stem=bridge().displayStem(q).trim();
+      if(!stem||stem.length>12000)continue;
+      // Parse a whole stem, then take rendered text and complete formula nodes.
+      // Never truncate a LaTeX command or copy raw markup into the button.
+      const scratch=document.createElement('div');
+      scratch.hidden=true;group.appendChild(scratch);
+      try{
+        rich(scratch,stem);
+        const fragments=document.createDocumentFragment();
+        let budget=64,mathCount=0,cut=false,invalid=false;
+        function visit(n){
+          if(cut||invalid)return;
+          if(n.nodeType===3){
+            let t=n.data.replace(/\s+/g,' ');
+            if(!t.trim())return;
+            if(/\$|\\(?:[a-zA-Z]+|[()[\]])|\*\*|WQMATHSEG/.test(t)){invalid=true;return;}
+            const next=mathCount?t.search(/[(（]\s*[2-9]\s*[)）]|[②-⑳]/):-1;
+            if(next>=0){t=t.slice(0,next);cut=true;}
+            const chars=Array.from(t);
+            if(chars.length>budget)cut=true;
+            fragments.append(chars.slice(0,budget).join(''));budget=Math.max(0,budget-chars.length);
+          }else if(n.nodeType===1){
+            if(n.matches('.katex-error,.katex .katex-error')||n.querySelector('.katex-error')){invalid=true;return;}
+            if(n.matches('.katex')){
+              if(/\\[A-Za-z]+/.test(n.querySelector('.katex-html')?.textContent||'')){invalid=true;return;}
+              if(mathCount>=3||!budget){cut=true;return;}
+              fragments.append(n.cloneNode(true));mathCount++;budget=Math.max(0,budget-12);return;
+            }
+            if(n.matches('p,br,li,div,h1,h2,h3,h4,blockquote')&&fragments.childNodes.length)fragments.append(' ');
+            for(const child of n.childNodes)visit(child);
+          }
+        }
+        for(const part of scratch.childNodes)visit(part);
+        if(!invalid&&fragments.textContent.trim()){
+          if(cut)fragments.append('…');
+          node.replaceChildren(fragments);node.dataset.done='1';
+        }else node.textContent='查看完整题目';
+      }finally{scratch.remove();}
+    }
   }
 
   function findTopic(id){return state.model?.all.find(t=>t.id===id)}
@@ -15603,7 +15666,17 @@ const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&
     while(trail.length){
       const previous=trail.pop();
       if(!findTopic(previous.activeId))continue;
-      Object.assign(state,previous);render({});bodyEl.scrollTop=previous.y;return;
+      const {returnTo,selected,...saved}=previous;
+      Object.assign(state,saved);render({});
+      if(returnTo){
+        const card=Array.from(bodyEl.querySelectorAll('[data-ref]')).find(el=>el.dataset.ref===returnTo);
+        const group=card?.querySelector('.kp-related');
+        if(group){
+          group.open=true;relatedPreview(group);
+          Array.from(group.querySelectorAll('[data-qid]')).find(el=>el.dataset.qid===selected)?.focus({preventScroll:true});
+        }
+      }
+      bodyEl.scrollTop=previous.y;return;
     }
     const id=state.activeId;
     state._restoreListScroll=true;state.view='list';render({});
@@ -15619,7 +15692,10 @@ const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&
     document.addEventListener('keydown', onKeydown);
 
 
-    root.addEventListener('toggle',()=>loadExpandedImages(),true);
+    root.addEventListener('toggle',e=>{
+      if(e.target.matches('.kp-related')){relatedPreview(e.target);return;}
+      loadExpandedImages();
+    },true);
     root.addEventListener('change',e=>{
       const sel=e.target.closest('[data-assign]');
       if(!sel||!active(account))return;
@@ -15649,7 +15725,7 @@ const fresh=()=>root&&root===requestRoot&&historyVersion===state.historyVersion&
         const t=findTopic(state.activeId).refs.some(r=>r.id===id)?findTopic(state.activeId):findTopic(entry.topic);
         if(!t)return;
         if(trail.length>=12)trail.shift();
-        trail.push({activeId:state.activeId,guideOpen:state.guideOpen,expandedQ:state.expandedQ,qLimit:state.qLimit,noteLimit:state.noteLimit,focusId:state.focusId,y:bodyEl.scrollTop});
+        trail.push({returnTo:btn.closest(".kp-related")?.closest("[data-ref]")?.dataset.ref,selected:id,activeId:state.activeId,guideOpen:state.guideOpen,expandedQ:state.expandedQ,qLimit:state.qLimit,noteLimit:state.noteLimit,focusId:state.focusId,y:bodyEl.scrollTop});
         state.activeId=t.id;state.expandedQ=Object.create(null);state.guideOpen=false;state.qLimit=20;state.focusId=id;render({});
         const card=bodyEl.querySelector('[data-ref]');if(card){card.tabIndex=-1;card.focus({preventScroll:true});card.scrollIntoView({block:'start'});}
         return;

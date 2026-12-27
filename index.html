@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="wq-version" content="v11.12.2-study">
+<meta name="wq-version" content="v11.13.0-study">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f6f8f5">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -5137,8 +5137,9 @@ function syncCopy(d){
   function detailPractice(it){
     if(!verified(it))return '';
     const g=recordFor(it),skip=logbook.excluded.includes(it.id);
+    dpTouchDetail(it);
     return '<section class="detail-panel drill-link no-print"><div class="drill-row"><div><small>'+escHtml(g.byType?concepts(it).typ:'本题记录')+'</small><b class="'+(g.focus?'focus-ink':'')+'">'+recordText(g)+'</b></div>'+
-      '<button type="button" data-act="drill" class="btn btn-primary">同类再练 '+glyph('next')+'</button></div>'+
+      '<button type="button" data-act="drill" class="btn btn-primary">'+dpDrillBtnText(it)+' '+glyph('next')+'</button></div>'+
       '<details><summary>统计依据</summary><p>已收录错题 '+g.base+' 道，练习又错 '+g.extra+' 次。已解答且无需核对的不同错题各计一次，同科目、同章节、同题型累计两次即标重点。缺具体题型时仅统计本题。练习记录保存在本机。</p><button class="btn btn-ghost btn-sm" data-act="toggle-initial">'+(skip?'恢复本题首次错误':'本题仅作资料，不计首次错误')+'</button></details></section>';
   }
   function practiceAction(t,act){
@@ -5315,44 +5316,1221 @@ const missingMedia=s=>/如图|见图|下图|图示|图中|图所示|下表|如�
     }
     return out.sort((a,b)=>b.score-a.score);
   }
-  function startDrill(base){
-    const d=drill={base,list:[],idx:0,seen:new Set(),busy:false,looked:false,failed:false};
-    state.modalOpen='drill';
-    const append=rows=>{
-      for(const x of rows){
-        const key=cleanStem(x.question_md).replace(/[{}]/g,'').replace(/(?:\(?A[.)、．]|（A）)[\s\S]+$/,'');
-        const original=cleanStem(base.question_md).replace(/[{}]/g,'');
-        if(!key||key===original||original.endsWith(key)||key.endsWith(original)||d.seen.has(key))continue;
-        d.seen.add(key);d.list.push(x);
+/* 同类练习预匹配核心算法（纯函数、无 DOM 依赖，网页与离线 Node 校验共用同一份实现） */
+const DP_TARGET_COUNT = 16;
+const DP_MAX_VARIANTS = 4;
+const DP_GENERIC_TERMS = new Set(['函数', '极限', '导数', '微分', '积分', '矩阵', '向量', '概率', '方程', '级数', '连续', '收敛', '随机变量', '分布函数', '统计量', '方程组', '随机事件']);
+const DP_WEAK_FAMS = new Set(['正负号', '缺项漏项', '边界条件', '定义域']);
+const DP_STOP_TAGS = new Set(['函数极限', '求极限', '极限', '高等数学', '数学', '选择题', '填空题', '解答题', '计算题', '证明题', '单选题', '多选题', '函数', '微分', '积分', '一元函数微分学', '一元函数积分学', '多元函数微分学', '多元函数积分学', '无穷级数', '常微分方程', '向量代数与空间解析几何', '线性代数', '概率论与数理统计', '数据结构', '计算机组成原理', '操作系统', '计算机网络', '政治', 'high_math']);
+const DP_SEC_HINTS = [
+  [/^函数极限$/, ['极限', '无穷小', '连续', '渐近线']],
+  [/函数与极限|极限存在|数列极限|极限$/, ['极限', '无穷小', '连续']],
+  [/一元函数微分学|^微分学$|导数/, ['导数', '微分', '一元微分', '中值定理', '洛必达', '极值', '凹凸', '渐近线', '泰勒']],
+  [/一元函数积分学|^积分学$|不定积分|定积分/, ['一元积分', '积分计算', '定积分', '不定积分', '反常积分', '积分应用']],
+  [/多元函数微分学|偏导|全微分/, ['多元微分', '偏导', '多元函数', '重极限']],
+  [/多元函数积分学|二重积分|三重积分|曲线积分|曲面积分/, ['二重积分', '三重积分', '重积分', '线面积分', '曲线', '曲面']],
+  [/无穷级数|级数/, ['级数', '幂级数', '数项级数', '傅里叶']],
+  [/常微分方程|微分方程/, ['微分方程']],
+  [/向量代数|空间解析几何/, ['空间解析几何', '向量代数', '向量']],
+  [/行列式/, ['行列式']],
+  [/矩阵(?!的秩)/, ['矩阵', '逆矩阵', '初等变换', '矩阵运算', '分块矩阵']],
+  [/矩阵的秩|^秩$/, ['矩阵的秩', '秩', '矩阵']],
+  [/向量组|线性相关|线性无关|向量/, ['向量', '线性相关', '线性表出', '极大线性无关组', '向量空间']],
+  [/线性方程组|方程组/, ['线性方程组', '方程组', '解的结构', '齐次', '非齐次']],
+  [/特征值|特征向量/, ['特征值', '特征向量', '特征多项式']],
+  [/相似|对角化/, ['相似', '对角化', '相似矩阵']],
+  [/二次型|正定/, ['二次型', '正定', '合同', '标准形']],
+  [/随机事件|概率$|古典概型|条件概率/, ['随机事件', '概率', '条件概率', '古典概型', '全概率', '贝叶斯', '独立性']],
+  [/随机变量|分布函数|离散型|连续型|正态分布|二项分布/, ['随机变量', '分布', '正态', '二项', '泊松', '均匀', '指数分布']],
+  [/多维随机|联合分布|边缘分布|独立性/, ['多维', '二维', '联合分布', '边缘分布', '条件分布']],
+  [/数字特征|期望|方差|协方差|相关系数/, ['期望', '方差', '数字特征', '协方差', '相关系数']],
+  [/大数定律|中心极限/, ['大数定律', '中心极限']],
+  [/数理统计|统计量|抽样分布/, ['数理统计', '统计量', '抽样分布', '卡方', 't分布', 'F分布', '样本']],
+  [/参数估计|矩估计|最大似然|极大似然/, ['参数估计', '矩估计', '最大似然', '极大似然', '点估计', '区间估计']],
+  [/假设检验/, ['假设检验']],
+  [/链表|线性表|顺序表/, ['线性表', '链表', '顺序表']],
+  [/栈|队列/, ['栈', '队列', '栈和队列', '递归', '表达式求值']],
+  [/串|KMP/, ['串', 'KMP', '模式匹配']],
+  [/树|二叉树|线索二叉树|树与二叉树/, ['树', '二叉树', '线索', '遍历', '哈夫曼']],
+  [/森林/, ['森林', '树与森林', '并查集']],
+  [/图$|^图|图论|最短路径|拓扑|关键路径|最小生成树/, ['图', '图的', '最短路径', '拓扑', '关键路径', '最小生成树', '图遍历']],
+  [/查找|二分查找|散列|哈希|B树|B\+树/, ['查找', '散列', '哈希', '折半', 'B树', 'B+树', '平衡二叉树', '红黑树']],
+  [/排序/, ['排序', '希尔', '快排', '归并', '堆排', '基数排序', '插入排序', '选择排序']],
+  [/数据表示|进制|补码|原码|浮点|IEEE|定点数|校验码/, ['数据表示', '补码', '原码', '浮点', '定点', '进制', '编码', '溢出', '校验']],
+  [/运算器|ALU|加法器|乘法器/, ['运算器', '运算方法', 'ALU', '加法', '乘法', '除法']],
+  [/存储器|Cache|cache|主存|虚拟存储|TLB|页式/, ['存储', 'Cache', '主存', '虚拟存储', '存储系统', '高速缓冲']],
+  [/指令系统|寻址|指令格式/, ['指令', '寻址', '指令系统', '指令格式', '扩展操作码']],
+  [/CPU|控制器|数据通路|流水线|微程序|硬布线/, ['CPU', '中央处理器', '控制器', '数据通路', '流水线', '微程序', '指令执行']],
+  [/总线/, ['总线']],
+  [/中断|异常|I\/O|输入输出|DMA/, ['中断', '异常', 'I/O', '输入输出', 'DMA', '通道']],
+  [/进程|线程|进程状态|调度/, ['进程', '线程', '处理机调度', '调度算法', '进程调度', '上下文']],
+  [/同步|互斥|信号量|PV|死锁|临界区|管程/, ['同步', '互斥', '信号量', '死锁', '临界', '管程', '生产者', '哲学家', '读者写者']],
+  [/内存管理|虚拟内存|页面置换|分页|分段|LRU|OPT/, ['内存', '存储管理', '虚拟内存', '页面置换', '分页', '分段', '内存分配', '置换算法']],
+  [/文件系统|文件管理|索引节点|目录|磁盘/, ['文件', '磁盘', '目录', '索引', '外存', '磁道']],
+  [/设备管理|设备分配|SPOOLing|缓冲区/, ['设备', 'I/O', 'IO', 'SPOOLing', '缓冲', '磁盘调度']],
+  [/OS概述|操作系统概述|内核|系统调用|操作系统引论/, ['概述', '引论', '系统调用', '内核', '用户态', '核心态', '操作系统']],
+  [/物理层|奈奎斯特|香农|编码|调制|曼彻斯特|信道|波特|比特率/, ['物理层', '奈奎斯特', '香农', '编码', '信道', '通信', '波特', '传输介质', '接口']],
+  [/数据链路|链路层|CSMA|滑动窗口|GBN|SR|HDLC|PPP|CRC/, ['数据链路', '链路层', 'CSMA', '滑动窗口', '可靠传输', '差错控制', '流量控制', 'CRC', '帧']],
+  [/网络层|IP地址|子网|CIDR|路由|NAT|ARP|ICMP|IPv6/, ['网络层', 'IP', '子网', '路由', 'NAT', 'ARP', 'ICMP', 'IPv6', '分组转发', '网络互联']],
+  [/传输层|TCP|UDP|三次握手|四次挥手|拥塞|滑动窗口|可靠传输/, ['传输层', 'TCP', 'UDP', '拥塞', '流量控制', '可靠传输', '连接管理', '端口号', '报文段']],
+  [/应用层|HTTP|DNS|FTP|SMTP|DHCP|邮件|万维网/, ['应用层', 'HTTP', 'DNS', 'FTP', 'SMTP', 'DHCP', '电子邮件', 'WWW', '域名', '万维网']],
+  [/体系结构|计算机网络概述|网络体系结构|OSI|ISO/, ['体系结构', '概述', 'OSI', 'TCP/IP', '分层', '网络性能', '时延', '带宽', '速率']]
+];
+const DP_KEYWORDS = ('泰勒展开 泰勒公式 麦克劳林 洛必达 等价无穷小 无穷小 高阶无穷小 同阶无穷小 幂指函数 单调有界 单调性 有界性 夹逼 迫敛 重要极限 极限存在 左右极限 单侧极限 连续性 间断点 可导 导数定义 导数几何 切线 法线 高阶导数 反函数 反函数求导 复合函数 复合函数求导 有理化 未定式 复合函数求导 隐函数求导 参数方程求导 对数求导 微分中值定理 罗尔定理 拉格朗日 柯西中值定理 零点定理 介值定理 极值 最值 拐点 凹凸性 渐近线 斜渐近线 曲率 泰勒 待定系数 凑微分 换元积分 分部积分 有理函数 三角有理式 定积分 反常积分 广义积分 积分上限 变限积分 积分中值定理 定积分应用 面积 体积 弧长 旋转体 偏导数 全微分 复合函数偏导 隐函数偏导 极值条件 条件极值 拉格朗日乘数 方向导数 梯度 重极限 二重积分 三重积分 交换积分次序 极坐标 球坐标 柱坐标 曲线积分 格林公式 曲面积分 高斯公式 斯托克斯公式 散度 旋度 数项级数 正项级数 交错级数 绝对收敛 条件收敛 比值判别 根值判别 比较判别 幂级数 收敛半径 收敛域 幂级数展开 傅里叶级数 一阶微分方程 可分离变量 齐次方程 一阶线性 伯努利 全微分方程 高阶微分方程 可降阶 二阶常系数 特征方程 特解 通解 行列式 代数余子式 克莱姆法则 逆矩阵 伴随矩阵 矩阵乘法 初等变换 初等矩阵 分块矩阵 矩阵的秩 秩 向量组 线性相关 线性无关 线性组合 线性表出 极大无关组 向量空间 基变换 过渡矩阵 齐次方程组 非齐次方程组 基础解系 通解 解的结构 特征值 特征向量 特征多项式 相似矩阵 相似对角化 正交矩阵 正交化 施密特 二次型 正定 合同 标准形 规范形 惯性指数 随机事件 古典概型 几何概型 条件概率 乘法公式 全概率公式 贝叶斯公式 独立性 伯努利概型 分布函数 分布律 概率密度 离散型 连续型 0-1分布 二项分布 泊松分布 均匀分布 指数分布 正态分布 标准正态 二维随机变量 联合分布 边缘分布 条件分布 相互独立 协方差 相关系数 数学期望 期望 方差 切比雪夫 大数定律 中心极限定理 独立同分布 统计量 样本均值 样本方差 抽样分布 卡方分布 t分布 F分布 矩估计 最大似然估计 极大似然估计 无偏性 置信区间 区间估计 假设检验 线性表 顺序表 链表 单链表 双链表 循环链表 静态链表 栈 队列 循环队列 链队列 双端队列 后缀表达式 中缀表达式 括号匹配 串 模式匹配 KMP next数组 二叉树 完全二叉树 满二叉树 平衡二叉树 二叉排序树 线索二叉树 先序遍历 中序遍历 后序遍历 层次遍历 树 森林 哈夫曼树 哈夫曼编码 并查集 图 有向图 无向图 邻接矩阵 邻接表 十字链表 深度优先 广度优先 DFS BFS 最小生成树 Prim Kruskal 最短路径 Dijkstra Floyd 拓扑排序 关键路径 AOE AOV 折半查找 二分查找 分块查找 散列表 哈希表 哈希函数 冲突 拉链法 开放定址 B树 B+树 红黑树 直接插入排序 折半插入 希尔排序 冒泡排序 快速排序 简单选择 堆排序 归并排序 基数排序 外部排序 时间复杂度 空间复杂度 原码 反码 补码 移码 定点数 浮点数 阶码 尾数 规格化 IEEE754 溢出 奇偶校验 CRC校验 海明校验 海明码 运算器 ALU 加法器 超前进位 阵列乘法 布斯乘法 恢复余数 不恢复余数 存储器 SRAM DRAM ROM 主存储器 多模块存储器 交叉存储 低位交叉 高位交叉 Cache 高速缓存 直接映射 全相联 组相联 替换算法 LRU 写策略 写直达 写回 虚拟存储器 页式 段式 段页式 页表 快表 TLB 指令系统 指令格式 操作码 地址码 扩展操作码 寻址方式 立即寻址 直接寻址 间接寻址 寄存器寻址 基址寻址 变址寻址 相对寻址 堆栈寻址 CISC RISC 控制器 运算控制器 CPU功能 指令周期 时钟周期 机器周期 数据通路 单周期 多周期 硬布线 微程序 微指令 微操作 控制存储器 流水线 流水段 吞吐率 加速比 效率 结构冒险 数据冒险 控制冒险 旁路 转发 总线 总线仲裁 总线事务 总线带宽 中断 异常 中断向量 中断响应 中断屏蔽 多重中断 DMA 通道 I/O接口 统一编址 独立编址 程序查询 程序中断 操作系统 进程 线程 管程 进程控制块 PCB 进程状态 就绪 阻塞 创建 撤销 挂起 调度 先来先服务 短作业优先 优先级 时间片轮转 多级反馈队列 进程同步 进程互斥 临界区 临界资源 信号量 记录型信号量 PV操作 生产者消费者 读者写者 哲学家进餐 死锁 死锁预防 死锁避免 银行家算法 安全状态 死锁检测 死锁解除 资源分配图 内存管理 连续分配 固定分区 动态分区 首次适应 最佳适应 最坏适应 分页 页表 页号 页内偏移 分段 段表 页面置换 OPT FIFO CLOCK 最近最久未使用 Belady 抖动 工作集 颠簸 文件系统 文件 目录 路径名 索引节点 inode 文件控制块 FCB 文件分配 连续分配 链接分配 索引分配 空闲空间 位示图 磁盘调度 先来先服务 最短寻道 SSTF SCAN CSCAN LOOK 旋转调度 设备管理 I/O控制方式 设备分配 缓冲区 单缓冲 双缓冲 假脱机 SPOOLing 物理层 信道 带宽 波特率 码元 比特率 奈奎斯特 香农公式 信噪比 曼彻斯特 差分曼彻斯特 归零 不归零 幅度调制 频率调制 相位调制 多路复用 FDM TDM WDM CDMA 码分复用 数据交换 电路交换 报文交换 分组交换 虚电路 数据报 数据链路层 帧 成帧 透明传输 字节填充 比特填充 差错检测 奇偶校验 循环冗余 CRC 海明码 流量控制 可靠传输 停止等待 GBN 后退N帧 选择重传 SR 信道利用率 CSMA CSMA/CD CSMA/CA 碰撞检测 碰撞避免 以太网 MAC地址 MAC帧 交换机 网桥 VLAN 虚拟局域网 生成树 PPP HDLC 网络层 IP地址 IPv4 IPv6 子网掩码 子网划分 子网 超网 CIDR 无分类编址 路由选择 路由表 静态路由 动态路由 RIP OSPF BGP 内部网关 外部网关 距离向量 链路状态 IP数据报 分片 首部校验和 NAT 网络地址转换 ARP 地址解析 ICMP 网际控制报文 ping  traceroute 默认网关 广播地址 组播 传输层 端口 套接字 TCP UDP 三次握手 四次挥手 SYN ACK FIN 序列号 确认号 滑动窗口 接收窗口 拥塞窗口 慢开始 拥塞避免 快重传 快恢复 超时重传 流量控制 糊涂窗口 应用层 DNS 域名系统 递归查询 迭代查询 域名服务器 HTTP HTTPS FTP SMTP POP3 IMAP DHCP 电子邮件 简单邮件传输 超文本传输 万维网 URL Cookie Web缓存 代理服务器 对称加密 非对称加密 数字签名 数字证书 马原 唯物论 辩证法 矛盾 对立统一 质量互变 否定之否定 实践 认识 真理 价值 社会存在 社会意识 生产力 生产关系 经济基础 上层建筑 商品 货币 价值量 使用价值 抽象劳动 具体劳动 剩余价值 资本积累 资本循环 资本周转 平均利润 垄断 毛中特 新民主主义 社会主义改造 社会主义本质 改革开放 市场经济 科学发展观 新时代 史纲 鸦片战争 洋务运动 戊戌变法 辛亥革命 五四运动 新文化运动 建党 大革命 土地革命 遵义会议 长征 抗日战争 解放战争 新中国成立 思修 人生观 价值观 理想信念 中国精神 爱国主义 道德 法治 法律权利 法律义务 宪法').split(/\s+/).filter(Boolean).sort((a,b)=>b.length-a.length);
+
+function dpSubjectGroup(s, hint) {
+  s = String(s || '').trim();
+  if (/高等数学|线性代数|高等代数|概率论|概率统计|微积分|数理统计/.test(s) || s === '数学') return '数学';
+  if (s === '数据结构' || s === '计算机组成原理' || s === '操作系统' || s === '计算机网络' || s === '政治') return s;
+  return catSubjectOf({ subject: s, chapter: hint || '' });
+}
+function dpFineMathFrom(s) {
+  s = String(s || '');
+  if (/线性代数|高等代数|线代/.test(s)) return '线代';
+  if (/概率|数理统计/.test(s)) return '概率';
+  if (/高等数学|微积分/.test(s)) return '高数';
+  return '';
+}
+function dpBaseGroupFine(base) {
+  const g = catSubjectOf(base);
+  if (g !== '数学') return { group: g, fine: g };
+  const s = String(base.subject || '') + ' ' + String(base.chapter || '');
+  const fine = dpFineMathFrom(s);
+  return { group: '数学', fine };
+}
+function dpBfModOf(base) {
+  const g = catSubjectOf(base);
+  return g === '数学' ? dpChapterModule(String(base.chapter || '') + ' ' + (Array.isArray(base.tags) ? base.tags.join(' ') : '') + ' ' + String(base.question_md || '').slice(0, 80), base.subject || '') : '';
+}
+function dpSplitChoiceText(q) {
+  q = String(q || '');
+  // 优先行首标签；若无足够行首标签，再尝试行内分隔标签
+  const tryParse = (pattern) => {
+    const all = [...q.matchAll(pattern)];
+    for (let end = all.length; end >= 2; end--) {
+      // 从后往前找以 A 开头且后续严格 B, C, D... 的序列
+      for (let start = end - 2; start >= 0; start--) {
+        if (all[start][1] !== 'A') continue;
+        const seq = [];
+        let ok = true;
+        for (let k = start; k < all.length && seq.length < 6; k++) {
+          if (all[k][1] !== String.fromCharCode(65 + seq.length)) break;
+          seq.push(all[k]);
+        }
+        if (seq.length < 2) continue;
+        // seq 之后紧跟着的标签（如果有）应是 seq 的最后一个之后，且距离不能塞进非选项正文标签
+        const lastLabel = seq[seq.length - 1];
+        // 检查 labels 之间文本长度合理（单个选项不应超过 600 字符或跨越多行段落）
+        let spanOk = true;
+        for (let i = 0; i < seq.length; i++) {
+          const a = seq[i].index + seq[i][0].length;
+          const b = (i + 1 < seq.length) ? seq[i + 1].index : q.length;
+          const seg = q.slice(a, b);
+          if (!seg.trim() || seg.length > 600) { spanOk = false; break; }
+        }
+        if (!spanOk) continue;
+        const head = q.slice(0, seq[0].index).trim();
+        if (!head || head.length < 4) continue;
+        const opts = seq.map((m, i) => q.slice(m.index + m[0].length, i + 1 < seq.length ? seq[i + 1].index : q.length).trim()).filter(Boolean);
+        if (opts.length !== seq.length || opts.length < 2) continue;
+        // 最后一个选项末尾若有多余的编号/下一题残留不管，交由质量过滤
+        return { stem: head, opts };
       }
-    };
-    append(relatedItems(base,allCatItems(),false));
-    const more=async()=>{
-      d.busy=true;drawDrill(d);
-      let rows=[];
-      try{rows=await refSource();}catch(_){d.failed=true;}
-      if(drill!==d||state.modalOpen!=='drill')return;
-      d.busy=false;d.looked=true;
-      append([...relatedItems(base,rows,true),...variantExamples(base)].sort((a,b)=>b.score-a.score));
+      break;
+    }
+    return null;
+  };
+  const r1 = tryParse(/^[ \t]*[（(]?([A-F])[.、．:：)）][ \t]*/gm);
+  if (r1) return r1;
+  const r2 = tryParse(/(?:^|[\s\n])[（(]?([A-F])[.．、][ \t]*/g);
+  if (r2) return r2;
+  return { stem: q.trim(), opts: [] };
+}
+
+// 章节所属大模块分类：base.chapter 与参考库 chapter_hint 共用，保证同类只在同模块内匹配
+function dpChapterModule(text, subject) {
+  const s = String(text || '');
+  const sub = String(subject || '');
+  if (sub === '线性代数' || /行列式|矩阵|向量组|特征值|特征向量|二次型|相似对角化|线性方程组/.test(s) && !/函数极限|导数|积分/.test(s)) {
+    if (/行列式/.test(s)) return '行列式';
+    if (/特征值|特征向量|相似|对角化/.test(s)) return '特征值相似';
+    if (/二次型|正定|合同/.test(s)) return '二次型';
+    if (/线性方程组|齐次方程组|非齐次|基础解系/.test(s)) return '方程组';
+    if (/向量组|线性相关|线性无关|线性表出|极大无关组|向量空间/.test(s)) return '向量组';
+    if (/矩阵/.test(s)) return '矩阵';
+    return '线代其它';
+  }
+  if (/渐近线/.test(s)) return '渐近线';
+  if (/级数|幂级数|傅里叶|收敛半径/.test(s) && !/反常积分|广义积分/.test(s)) return '无穷级数';
+  if (/微分方程/.test(s)) return '微分方程';
+  if (/多元函数微分|多元微分|偏导|全微分|条件极值|条件极值|多元函数极值|方向导数|梯度/.test(s)) return '多元微分';
+  if (/二重积分|三重积分|曲线积分|曲面积分|线面积分|格林公式|高斯公式|重积分|极坐标.*积分/.test(s)) return '多元积分';
+  if (/一元函数积分|一元积分|不定积分|定积分|反常积分|广义积分|变限积分|积分上限|积分中值|凑微分|换元积分|分部积分/.test(s) && !/极限/.test(s.slice(0, 6))) {
+    return '一元积分';
+  }
+  if (/空间解析几何|向量代数|平面方程|直线方程|曲面方程|旋转曲面/.test(s)) return '解析几何';
+  if (/函数极限|极限$|^极限|函数极限|无穷小|等价无穷小|幂指函数极限|数列极限|递推数列|单调有界|泰勒展开求极限|洛必达/.test(s) || /lim/.test(s)) {
+    // 一元微分学里带“洛必达”章节名的按一元微分；导数定义类也区分
+    if (/洛必达/.test(s) && /微分/.test(s)) return '一元微分';
+    if (/连续|间断/.test(s) && !/极限/.test(s)) return '连续间断';
+    return '函数极限';
+  }
+  if (/连续|间断/.test(s)) return '连续间断';
+  if (/一元函数微分|一元微分|导数|高阶导数|反函数|复合函数|隐函数求导|参数方程求导|中值定理|罗尔|拉格朗日|柯西中值|洛必达|泰勒|麦克劳林|极值|最值|单调性|凹凸|拐点|曲率/.test(s)) return '一元微分';
+  if (sub === '高等数学' && s.includes('导数')) return '一元微分';
+  return '';
+}
+
+function dpExtractRefAnswer(q, sol, opts) {
+  const text = String(sol || '') + '\n' + String(q || '');
+  const pats = [/【\s*答案\s*】\s*[:：是为]?\s*([A-D])\b/i, /答案\s*[:：是为]\s*\(?([A-D])\)?/i, /故选\s*[:：]?\s*\(?([A-D])\)?/i, /本题选\s*\(?([A-D])\)?/i, /应选\s*\(?([A-D])\)?/i, /选\s*\(?([A-D])\)?\s*$/m];
+  for (const re of pats) {
+    const m = text.match(re);
+    if (m && opts.indexOf(opts[m[1].charCodeAt(0) - 65]) !== -1 && opts[m[1].charCodeAt(0) - 65]) {
+      const letter = m[1].toUpperCase(), idx = letter.charCodeAt(0) - 65;
+      if (idx < opts.length) return { letter, text: '正确答案：' + letter + '（' + opts[idx] + '）' };
+    }
+  }
+  return null;
+}
+function dpNormChapter(s) {
+  return String(s || '').replace(/[\s·•・\/\\、，,。.：:（）()\-—_]/g, '').replace(/学$/,'');
+}
+function dpSecHitHints(sec, hint) {
+  const h = String(hint || '');
+  if (!h || !sec) return false;
+  for (const [re, words] of DP_SEC_HINTS) {
+    if (re.test(sec)) { if (words.some(w => h.includes(w))) return true; }
+  }
+  const sCore = dpNormChapter(sec).replace(/函数/g, '');
+  const hCore = dpNormChapter(h).replace(/函数/g, '');
+  if (sCore.length >= 2 && hCore.includes(sCore)) return true;
+  if (hCore.length >= 2 && sCore.includes(hCore) && sCore.length - hCore.length <= 4) return true;
+  return false;
+}
+function dpStemFinger(s) {
+  return cleanMath(String(s || '')).replace(/\s+/g, '').replace(/\\left|\\right|\\!|\\,/g, '').replace(/[（(][A-D][.、．)）][\s\S]*$/, '').toLowerCase().slice(0, 140);
+}
+function dpExtractTerms(text) {
+  const found = [];
+  for (const w of DP_KEYWORDS) {
+    if (text.includes(w)) {
+      // 避免子串重复计权（如已有"等价无穷小"就不再重复加"无穷小"除非独立）
+      found.push(w);
+      if (found.length >= 60) break;
+    }
+  }
+  // 去掉被更长词包含的短词
+  return found.filter(w => !found.some(o => o !== w && o.length > w.length && o.includes(w)));
+}
+
+
+function dpLimBlocks(text) {
+  const out = [];
+  const s = String(text || '');
+  for (const m of s.matchAll(/\$\$[\s\S]*?\$\$|\$[^$\n]+\$/g)) {
+    if (m[0].includes('\\lim') || m[0].includes('\\sum') || m[0].includes('\\int')) out.push(m[0]);
+  }
+  if (!out.length && /\\lim/.test(s)) out.push(s);
+  return out;
+}
+function dpReadBalanced(str, pos, openCh, closeCh) {
+  // pos 指向 openCh 或起始字符
+  let i = pos, n = str.length, depth = 0, start = i;
+  if (str[i] !== openCh) {
+    // 读取单个原子（命令或字符）
+    if (str[i] === '\\') {
+      i++;
+      while (i < n && /[a-zA-Z]/.test(str[i])) i++;
+      return { text: str.slice(start, i), end: i };
+    }
+    return { text: str[i] || '', end: i + 1 };
+  }
+  while (i < n) {
+    if (str[i] === '\\') { i += 2; continue; }
+    if (str[i] === openCh) depth++;
+    else if (str[i] === closeCh) { depth--; if (depth === 0) { return { text: str.slice(start + 1, i), end: i + 1 }; } }
+    i++;
+  }
+  return { text: str.slice(start + 1), end: n };
+}
+function dpHasPowerExpLim(text) {
+  for (const block of dpLimBlocks(text)) {
+    if (!block.includes('\\lim')) continue;
+    for (let i = 0; i < block.length; i++) {
+      if (block[i] !== '^') continue;
+      // 往前取底
+      let j = i - 1;
+      while (j >= 0 && block[j] === ' ') j--;
+      let baseTxt = '';
+      if (j >= 0 && block[j] === '}') {
+        let depth = 0, k = j;
+        for (; k >= 0; k--) {
+          if (block[k] === '}') depth++;
+          else if (block[k] === '{') { depth--; if (depth === 0) break; }
+        }
+        baseTxt = block.slice(k, j + 1);
+      } else if (j >= 0 && block[j] === ')') {
+        let depth = 0, k = j;
+        for (; k >= 0; k--) {
+          if (block[k] === ')') depth++;
+          else if (block[k] === '(') { depth--; if (depth === 0) break; }
+        }
+        baseTxt = block.slice(k, j + 1);
+      } else if (j >= 0) {
+        baseTxt = block[j];
+      }
+      const bClean = baseTxt.replace(/\\left|\\right|\s/g, '');
+      const bHasVar = /[xyXYZ]/.test(bClean);
+      const bIsE = /^(?:e|\{e\}|\\mathrm\{e\}|\\text\{e\})$/i.test(bClean);
+      // 往后取指数
+      let k2 = i + 1;
+      while (k2 < block.length && block[k2] === ' ') k2++;
+      let expTxt = '';
+      if (block[k2] === '{') expTxt = dpReadBalanced(block, k2, '{', '}').text;
+      else if (block[k2] === '\\') expTxt = dpReadBalanced(block, k2).text;
+      else expTxt = block[k2] || '';
+      const eClean = expTxt.replace(/\\left|\\right|\s/g, '');
+      const eHasVar = /[xyXYZ]/.test(eClean) || (eClean.includes('\\frac') && /[xyXYZ]/.test(eClean));
+      if (bHasVar && !bIsE && eHasVar) return true;
+    }
+  }
+  return false;
+}
+function dpHasVarRadicalLim(text) {
+  for (const block of dpLimBlocks(text)) {
+    if (!block.includes('\\lim')) continue;
+    for (const m of block.matchAll(/\\sqrt(?:\s*\[[^\]]*\])?\s*\{([^}]*)\}/g)) {
+      if (/[a-zA-Z]/.test(m[1])) return true;
+    }
+  }
+  return false;
+}
+
+const DP_SHAPES = [
+  ['recur_seq', '递推数列极限', /递推/, t => (/递推/.test(t)) || (/[xubay]\s*_\s*\{?\s*n\s*[-+]\s*\d/.test(t) && /\\lim|极限|数列/.test(t))],
+  ['seq_limit', '数列极限', /\\lim\s*_\s*\{?\s*n\s*(?:\\to|→)/, t => /\\lim\s*_\s*\{?\s*n\s*(?:\\to|→)/.test(t) || /数列/.test(t) && /\\lim/.test(t)],
+  ['power_exp_lim', '幂指型极限', /幂指/, t => /幂指/.test(t) || dpHasPowerExpLim(t)],
+  ['inf_order', '无穷小阶数比较', /无穷小.{0,8}阶|阶数最高|高阶无穷小|同阶无穷小|等价无穷小/, t => /无穷小/.test(t) && /阶|等价|比较|高阶|低阶/.test(t)],
+  ['param_from_lim', '反求极限参数', /常数|参数|确定.{0,6}[a-zA-Z]|求.{0,4}[a-zA-Z]\s*[,，与]\s*[a-zA-Z]/, t => /(?:常数|参数)\s*[a-zA-Z（(]|确定.{0,6}(?:值|常数|参数)|求常数|求参数/.test(t) && (/\\lim|无穷小/.test(t))],
+  ['taylor_coeff', '泰勒待定系数', /待定系数|泰勒|麦克劳林/, t => (/泰勒|麦克劳林/.test(t) && /系数|常数|参数|展开式/.test(t)) || (/o\s*\(\s*x\s*\^?\s*\{?3/.test(t) && /[=＝].*A|B/.test(t))],
+  ['lhopital', '洛必达法则', /洛[必比]达|罗[必比]达/, t => /洛[必比]达|罗[必比]达/.test(t)],
+  ['equiv_inf', '等价无穷小替换', /等价无穷小/, t => /等价无穷小|无穷小替换/.test(t) || (/\\sim/.test(t) && /\\lim/.test(t))],
+  ['taylor_lim', '泰勒求极限', /泰勒|麦克劳林/, t => /泰勒|麦克劳林/.test(t) && (/\\lim/.test(t) || /极限/.test(t))],
+  ['rationalize_lim', '根式有理化极限', /有理化/, t => /有理化/.test(t) || dpHasVarRadicalLim(t)],
+  ['left_right_lim', '左右极限/分段极限', /左右极限|单侧极限|x\\to\s*0\^|x\s*\\to\s*x_?0/, t => /左右极限|单侧极限|左极限|右极限/.test(t) || (/\\lim/.test(t) && /\\to\s*\d?\^?[+-]\b|\\to\s*0\^/.test(t)) || (/\\lim/.test(t) && /cases/.test(t))],
+  ['cont_interm', '连续与间断点', /连续|间断/, t => /连续|间断点/.test(t) && !/积分中值/.test(t)],
+  ['der_def_lim', '导数定义求极限', /导数定义/, t => /导数定义|可导/.test(t) && /\\lim/.test(t) || (/\\lim/.test(t) && /f\s*'\s*\(|f'\s*\(/.test(t))],
+  ['inv_deriv', '反函数求导', /反函数/, t => /反函数|\\frac\s*\{\s*d\s*x\s*\}\s*\{\s*d\s*y\s*\}|\\frac\s*\{\s*d\^\d\s*x/.test(t)],
+  ['comp_param_deriv', '复合与参数求导', /复合函数求导|参数方程求导|隐函数求导|链式法则/, t => (/\\frac\s*\{\s*d[²2]?\s*y/.test(t) && /\\frac\s*\{\s*d[²2]?\s*x/.test(t)) || /\\frac\s*\{\s*d\\theta|参数方程/.test(t) || (/隐函数/.test(t) && /导数|求导/.test(t))],
+  ['high_deriv', '高阶导数计算', /高阶导数|n\s*阶导数/, t => /高阶导数|n\s*阶导数|\\frac\s*\{\s*d\s*\^\s*\{?\s*n|\[f\^\{?\(n\)\}\]|f\^\{\(\d\)\}/.test(t) && !/泰勒/.test(t)],
+  ['tangent_normal', '切线与法线', /切线|法线/, t => /切线|法线/.test(t)],
+  ['asymptote', '渐近线', /渐近线/, t => /渐近线/.test(t)],
+  ['mean_value_thm', '微分中值定理证明', /罗尔定理|拉格朗日|柯西中值|中值定理/, t => /罗尔|拉格朗日中值|柯西中值|中值定理|ξ|xi\s*\)/.test(t) && /可导|连续|证明|存在/.test(t)],
+  ['extreme_concave', '极值与凹凸拐点', /极值|拐点|凹凸/, t => /极值|极大值|极小值|拐点|凹凸/.test(t) || /单调递增|单调递减|单调增加|单调减少/.test(t)],
+  ['def_int_eval', '定积分与不定积分计算', /不定积分|定积分计算|换元积分|分部积分/, t => /\\int(?!\s*_\s*\{?\s*0\s*\}\s*\^\s*\{?x)/.test(t) && /求|计算|\\\\int/.test(t) && !/级数/.test(t)],
+  ['var_limit_int', '变限积分函数', /变限积分|积分上限|变上限/, t => /\\int\s*_\s*\{?\s*[0-9a-z]\s*\}?\s*\^\s*\{?\s*[0-9a-z\\].*?\}/.test(t) && (/求导|导数|极限|\\lim|f'\s*\(/.test(t))],
+  ['improper_int', '反常积分敛散与计算', /反常积分|广义积分/, t => /反常积分|广义积分/.test(t) || (/\\int\s*_\s*\{?0\s*\}?\s*\^\s*\{?\+?\\?infty/.test(t) && /收敛|发散/.test(t))],
+  ['partial_deriv', '偏导数与全微分', /偏导|全微分/, t => /偏导|全微分|\\frac\s*\{\s*\\partial/.test(t)],
+  ['multi_extreme', '多元函数极值', /条件极值|多元.*极值|拉格朗日乘数/, t => (/极值|最大值|最小值/.test(t) && /二元|多元|\\partial/.test(t)) || /拉格朗日乘数/.test(t)],
+  ['double_integral', '二重积分计算', /二重积分|交换积分次序|极坐标/, t => /二重积分|重积分|交换.*积分.*次序/.test(t) || /\\iint|\\int.*\\int/.test(t)],
+  ['series_conv', '级数敛散性判别', /数项级数|正项级数|级数敛散|收敛判别/, t => (/级数/.test(t) && /收敛|发散|敛散/.test(t) && !/收敛半径|收敛域/.test(t))],
+  ['power_series', '幂级数收敛域与和函数', /幂级数|收敛半径/, t => /幂级数|收敛半径|收敛区间|收敛域|和函数/.test(t) || /\\sum.*\^\s*\{?\s*n/.test(t)],
+  ['ode_solve', '微分方程求解', /微分方程/, t => /微分方程/.test(t) || /y'\s*\*|\\frac\{dy\}\{dx\}/.test(t) && /通解|特解|求解/.test(t)],
+  ['det_calc', '行列式计算', /行列式/, t => /行列式/.test(t)],
+  ['matrix_rank', '矩阵的秩', /矩阵.{0,3}秩|秩/, t => /秩\s*(?:为|是|等于|=)|\\mathrm\s*\{\s*r\s*\}|r\s*\(\s*A\s*\)|矩阵.{0,3}秩/.test(t)],
+  ['lin_depend', '线性相关性判定', /线性相关|线性无关/, t => /线性相关|线性无关|线性表出/.test(t)],
+  ['lin_sys', '线性方程组求解', /线性方程组|基础解系/, t => /线性方程组|基础解系|齐次方程组|非齐次方程组/.test(t)],
+  ['eigen', '特征值与特征向量', /特征值|特征向量/, t => /特征值|特征向量/.test(t)],
+  ['similar_diag', '相似对角化', /相似对角化|相似矩阵/, t => /相似对角化|可相似|相似矩阵|相似于/.test(t)],
+  ['quad_form', '二次型与正定', /二次型|正定/, t => /二次型|正定/.test(t)],
+  ['cond_bayes', '条件概率与全概率贝叶斯', /条件概率|全概率|贝叶斯/, t => /条件概率|全概率|贝叶斯|P\s*\(\s*[A-Z]\s*\||P\s*\(\s*A\s*\|/.test(t)],
+  ['rv_dist', '随机变量分布', /随机变量|分布函数|概率密度|正态分布|二项分布|泊松分布/, t => /分布函数|概率密度|分布律|正态分布|泊松分布|二项分布/.test(t)],
+  ['expect_var', '期望方差与协方差', /数学期望|方差|协方差|相关系数/, t => /数学期望|期望|方差|协方差|相关系数|E\s*\(\s*X\s*\)|D\s*\(\s*X\s*\)/.test(t)],
+  ['mle_moment', '矩估计与最大似然估计', /矩估计|最大似然|极大似然/, t => /矩估计|最大似然|极大似然|似然函数/.test(t)],
+  ['linked_list', '链表算法', /链表/, t => /单链表|双链表|链表/.test(t) && /结点|指针|删除|插入|逆置/.test(t)],
+  ['stack_queue', '栈与队列', /栈|队列/, t => /栈|队列/.test(t) && /入栈|出栈|入队|出队|容量|元素/.test(t)],
+  ['tree_traverse', '树与二叉树遍历', /二叉树|遍历/, t => /二叉树/.test(t) && /遍历|先序|中序|后序|高度|结点/.test(t)],
+  ['graph_path', '图与最短路径拓扑', /图|最短路径|拓扑/, t => /有向图|无向图|最短路径|拓扑排序|关键路径|生成树/.test(t)],
+  ['hash_sort', '查找与排序', /查找|排序/, t => /散列表|哈希表|折半查找|二分查找/.test(t) || /排序/.test(t) && /趟|比较次数|稳定性/.test(t)],
+  ['float_ieee', '浮点数与补码运算', /补码|浮点|IEEE/, t => /补码|原码|IEEE\s*754|浮点数/.test(t)],
+  ['cache_map', 'Cache映射与主存', /Cache|cache|高速缓存|组相联/, t => /Cache|高速缓存|组相联|直接映射|全相联|TLB|快表/.test(t)],
+  ['cpu_pipe', 'CPU流水线与数据通路', /流水线|数据通路|微指令/, t => /流水线|指令周期|微程序|数据通路|吞吐率/.test(t)],
+  ['pv_deadlock', '进程同步与死锁', /信号量|PV|死锁|同步/, t => /信号量|PV操作|死锁|互斥|银行家算法|临界区/.test(t)],
+  ['page_replace', '页面置换与虚拟内存', /页面置换|缺页|分页/, t => /页面置换|缺页率|缺页次数|页表|LRU|FIFO.*缺页/.test(t)],
+  ['subnet_cidr', '子网划分与路由', /子网|CIDR|IP地址/, t => /子网掩码|子网划分|CIDR|划分子网|IP地址/.test(t)],
+  ['tcp_ctrl', 'TCP拥塞与流量控制', /拥塞|TCP/, t => /拥塞窗口|慢开始|拥塞避免|TCP.*窗口|三次握手|四次挥手/.test(t)]
+];
+function dpShapeTags(text) {
+  const t = String(text || '');
+  const out = [];
+  for (const [key, label, re, fn] of DP_SHAPES) {
+    try { if (fn ? fn(t) : re.test(t)) out.push(key); } catch (_) {}
+  }
+  return out;
+}
+const DP_SHAPE_LABEL = Object.fromEntries(DP_SHAPES.map(([k, l]) => [k, l]));
+
+function dpPrepareRefRow(x) {
+  const q = typeof x.question === 'string' ? x.question : '';
+  const sol = typeof x.solution === 'string' ? x.solution : '';
+  const parts = dpSplitChoiceText(q);
+  const group = dpSubjectGroup(x.subject, x.chapter_hint);
+  const fine = group === '数学' ? dpFineMathFrom(x.subject) : group;
+  const mod = group === '数学' ? dpChapterModule(x.chapter_hint || '', x.subject || '') : '';
+  const doc = String(x.chapter_hint || '') + ' ' + parts.stem;
+  const terms = dpExtractTerms(doc);
+  const fams = familyNames(doc);
+  const answerInfo = parts.opts.length ? dpExtractRefAnswer(parts.stem, sol, parts.opts) : null;
+  const isChoiceMeta = /choice|选择/i.test(String(x.qtype || ''));
+  // 选择题如果没能从题干拆出完整选项且元数据标明是选择题，则不能当独立练习（缺选项）
+  const badChoice = isChoiceMeta && parts.opts.length < 2 && /（\s*）|\(\s*\)|选择/.test(parts.stem);
+  const bad = !parts.stem || parts.stem.trim().length < 6 || !sol || sol.trim().length < 8 ||
+    badChoice || missingMedia(parts.stem) || showsAnswer(parts.stem) ||
+    missingMedia(sol) || /略解|解答略|答案不详|暂无解析|见原题|待补充|过程略|解析略/.test(sol) ||
+    parts.opts.some(o => showsAnswer(o) || missingMedia(o) || o.trim().length === 0) ||
+    /\$\s*[B-H]\s*[.、．]\s*\$|\n\s*[A-H][.、．]/.test(parts.stem) || parts.opts.some(o => /\n\s*[A-H][.、．]/.test(o));
+  return {
+    isRef: true, raw: x, id: x.id, group, fine, mod, stem: parts.stem, opts: parts.opts,
+    solution: sol, answerText: answerInfo ? answerInfo.text : '', fams, terms, shapes: dpShapeTags(doc), solFams: familyNames(sol).filter(f => ['泰勒展开','洛必达法则','等价无穷小','单调有界','换元积分','分部积分'].includes(f)), bad,
+    fp: dpStemFinger(parts.stem), hint: String(x.chapter_hint || ''), difficulty: x.difficulty || ''
+  };
+}
+function dpPrepareOwnRow(it) {
+  const g = catSubjectOf(it), fine = g === '数学' ? dpBaseGroupFine(it).fine : g;
+  const stem = displayStem(it) || String(it.question_md || '');
+  const sol = String(it.solution_md || it.answer_md || '');
+  const doc = String(it.chapter || '') + ' ' + (it.tags || []).join(' ') + ' ' + stem;
+  const c = concepts(it);
+  const mod = g === '数学' ? dpChapterModule(String(it.chapter || '') + ' ' + (it.tags || []).join(' '), it.subject || '') : '';
+  return {
+    isRef: false, raw: it, id: it.id, group: g, fine, mod, stem, opts: Array.isArray(it.options) ? it.options.slice() : [],
+    solution: sol, answerText: it.answer_md || '', fams: [...new Set(familyNames(doc))],
+    tags: c.tags, typ: c.typ, sec: c.sec, terms: dpExtractTerms(String(it.chapter || '') + ' ' + stem + ' ' + (it.tags || []).join(' ')), shapes: dpShapeTags(String(it.chapter || '') + ' ' + (it.tags || []).join(' ') + ' ' + stem),
+    typeKey: typeOfQuestion(it), difficulty: it.difficulty || '', itObj: it
+  };
+}
+function dpQualityOwn(p) {
+  if (!p.raw || !verified(p.raw)) return false;
+  if (!readyToPractice(p.raw)) return false;
+  return !/略解|解答略|答案不详|暂无解析|见原题|待补充|过程略/.test(p.solution);
+}
+function dpCompatibleFine(a, b, sharedKw, famHit) {
+  if (!a || !b || a === b) return true;
+  // 数学内跨细科目：必须至少有强方法或 >=2 个硬核术语重合，且不是纯章节凑数
+  return famHit >= 1 || sharedKw >= 2;
+}
+
+function dpTagRoot(t) {
+  let r = String(t || '').trim();
+  r = r.replace(/(?:法则|准则|定理|公式)$/u, '');
+  return r.length >= 2 ? r : String(t || '').trim();
+}
+function dpTagMatchesIn(t, text) {
+  const raw = String(t || '').trim();
+  if (!raw || !text) return false;
+  if (text.includes(raw)) return true;
+  if (/高阶导数/.test(raw)) return /高阶导数|[二三四五六七八九十n]\s*阶导数/.test(text);
+  if (/链式/.test(raw)) return /链式|复合函数求导/.test(text);
+  const root = dpTagRoot(raw);
+  return root.length >= 2 && text.includes(root);
+}
+
+function dpScoreCandidate(baseFeat, cand, isOwn) {
+  if (!cand || cand.group !== baseFeat.group || cand.group === '') return null;
+  if (!cand.fp || !baseFeat.fp) return null;
+  if (cand.fp === baseFeat.fp) return null;
+  if (cand.fp.length >= 10 && baseFeat.fp.length >= 10 && (cand.fp.includes(baseFeat.fp) || baseFeat.fp.includes(cand.fp))) return null;
+
+  const famSet = new Set((baseFeat.fams || []).filter(f => !DP_WEAK_FAMS.has(f)));
+  const candFamSet = new Set((cand.fams || []).filter(f => !DP_WEAK_FAMS.has(f)));
+  const famHits = [...candFamSet].filter(f => famSet.has(f));
+  const crossAllowedFams = new Set(['洛必达法则', '泰勒展开', '等价无穷小']);
+  const crossFamHits = famHits.filter(f => crossAllowedFams.has(f));
+
+  const bTerms = new Set(baseFeat.terms || []);
+  const sharedTerms = (cand.terms || []).filter(t => bTerms.has(t));
+  const realSharedTerms = sharedTerms.filter(t => t.length >= 2 && !DP_GENERIC_TERMS.has(t));
+
+  const secHit = baseFeat.sec ? (dpSecHitHints(baseFeat.sec, cand.hint || '') || (cand.sec && dpNormChapter(cand.sec) === dpNormChapter(baseFeat.sec))) : false;
+  const typCore = topicKey(baseFeat.typ || '');
+  const candTypNorm = topicKey(cand.typ || '');
+  const candHintNorm = topicKey(cand.hint || '');
+  const typHit = typCore.length >= 2 && !broad.test(baseFeat.typ) && !DP_STOP_TAGS.has(baseFeat.typ) &&
+    (candTypNorm === typCore || candHintNorm.includes(typCore) || (candTypNorm && candTypNorm.includes(typCore)));
+
+  const specificTags = (baseFeat.tags || []).filter(t => t && t.length >= 2 && t.length <= 24 && !broad.test(t) && !DP_STOP_TAGS.has(t) && !DP_WEAK_FAMS.has(t) && !(baseFeat.fams || []).includes(t));
+  const candDocNorm = cand.hint + ' ' + cand.stem + ' ' + (cand.tags || []).join(' ') + ' ' + (cand.sec || '') + ' ' + (cand.typ || '');
+  const tagHits = specificTags.filter(t => dpTagMatchesIn(t, candDocNorm));
+  const shapeSet = new Set(baseFeat.shapes || []);
+  const shapeHits = (cand.shapes || []).filter(k => shapeSet.has(k));
+  const stemTagHits = specificTags.filter(t => dpTagMatchesIn(t, cand.stem));
+
+  const exactType = isOwn && baseFeat.typeKey && baseFeat.typeKey === cand.typeKey;
+
+  if (!dpCompatibleFine(baseFeat.fine, cand.fine, realSharedTerms.length, famHits.length)) return null;
+
+  // 章节大模块一致性：高数内不同模块（如极限 vs 一元积分/级数/多元微分）绝不互串，仅明确通用方法可跨
+  if (baseFeat.group === '数学' && baseFeat.mod && cand.mod && baseFeat.mod !== cand.mod) {
+    const bothAsymp = baseFeat.mod === '渐近线' && ((cand.hint || '') + (cand.stem || '')).includes('渐近线');
+    if (!bothAsymp && !(crossFamHits.length >= 1 && Math.abs(realSharedTerms.length) >= 1) && !exactType) return null;
+  }
+  // 数学对象硬规则（吸收并保留原网页验证过的防串题规则）
+  if (!exactType && baseFeat.group === '数学') {
+    const bText = (baseFeat.sec || '') + ' ' + (baseFeat.typ || '');
+    const cQ = cand.stem, cH = cand.hint || '';
+    if (/极限/.test(bText) && !/极限|\\lim|lim[\s{]|趋于|\\to|x\\to|n\\to/.test(cQ)) return null;
+    if (/渐近线/.test(bText) && !cQ.includes('渐近线') && !cH.includes('渐近线')) return null;
+    if (/待定系数/.test(bText + (baseFeat.tags || []).join(' ')) && !/系数|常数|参数|求.{0,8}[A-Za-z]/.test(cQ)) return null;
+  }
+
+  const secOrModMatch = secHit || (baseFeat.mod && cand.mod && baseFeat.mod === cand.mod);
+  const strongEvidence = exactType || shapeHits.length >= 1 || famHits.length >= 1 || typHit || realSharedTerms.length >= 2 || tagHits.length >= 1 || (secOrModMatch && (realSharedTerms.length >= 1 || tagHits.length >= 1 || (baseFeat.group === '数学' && secOrModMatch)));
+  if (!strongEvidence) return null;
+
+  const levels = ['基础', '中等', '较难'];
+  const aD = levels.indexOf(baseFeat.difficulty), bD = levels.indexOf(cand.difficulty);
+  if (aD >= 0 && bD >= 0 && Math.abs(aD - bD) > 1) return null;
+
+  let score = 0;
+  score += Math.min(shapeHits.length, 3) * 65;
+  if ((baseFeat.shapes || []).includes('recur_seq') && !(cand.shapes || []).includes('recur_seq')) score -= 45;
+  if ((baseFeat.shapes || []).includes('inv_deriv') && !(cand.shapes || []).includes('inv_deriv')) score -= 20;
+  if (exactType) score += 160;
+  if (cand.fine && baseFeat.fine && cand.fine === baseFeat.fine) score += 20;
+  if (baseFeat.mod && cand.mod && baseFeat.mod === cand.mod) score += 24;
+  score += Math.min(famHits.length, 4) * 34;
+  const solFHits = (cand.solFams || []).filter(f => (baseFeat.fams || []).includes(f) && !(cand.fams || []).includes(f));
+  score += Math.min(solFHits.length, 2) * 20;
+  score += Math.min(realSharedTerms.length, 6) * 11;
+  if (typHit) score += 44;
+  if (secHit) score += 10;
+  score += Math.min(stemTagHits.length, 4) * 22 + Math.min(tagHits.length - stemTagHits.length, 3) * 12;
+  if (aD >= 0 && bD >= 0 && aD === bD) score += 10; else if (aD >= 0 && bD >= 0) score += 4;
+  const bChoice = Array.isArray(baseFeat.opts) && baseFeat.opts.length >= 2;
+  const cChoice = Array.isArray(cand.opts) && cand.opts.length >= 2;
+  if (bChoice && cChoice) score += 10; else if (!bChoice && !cChoice) score += 6;
+  if (isOwn) score += 32;
+
+  const hintShort = String(cand.hint || '').split('/').map(x => x.trim()).filter(Boolean).pop() || '';
+  const secFallback = (baseFeat.mod === '函数极限' ? '极限计算' : (baseFeat.mod || hintShort || baseFeat.sec || '同类考点'));
+  const rawWhy = shapeHits.length ? DP_SHAPE_LABEL[shapeHits[0]] : (famHits[0] || (tagHits.length ? tagHits[0] : (typHit ? baseFeat.typ : (realSharedTerms[0] || hintShort || secFallback))));
+  const why = (DP_STOP_TAGS.has(rawWhy) || DP_GENERIC_TERMS.has(rawWhy) || !rawWhy)
+    ? ((baseFeat.typ && baseFeat.typ !== '极限' && !DP_STOP_TAGS.has(baseFeat.typ) ? baseFeat.typ : '') || (baseFeat.mod === '函数极限' ? '极限计算' : (baseFeat.mod || '同章考点'))) : rawWhy;
+  return { score, why: String(why || '同类考点').slice(0, 40), levelTag: bD < 0 ? '难度适中' : (cand.difficulty || '难度适中') };
+}
+
+function dpBuildRefIndex(kbRows) {
+  const refPrepared = [], refByGroup = new Map(), termIndex = new Map();
+  for (const x of kbRows || []) {
+    const p = dpPrepareRefRow(x);
+    if (p.bad) continue;
+    const idx = refPrepared.length;
+    refPrepared.push(p);
+    if (!refByGroup.has(p.group)) refByGroup.set(p.group, []);
+    refByGroup.get(p.group).push(p);
+    for (const f of p.fams) { const k = 'f:' + f; if (!termIndex.has(k)) termIndex.set(k, new Set()); termIndex.get(k).add(idx); }
+    for (const t of p.terms) { if (!termIndex.has(t)) termIndex.set(t, new Set()); termIndex.get(t).add(idx); }
+    for (const shKey of p.shapes || []) { const fk = 'sh:' + shKey; if (!termIndex.has(fk)) termIndex.set(fk, new Set()); termIndex.get(fk).add(idx); }
+  }
+  const refByGroupIdx = new Map(); refPrepared.forEach((p, i) => refByGroupIdx.set(p, i));
+  return { refPrepared, refByGroup, refByGroupIdx, termIndex };
+}
+function dpBuildOwnPool(solvedItems) {
+  return (solvedItems || []).map(dpPrepareOwnRow).filter(dpQualityOwn);
+}
+
+function dpComputePackItems(base, refIdx, ownPool, targetCount) {
+  const c = concepts(base);
+  const bf = {
+    id: base.id, group: catSubjectOf(base), fine: dpBaseGroupFine(base).fine,
+    stem: displayStem(base) || String(base.question_md || ''), opts: Array.isArray(base.options) ? base.options : [],
+    fams: [...new Set([...c.named, ...c.fromError])].filter(f => !DP_WEAK_FAMS.has(f)),
+    tags: c.tags, typ: c.typ, sec: c.sec,
+    mod: dpBfModOf(base),
+    terms: dpExtractTerms(String(base.chapter || '') + ' ' + (base.tags || []).join(' ') + ' ' + (displayStem(base) || base.question_md || '')),
+    fp: dpStemFinger(base.question_md), difficulty: base.difficulty || '', typeKey: typeOfQuestion(base),
+    shapes: dpShapeTags(String(base.chapter || '') + ' ' + (Array.isArray(base.tags) ? base.tags.join(' ') : '') + ' ' + String(displayStem(base) || base.question_md || ''))
+  };
+  const scored = [], usedFp = new Set([bf.fp]);
+  const pushCand = (cand, item, why, levelText, srcScore, isRef, refQid) => {
+    const fp = dpStemFinger(item.question_md);
+    if (!fp) return;
+    if (usedFp.has(fp)) return;
+    for (const seen of usedFp) {
+      if (fp.length >= 12 && seen.length >= 12 && (fp.includes(seen) || seen.includes(fp))) return;
+    }
+    usedFp.add(fp);
+    scored.push({ item, why, score: srcScore, levelText, isRef: !!isRef, refQid: refQid || '' });
+  };
+
+  // 1. 我的错题库：同科目可练错题（数量不多，全量打分）
+  for (const oc of ownPool) {
+    if (oc.id === base.id) continue;
+    const r = dpScoreCandidate(bf, oc, true);
+    if (!r) continue;
+    const it = oc.raw;
+    const levelText = oc.difficulty ? (oc.difficulty + (oc.difficulty === bf.difficulty ? ' · 同难度' : '')) : '错题库精选';
+    pushCand(oc, {
+      question_md: displayStem(it), options: Array.isArray(it.options) ? it.options : [],
+      answer_md: it.answer_md || '', solution_md: it.solution_md || '',
+      difficulty: it.difficulty || ''
+    }, r.why, levelText, r.score, false);
+  }
+  const ownScoredCount = scored.length;
+
+  // 2. 参考题库：倒排索引召回 + 同细科目章节补充候选
+  const candIdx = new Set();
+  for (const f of bf.fams) { const s = refIdx.termIndex.get('f:' + f); if (s) s.forEach(i => candIdx.add(i)); }
+  for (const t of bf.terms) { const s = refIdx.termIndex.get(t); if (s) s.forEach(i => candIdx.add(i)); }
+  for (const shKey of bf.shapes || []) { const s = refIdx.termIndex.get('sh:' + shKey); if (s) s.forEach(i => candIdx.add(i)); }
+  // 补充同细科目中章节 hint 匹配的候选（保证章节内相关题也能捞到，不因术语表没收录而漏）
+  const groupArr = refIdx.refByGroup.get(bf.group) || [];
+  const wantTypKey = topicKey(bf.typ || '');
+  for (let gi = 0; gi < groupArr.length; gi++) {
+    const rc = groupArr[gi];
+    const idxGlobal = refIdx.refByGroupIdx.get(rc);
+    if (idxGlobal < 0 || candIdx.has(idxGlobal)) continue;
+    if (bf.mod && rc.mod && bf.mod === rc.mod) { candIdx.add(idxGlobal); continue; }
+    if (bf.fine && rc.fine && rc.fine !== bf.fine) continue;
+    if (bf.sec && dpSecHitHints(bf.sec, rc.hint)) { candIdx.add(idxGlobal); continue; }
+    if (wantTypKey.length >= 3 && topicKey(rc.hint || '').includes(wantTypKey)) candIdx.add(idxGlobal);
+  }
+
+  const refScored = [];
+  for (const idx of candIdx) {
+    const rc = refIdx.refPrepared[idx];
+    if (!rc) continue;
+    const r = dpScoreCandidate(bf, rc, false);
+    if (!r) continue;
+    const opts = rc.opts.map(s => s.trim());
+    const qmd = opts.length ? rc.stem : rc.stem;
+    refScored.push({
+      item: {
+        question_md: qmd, options: opts,
+        answer_md: rc.answerText || (rc.solution ? '答案与推导见下方解析' : ''),
+        solution_md: rc.solution.length > 9000 ? rc.solution.slice(0, 9000) + '\n（解析过长，已保留前段要点）' : rc.solution, difficulty: rc.difficulty || '中等'
+      },
+      why: r.why, score: r.score, levelText: rc.difficulty ? rc.difficulty : '参考精选', isRef: true, refQid: rc.id
+    });
+  }
+  refScored.sort((a, b) => b.score - a.score);
+
+  // 我的错题库已按 score 压入 scored，先把它们排出来
+  const ownScored = scored.slice(0, ownScoredCount).sort((a, b) => b.score - a.score);
+  const refTop = refScored.slice(0, Math.max((targetCount || DP_TARGET_COUNT) * 2, 40));
+  const merged = [...ownScored, ...refTop];
+  merged.sort((a, b) => b.score - a.score);
+
+  // 交错融合：前部保证同类高分题优先，同时穿插我的错题与参考题库，避免单一来源刷屏
+  const out = [], outFps = new Set();
+  const tryPush = entry => {
+    if (out.length >= (targetCount || DP_TARGET_COUNT)) return;
+    const fp = dpStemFinger(entry.item.question_md);
+    if (!fp || outFps.has(fp)) return;
+    for (const s of outFps) if (fp.length >= 12 && (fp.includes(s) || s.includes(fp))) return;
+    outFps.add(fp);
+    out.push({
+      question_md: entry.item.question_md,
+      options: entry.item.options || [],
+      answer_md: entry.item.answer_md || '',
+      solution_md: entry.item.solution_md || '',
+      sourceName: entry.sourceName,
+      level: entry.levelText,
+      why: entry.why
+    });
+  };
+
+  // 精选我的题库与参考库按名次交错（同分高的优先在前）
+  let io = 0, ir = 0, turn = 0;
+  while (out.length < (targetCount || DP_TARGET_COUNT) && (io < ownScored.length || ir < refTop.length)) {
+    const pickOwnNext = (io < ownScored.length && (ir >= refTop.length || (turn % 3 === 0 && ownScored[io].score >= refTop[ir].score - 25) || ownScored[io].score >= refTop[ir].score + 30));
+    if (pickOwnNext) {
+      const e = ownScored[io++];
+      tryPush({ ...e, sourceName: '我的错题' });
+    } else {
+      const e = refTop[ir++];
+      tryPush({ ...e, sourceName: '同类题库' });
+    }
+    turn++;
+    if (turn > 300) break;
+  }
+
+  // 若真实题不够补足且属于数学指定专题，补充少量参数变式（标明来源，排在后部）
+  const target = targetCount || DP_TARGET_COUNT;
+  if (out.length < target) {
+    try {
+      const vars = variantExamples(base).slice(0, DP_MAX_VARIANTS);
+      for (const v of vars) {
+        tryPush({
+          item: { question_md: v.question_md, options: [], answer_md: v.answer_md, solution_md: v.solution_md },
+          why: v.why, levelText: '参数变式', sourceName: '参数变式'
+        });
+      }
+    } catch (_) {}
+  }
+  return out;
+}
+
+/* ==================== 同类练习预匹配备题管理器 ====================
+ * 导入/解答入库后由后台提前把同类相关题搜索好并写入私有仓分桶文件持久化；
+ * 用户点击「同类再练」时直接读取已备好的题包，绝不现场去题库翻找匹配。
+ */
+const DP_PACK_DIR = 'notes_study/drill_packs';
+const DP_ALGO_VER = '1';
+const DP_BUCKET_COUNT = 32;
+const DP_LOCAL_CACHE_KEY = 'drillPacksLocal';
+let dpPackMem = new Map();          // questionId -> pack { updated_at, sig, items }
+let dpBucketMeta = new Map();       // bucketId -> { at, packs }
+let dpBucketInflight = new Map();   // bucketId -> Promise
+let dpQueue = [];
+let dpQueuedSet = new Set();
+let dpRunning = false;
+let dpEpoch = 0;
+let dpSessionClient = null;
+let dpRefIndex = null;
+let dpRefIndexPromise = null;
+let dpWatchingIds = new Set();      // 已导入待解答的题 id，解答入库后立即插队备题
+let dpSeenSolvedIds = new Set();    // 本会话已识别过的已解答题 id
+let dpStageWrites = new Map();      // 待写入云端的 packs: id -> pack
+let dpStageResolvers = [];          // 等待批量落盘完成的 resolve 回调 [{ids:Set, resolve, reject}]
+let dpFlushTimer = null;
+let dpFlushChain = Promise.resolve();
+let dpLocalSaveTimer = null;
+let dpWarmStarted = false;
+let dpMaintenanceTimer = null;
+let dpEnsureInflight = new Map();   // questionId -> Promise（点击兜底单题算包去重）
+
+function dpSleep(ms){ return new Promise(r => setTimeout(r, ms)); }
+function dpHash32(str){
+  let h = 2166136261;
+  const s = String(str || '');
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+function dpPackSig(base){
+  const raw = DP_ALGO_VER + '|' + (base.chapter || '') + '|' + (Array.isArray(base.tags) ? base.tags.join(',') : '') + '|' +
+    (base.difficulty || '') + '|' + String(base.question_md || '').slice(0, 600);
+  return dpHash32(raw).toString(16) + ':' + dpHash32(raw.split('').reverse().join('')).toString(16);
+}
+function dpBucketOf(id){
+  return 'b' + String(dpHash32(String(id || '')) % DP_BUCKET_COUNT).padStart(2, '0');
+}
+function dpBucketPath(b){
+  return DP_PACK_DIR + '/' + b + '.json';
+}
+function dpCleanPackItems(list){
+  if (!Array.isArray(list)) return [];
+  return list.filter(x => x && typeof x.question_md === 'string' && x.question_md.trim().length >= 4 && typeof x.solution_md === 'string')
+    .map(x => ({
+      question_md: String(x.question_md),
+      options: Array.isArray(x.options) ? x.options.map(o => String(o)) : [],
+      answer_md: String(x.answer_md || ''),
+      solution_md: String(x.solution_md || ''),
+      sourceName: String(x.sourceName || '同类题库'),
+      level: String(x.level || '难度适中'),
+      why: String(x.why || '同类考点')
+    }));
+}
+function dpGetPackRecord(id){
+  const p = dpPackMem.get(id);
+  if (!p || !Array.isArray(p.items) || !p.items.length) return null;
+  const it = findItem(id);
+  if (it && p.sig !== dpPackSig(it)) return null;
+  return p;
+}
+function dpGetPackItems(base){
+  if (!base) return [];
+  const p = dpGetPackRecord(base.id);
+  if (!p) return [];
+  return dpCleanPackItems(p.items).map(x => ({ ...x, options: x.options.slice(), open: false, voted: '' }));
+}
+function dpDrillBtnText(it){
+  const p = dpGetPackRecord(it && it.id);
+  if (p && p.items.length) return '同类再练（已备' + p.items.length + '题）';
+  if (it && it.id && (dpQueuedSet.has(it.id) || dpEnsureInflight.has(it.id))) return '同类再练（备题中）';
+  return '同类再练';
+}
+function dpRefreshDrillButton(id){
+  try {
+    if (state.mode !== 'unlocked' || state.modalOpen) return;
+    if (state.route?.view !== 'detail' || state.route?.id !== id) return;
+    const btn = document.querySelector('#app [data-act="drill"]');
+    const it = findItem(id);
+    if (btn && it && verified(it)) btn.innerHTML = escHtml(dpDrillBtnText(it)) + ' ' + glyph('next');
+  } catch (_) {}
+}
+function dpTouchDetail(it){
+  if (!it || !it.id || state.mode !== 'unlocked' || !state.client) return;
+  const ep = dpEpoch, cl = state.client;
+  dpLoadBucket(dpBucketOf(it.id), false).then(() => {
+    if (ep !== dpEpoch || cl !== state.client) return;
+    dpRefreshDrillButton(it.id);
+    if (!dpGetPackRecord(it.id) && verified(it)) {
+      dpEnqueueIds([it.id], true);
+      dpRefreshDrillButton(it.id);
+    }
+  }).catch(() => {});
+}
+
+/* ---------- 本地加密缓存（快速预热按钮与秒开） ---------- */
+function dpPersistLocalSoon(){
+  if (dpLocalSaveTimer) clearTimeout(dpLocalSaveTimer);
+  dpLocalSaveTimer = setTimeout(() => {
+    dpLocalSaveTimer = null;
+    if (state.mode !== 'unlocked' || !state.cryptoKey) return;
+    const all = [...dpPackMem.entries()].sort((a, b) => String(b[1].updated_at || '').localeCompare(String(a[1].updated_at || ''))).slice(0, 120);
+    const packs = {};
+    all.forEach(([k, v]) => { packs[k] = v; });
+    protectedSet(DP_LOCAL_CACHE_KEY, { scope: cacheScope(), packs, savedAt: Date.now() }).catch(() => {});
+  }, 2200);
+}
+async function dpWarmLocalCache(){
+  try {
+    const cached = await protectedGet(DP_LOCAL_CACHE_KEY);
+    if (!cached || cached.scope !== cacheScope() || !cached.packs || state.mode !== 'unlocked') return;
+    for (const [id, p] of Object.entries(cached.packs)) {
+      if (p && Array.isArray(p.items) && p.items.length && !dpPackMem.has(id)) dpPackMem.set(id, p);
+    }
+  } catch (_) {}
+}
+
+/* ---------- 云端分桶读取与写入（写 notes_study/ 不触发任何 Actions） ---------- */
+function dpLoadBucket(b, force){
+  const prev = dpBucketMeta.get(b);
+  if (!force && prev && Date.now() - prev.at < 45000) return Promise.resolve(prev.packs);
+  if (dpBucketInflight.has(b)) return dpBucketInflight.get(b);
+  const cl = state.client, ep = dpEpoch;
+  if (state.mode !== 'unlocked' || !cl) return Promise.resolve({});
+  const job = (async () => {
+    const r = await cl.getRawText(dpBucketPath(b), cl.branch || 'main');
+    if (ep !== dpEpoch || cl !== state.client) return {};
+    let data = null;
+    if (r && r.status === 200 && r.text) { try { data = JSON.parse(r.text); } catch (_) {} }
+    const cloudPacks = (data && typeof data.packs === 'object' && data.packs) ? data.packs : {};
+    const mergedForBucket = {};
+    for (const [id, p] of Object.entries(cloudPacks)) {
+      if (!p || !Array.isArray(p.items) || !p.items.length) continue;
+      const local = dpPackMem.get(id);
+      // 本地若刚算出更新的包（尚未推送完成）则不被云端旧包覆盖
+      if (local && String(local.updated_at || '') > String(p.updated_at || '')) {
+        mergedForBucket[id] = local;
+      } else {
+        dpPackMem.set(id, p);
+        mergedForBucket[id] = p;
+      }
+    }
+    // 若本地有该桶刚写入的新包但云端桶尚未包含，也保留在桶视图里
+    for (const [id, p] of dpPackMem.entries()) {
+      if (dpBucketOf(id) === b && !mergedForBucket[id] && String(p.updated_at || '')) mergedForBucket[id] = p;
+    }
+    dpBucketMeta.set(b, { at: Date.now(), packs: mergedForBucket });
+    return mergedForBucket;
+  })().finally(() => { if (dpBucketInflight.get(b) === job) dpBucketInflight.delete(b); });
+  dpBucketInflight.set(b, job);
+  return job;
+}
+
+function dpStageWrite(id, pack){
+  dpStageWrites.set(id, pack);
+  if (dpFlushTimer) clearTimeout(dpFlushTimer);
+  dpFlushTimer = setTimeout(() => { dpFlushTimer = null; dpFlushPendingWrites(false); }, 350);
+}
+function dpFlushPendingWrites(forceNow){
+  if (dpFlushTimer && forceNow) { clearTimeout(dpFlushTimer); dpFlushTimer = null; }
+  const ids = [...dpStageWrites.keys()];
+  if (!ids.length) return Promise.resolve({ saved: 0 });
+  const batch = {};
+  ids.forEach(id => { batch[id] = dpStageWrites.get(id); dpStageWrites.delete(id); });
+  const waiters = dpStageResolvers.splice(0);
+  const run = dpFlushChain.catch(() => {}).then(async () => {
+    const cl = state.client;
+    if (state.mode !== 'unlocked' || !cl) throw new Error('题库未解锁，预存练习包暂不写入。');
+    let totalSaved = 0;
+    const entriesAll = Object.entries(batch);
+    // 每批最多写入 20 个桶，云端已有更新同签名包则不重复写
+    const groupsByBucket = new Map();
+    for (const [id, pack] of entriesAll) {
+      const b = dpBucketOf(id);
+      if (!groupsByBucket.has(b)) groupsByBucket.set(b, []);
+      groupsByBucket.get(b).push([id, pack]);
+    }
+    const bucketKeys = [...groupsByBucket.keys()];
+    const savedIdSet = new Set();
+    for (let start = 0; start < bucketKeys.length; start += 20) {
+      const subBuckets = bucketKeys.slice(start, start + 20);
+      const clNow = state.client;
+      if (state.mode !== 'unlocked' || clNow !== cl) throw new Error('会话已变化，停止写入预存练习包。');
+      let committedIds = [];
+      try {
+        const res = await cl.commitChanges(async ctx => {
+          const outEntries = [], okIds = [];
+          const reads = subBuckets.map(b => ctx.readJsonAtHead(dpBucketPath(b), { version: 1, algo: DP_ALGO_VER, updated_at: '', packs: {} }));
+          const idxPromise = ctx.readJsonAtHead('data/index.json', { items: [] }).catch(() => ({ items: [] }));
+          const pendPromise = ctx.readJsonAtHead('data/pending.json', { items: [] }).catch(() => ({ items: [] }));
+          const [rawBuckets, idxData, pendData] = await Promise.all([Promise.all(reads), idxPromise, pendPromise]);
+          const validIds = new Set();
+          (Array.isArray(idxData?.items) ? idxData.items : []).forEach(x => { if (x && x.id) validIds.add(x.id); });
+          (Array.isArray(pendData?.items) ? pendData.items : []).forEach(x => { if (x && x.id) validIds.add(x.id); });
+          (allCatItems() || []).forEach(x => { if (x && x.id) validIds.add(x.id); });
+
+          subBuckets.forEach((b, i) => {
+            const cloud = rawBuckets[i] && typeof rawBuckets[i] === 'object' ? rawBuckets[i] : { packs: {} };
+            const cloudPacks = (cloud.packs && typeof cloud.packs === 'object') ? cloud.packs : {};
+            const merged = Object.assign({}, cloudPacks);
+            let dirty = false;
+            for (const k of Object.keys(merged)) {
+              if (!validIds.has(k)) { delete merged[k]; dirty = true; }
+            }
+            for (const [id, pack] of groupsByBucket.get(b)) {
+              if (!validIds.has(id) && !findItem(id)) { if (merged[id]) { delete merged[id]; dirty = true; } okIds.push(id); continue; }
+              const ex = merged[id];
+              if (ex && ex.sig === pack.sig && String(ex.updated_at || '') >= String(pack.updated_at || '')) {
+                okIds.push(id); continue;
+              }
+              merged[id] = pack;
+              dirty = true;
+              okIds.push(id);
+            }
+            if (dirty) outEntries.push({ path: dpBucketPath(b), content: JSON.stringify({ version: 1, algo: DP_ALGO_VER, updated_at: new Date().toISOString(), packs: merged }) });
+          });
+          return { entries: outEntries, result: { okIds } };
+        }, 'chore: update precomputed practice packs', 4);
+        committedIds = (res && res.result && Array.isArray(res.result.okIds)) ? res.result.okIds : subBuckets.flatMap(b => groupsByBucket.get(b).map(x => x[0]));
+      } catch (err) {
+        if (err && err.message && String(err.message).includes('没有任何需要提交的更改')) {
+          committedIds = subBuckets.flatMap(b => groupsByBucket.get(b).map(x => x[0]));
+        } else throw err;
+      }
+      committedIds.forEach(id => savedIdSet.add(id));
+    }
+    // 更新桶缓存时间，避免紧接着回读旧快照覆盖内存
+    const now = Date.now();
+    dpSubBucketsTouch(savedIdSet, now);
+    dpPersistLocalSoon();
+    return { saved: savedIdSet.size };
+  });
+  dpFlushChain = run.then(() => {}, () => {});
+  return run.then(res => {
+    waiters.forEach(w => { try { w.resolve(res); } catch (_) {} });
+    return res;
+  }).catch(err => {
+    // 失败：这批写回重试队列尾部（内存中的包仍可立即练习）
+    for (const [id, pack] of Object.entries(batch)) {
+      if (!dpStageWrites.has(id)) dpStageWrites.set(id, pack);
+    }
+    waiters.forEach(w => { try { w.resolve({ saved: 0, error: err.message || String(err) }); } catch (_) {} });
+    if (!dpFlushTimer && state.mode === 'unlocked') {
+      dpFlushTimer = setTimeout(() => { dpFlushTimer = null; dpFlushPendingWrites(false); }, 12000);
+    }
+    return { saved: 0, error: err.message || String(err) };
+  });
+}
+function dpSubBucketsTouch(savedIds, now){
+  const byB = new Map();
+  for (const id of savedIds) {
+    const b = dpBucketOf(id);
+    if (!byB.has(b)) byB.set(b, {});
+    const p = dpPackMem.get(id);
+    if (p) byB.get(b)[id] = p;
+  }
+  for (const [b, part] of byB.entries()) {
+    const prev = dpBucketMeta.get(b);
+    const basePacks = (prev && prev.packs) ? Object.assign({}, prev.packs) : {};
+    for (const [id, p] of dpPackMem.entries()) if (dpBucketOf(id) === b) basePacks[id] = p;
+    dpBucketMeta.set(b, { at: now, packs: basePacks });
+  }
+}
+function dpSavePackImmediate(id, pack){
+  dpStageWrite(id, pack);
+  // 单题立即 flush：把当前已 stage 的同批一并安全提交
+  return new Promise(resolve => {
+    dpStageResolvers.push({ ids: new Set([id]), resolve });
+    dpFlushPendingWrites(true);
+  });
+}
+
+/* ---------- 参考库预匹配索引与算包 ---------- */
+async function dpEnsureRefIndex(){
+  const cl = state.client;
+  if (!cl || state.mode !== 'unlocked') throw new Error('题库未解锁');
+  if (dpRefIndex && dpSessionClient === cl) return dpRefIndex;
+  if (dpRefIndexPromise) return dpRefIndexPromise;
+  dpRefIndexPromise = (async () => {
+    const rows = await refSource();
+    await dpSleep(20);
+    if (cl !== state.client || state.mode !== 'unlocked') throw new Error('会话已变化');
+    const idx = dpBuildRefIndex(rows);
+    dpRefIndex = idx;
+    dpSessionClient = cl;
+    return idx;
+  })().catch(err => { dpRefIndexPromise = null; throw err; });
+  return dpRefIndexPromise;
+}
+function dpComputePackForBase(base, refIdx){
+  const ownPool = dpBuildOwnPool(state.solved || []);
+  const items = dpCleanPackItems(dpComputePackItems(base, refIdx, ownPool, DP_TARGET_COUNT));
+  return { updated_at: new Date().toISOString(), sig: dpPackSig(base), items };
+}
+// 后台预匹配：算包立即进内存可用 + 攒批写云端桶持久化
+async function dpComputeBackgroundPack(base){
+  if (dpGetPackRecord(base.id)) return dpGetPackRecord(base.id);
+  const refIdx = await dpEnsureRefIndex();
+  if (state.mode !== 'unlocked') throw new Error('未解锁');
+  const pack = dpComputePackForBase(base, refIdx);
+  if (pack.items.length) {
+    dpPackMem.set(base.id, pack);
+    dpStageWrite(base.id, pack);
+  }
+  return pack;
+}
+// 点击时兜底（仅用于极端尚未备好情况）：确保算好并持久化到云端桶后才返回
+async function dpEnsurePackNow(base){
+  const exist = dpGetPackRecord(base.id);
+  if (exist) {
+    // 已有本地有效包：触发一次静默持久化确保云端也有，但不阻塞开练
+    return exist;
+  }
+  if (dpEnsureInflight.has(base.id)) return dpEnsureInflight.get(base.id);
+  const p = (async () => {
+    const refIdx = await dpEnsureRefIndex();
+    const pack = dpComputePackForBase(base, refIdx);
+    dpPackMem.set(base.id, pack);
+    if (pack.items.length) await dpSavePackImmediate(base.id, pack);
+    return pack;
+  })().finally(() => { dpEnsureInflight.delete(base.id); dpRefreshDrillButton(base.id); });
+  dpEnsureInflight.set(base.id, p);
+  return p;
+}
+
+/* ---------- 后台预匹配队列（导入/解答入库后自动备题） ---------- */
+function dpEnqueueIds(ids, priority){
+  const uniqueIds = [...new Set((ids || []).filter(Boolean))];
+  if (!uniqueIds.length) return;
+  if (priority) {
+    const setP = new Set(uniqueIds);
+    const fresh = uniqueIds.filter(id => !dpQueuedSet.has(id));
+    dpQueue = uniqueIds.concat(dpQueue.filter(id => !setP.has(id)));
+    fresh.forEach(id => dpQueuedSet.add(id));
+    dpKickQueue();
+    return;
+  }
+  const fresh = uniqueIds.filter(id => !dpQueuedSet.has(id));
+  fresh.forEach(id => { dpQueue.push(id); dpQueuedSet.add(id); });
+  if (fresh.length) dpKickQueue();
+}
+function dpKickQueue(){
+  if (dpRunning) return;
+  if (state.mode !== 'unlocked' || !state.client) return;
+  dpRunning = true;
+  (async () => {
+    const ep = dpEpoch, cl = state.client;
+    try {
+      while (dpQueue.length) {
+        if (ep !== dpEpoch || cl !== state.client || state.mode !== 'unlocked') break;
+        if (document.hidden) { await dpSleep(1200); continue; }
+        const id = dpQueue.shift();
+        dpQueuedSet.delete(id);
+        const it = findItem(id);
+        if (!it || !verified(it)) {
+          if (it && !it.status) dpWatchingIds.add(id);
+          continue;
+        }
+        try {
+          if (!dpGetPackRecord(id)) {
+            // 先看云端桶是否已备好（其他设备备好的直接拿来用）
+            await dpLoadBucket(dpBucketOf(id), false).catch(() => {});
+          }
+          if (!dpGetPackRecord(id)) await dpComputeBackgroundPack(it);
+        } catch (_) {
+          // 单题失败不中断整批，稍后由维护定时器再扫
+        }
+        dpRefreshDrillButton(id);
+        // 若用户正打开该题详情页但未开弹窗，顺手更新按钮
+        await dpSleep(30);
+      }
+    } finally {
+      dpRunning = false;
+      dpFlushPendingWrites(true).catch(() => {});
+      if (dpQueue.length && state.mode === 'unlocked') setTimeout(dpKickQueue, 400);
+    }
+  })();
+}
+function dpScanAndEnqueue(forceRescan){
+  if (state.mode !== 'unlocked' || !state.client) return;
+  // 同步到本地 pending 队列里的新导入题（不论哪个设备或渠道导入）一律加入关注，解答入库后自动备题
+  for (const it of (state.pending || [])) {
+    if (it && it.id && !verified(it)) dpWatchingIds.add(it.id);
+  }
+  // 优先检查关注中的待解答题是否已解答入库
+  const readyFromWatching = [];
+  for (const id of [...dpWatchingIds]) {
+    const it = findItem(id);
+    if (it && verified(it)) { dpWatchingIds.delete(id); readyFromWatching.push(id); }
+    else if (!it) dpWatchingIds.delete(id);
+  }
+  const need = [];
+  for (const it of (state.solved || [])) {
+    if (!it || !verified(it)) continue;
+    const isNew = !dpSeenSolvedIds.has(it.id);
+    dpSeenSolvedIds.add(it.id);
+    if (dpGetPackRecord(it.id)) continue;
+    if (dpQueuedSet.has(it.id)) continue;
+    // 一律先确认云端所在桶没有现成包再入队计算，避免新设备/多设备场景重复下载参考库白算
+    const b = dpBucketOf(it.id);
+    const bLoaded = dpBucketMeta.has(b);
+    if (bLoaded && !forceRescan) {
+      need.push(it.id);
+    } else {
+      const ep = dpEpoch, cl = state.client;
+      dpLoadBucket(b, !bLoaded ? false : true).then(() => {
+        if (ep !== dpEpoch || cl !== state.client) return;
+        const cur = findItem(it.id);
+        if (cur && verified(cur) && !dpGetPackRecord(cur.id)) dpEnqueueIds([cur.id], isNew);
+        dpRefreshDrillButton(it.id);
+      }).catch(() => {
+        if (ep === dpEpoch && state.mode === 'unlocked') dpEnqueueIds([it.id], false);
+      });
+    }
+  }
+  const bankIds = new Set((allCatItems() || []).map(x => x && x.id).filter(Boolean));
+  const orphanIds = [...dpPackMem.keys()].filter(id => !bankIds.has(id) && !dpWatchingIds.has(id));
+  if (orphanIds.length) {
+    orphanIds.forEach(id => { dpPackMem.delete(id); dpStageWrites.set(id, { updated_at: '', sig: '', items: [] }); });
+    if (dpFlushTimer) clearTimeout(dpFlushTimer);
+    dpFlushTimer = setTimeout(() => { dpFlushTimer = null; dpFlushPendingWrites(false); }, 1200);
+  }
+  dpEnqueueIds(readyFromWatching, true);
+  dpEnqueueIds(need, false);
+  for (const id of need) dpRefreshDrillButton(id);
+}
+function dpWarmAllBuckets(){
+  if (dpWarmStarted || state.mode !== 'unlocked' || !state.client) return;
+  dpWarmStarted = true;
+  const ep = dpEpoch, cl = state.client;
+  (async () => {
+    const allB = [];
+    for (let i = 0; i < DP_BUCKET_COUNT; i++) allB.push('b' + String(i).padStart(2, '0'));
+    for (let i = 0; i < allB.length; i += 8) {
+      if (ep !== dpEpoch || cl !== state.client || state.mode !== 'unlocked') return;
+      await Promise.all(allB.slice(i, i + 8).map(b => dpLoadBucket(b, false).catch(() => ({}))));
+      await dpSleep(50);
+    }
+    if (ep === dpEpoch && cl === state.client && state.mode === 'unlocked') {
+      dpScanAndEnqueue(true);
+    }
+  })();
+}
+function dpOnBankUpdated(){
+  if (state.mode !== 'unlocked') return;
+  dpScanAndEnqueue(false);
+}
+function dpOnUploaded(uploadedItems){
+  (uploadedItems || []).forEach(x => { if (x && x.id) dpWatchingIds.add(x.id); });
+}
+function dpStartSession(){
+  dpEpoch++;
+  const ep = dpEpoch, cl = state.client;
+  dpSessionClient = cl;
+  dpRefIndex = null;
+  dpRefIndexPromise = null;
+  dpQueue = []; dpQueuedSet = new Set();
+  dpWatchingIds = new Set(); dpSeenSolvedIds = new Set();
+  dpStageWrites = new Map(); dpStageResolvers = [];
+  dpEnsureInflight = new Map();
+  dpBucketMeta = new Map(); dpBucketInflight = new Map();
+  dpWarmStarted = false;
+  (async () => {
+    await dpWarmLocalCache();
+    if (ep !== dpEpoch || cl !== state.client || state.mode !== 'unlocked') return;
+    // 先用本地缓存把按钮显示更新出来，再拉云端桶与扫描补齐
+    dpWarmAllBuckets();
+    dpScanAndEnqueue(false);
+  })();
+  if (dpMaintenanceTimer) clearInterval(dpMaintenanceTimer);
+  dpMaintenanceTimer = setInterval(() => {
+    if (ep !== dpEpoch || state.mode !== 'unlocked' || !state.client || document.hidden) return;
+    dpScanAndEnqueue(false);
+    dpKickQueue();
+  }, 20000);
+  document.addEventListener('visibilitychange', dpVisResume);
+}
+function dpVisResume(){
+  if (!document.hidden && state.mode === 'unlocked') { dpScanAndEnqueue(false); dpKickQueue(); }
+}
+function dpStopSession(){
+  dpEpoch++;
+  if (dpMaintenanceTimer) { clearInterval(dpMaintenanceTimer); dpMaintenanceTimer = null; }
+  if (dpFlushTimer) { clearTimeout(dpFlushTimer); dpFlushTimer = null; }
+  if (dpLocalSaveTimer) { clearTimeout(dpLocalSaveTimer); dpLocalSaveTimer = null; }
+  document.removeEventListener('visibilitychange', dpVisResume);
+  dpPackMem = new Map(); dpBucketMeta = new Map(); dpBucketInflight = new Map();
+  dpQueue = []; dpQueuedSet = new Set(); dpRefIndex = null; dpRefIndexPromise = null;
+  dpWatchingIds = new Set(); dpSeenSolvedIds = new Set();
+  dpStageWrites = new Map(); dpStageResolvers = []; dpEnsureInflight = new Map();
+  dpWarmStarted = false; dpRunning = false;
+}
+
+/* ---------- 调试与验证接口 ---------- */
+window.WQDrillPrep = {
+  version: 'v11.13.0-study',
+  status(){ return { queue: dpQueue.length, queuedIds: [...dpQueuedSet], running: dpRunning, cachedPacks: dpPackMem.size, loadedBuckets: dpBucketMeta.size, refIndexed: !!dpRefIndex, watching: dpWatchingIds.size, stagedWrites: dpStageWrites.size }; },
+  packItems(id){ const p = dpGetPackRecord(id); return p ? JSON.parse(JSON.stringify(p.items)) : null; },
+  packMeta(id){ const p = dpPackMem.get(id); return p ? { sig: p.sig, updated_at: p.updated_at, count: (p.items || []).length } : null; },
+  async flush(){ await dpFlushPendingWrites(true); if (dpFlushTimer) { clearTimeout(dpFlushTimer); dpFlushTimer = null; } if (dpStageWrites.size) await dpFlushPendingWrites(true); return true; },
+  async ensureNow(id){ const it = findItem(id); if (!it) throw new Error('not found'); await dpEnsurePackNow(it); await dpFlushPendingWrites(true); return true; },
+  scan(){ dpScanAndEnqueue(true); return true; },
+  bucketPath(id){ return dpBucketPath(dpBucketOf(id)); }
+};
+
+  function startDrill(base){
+    const d=drill={base,list:[],idx:0,seen:new Set(),busy:false,looked:false,failed:false,waitingPackId:null};
+    state.modalOpen='drill';
+    d.more=async()=>{d.looked=true;if(drill===d)drawDrill(d);};
+    const local=dpGetPackItems(base);
+    if(local.length){
+      d.list=local;d.looked=true;d.busy=false;
+      drawDrill(d);return;
+    }
+    d.busy=true;drawDrill(d);
+    const ep=dpEpoch,cl=state.client;
+    (async()=>{
+      // 第一步：只读取已持久化备好的练习包（本机缓存或云端桶），不现场匹配题库
+      try{await dpLoadBucket(dpBucketOf(base.id),true);}catch(_){}
+      if(ep!==dpEpoch||cl!==state.client||drill!==d||state.modalOpen!=='drill')return;
+      let items=dpGetPackItems(base);
+      if(!items.length){
+        // 极端情况：云端与本机均未备过该题（例如刚导入尚未备完），走同一预匹配管线生成、持久化入包后再练习
+        d.waitingPackId=base.id;d.busy=true;drawDrill(d);
+        try{await dpEnsurePackNow(base);}catch(_){d.failed=true;}
+        if(ep!==dpEpoch||cl!==state.client||drill!==d||state.modalOpen!=='drill')return;
+        items=dpGetPackItems(base);
+      }
+      d.busy=false;d.waitingPackId=null;
+      if(items.length){d.list=items;d.looked=true;}
+      else if(!d.failed)d.failed=true;
       drawDrill(d);
-    };
-    d.more=more;
-    if(!d.list.length)more();else drawDrill(d);
+    })();
   }
   function drawDrill(d){
     const x=d.list[d.idx],root=document.getElementById('modal-root');
     const step=d.idx+1;
     const last=step>=d.list.length&&d.looked;
     const button=(k,label,fill=false)=>'<button class="btn btn-'+(fill?'primary':'ghost')+'" data-drill="'+k+'">'+label+'</button>';
+    const emptyMsg=d.busy?(d.waitingPackId?'正在为这道题备好同类练习，马上开始…':'正在打开已备好的同类练习…'):(d.failed?'这道题暂未备好可靠的同类练习，请稍后再试。':'这组练习已练完。');
     root.innerHTML='<div class="overlay"><section class="sheet" id="drill-sheet" role="dialog" aria-modal="true" aria-label="同类再练">'+
       '<div class="sheet-head"><h2>同类再练</h2>'+button('end','返回原题')+'</div>'+
-      (x?'<div class="drill-sub">第 '+step+' 题 · '+escHtml(x.sourceName)+' · '+escHtml(x.level)+'</div><div class="rich" id="drill-question"></div>'+
+      (x?'<div class="drill-sub">第 '+step+' / '+d.list.length+' 题 · '+escHtml(x.sourceName)+' · '+escHtml(x.level)+'</div><div class="rich" id="drill-question"></div>'+
        (x.open?'<div class="drill-solution"><b>核对解析 · '+escHtml(x.why)+'</b><div class="rich" id="drill-answer"></div></div>':'')+
-       '<div class="drill-note">'+(x.voted?(x.voted==='yes'?'已掌握':'已记错')+' · '+recordText(recordFor(d.base)):'仅在本机记录练习结果，不自动收录。')+'</div>'+
+       '<div class="drill-note">'+(x.voted?(x.voted==='yes'?'已掌握':'已记错')+' · '+recordText(recordFor(d.base)):'导入时已备好 · 练习记录仅保存在本机')+'</div>'+
        '<div class="drill-ops">'+(!x.open?button('reveal','核对答案',true):!x.voted?button('no','仍做错')+button('yes','做对了',true):last?button('end','完成练习',true):'')+
        (!last?button('next',x.voted?'下一题':'跳过',!!x.voted):'')+'</div>':
-       '<p role="status">'+(d.busy?'正在查找不同的同类题…':d.failed?'参考题库暂时无法读取，请稍后重试。':d.idx?'这组已练完，暂时没有更多同类题。':'未找到可靠的同类题。补充相同题型后再试。')+'</p>')+
-       '</section></div>';
+       '<p role="status">'+emptyMsg+'</p>'+
+       (!d.busy?'<div class="drill-ops">'+button('end','返回原题',true)+'</div>':''))+
+      '</section></div>';
     const sheet=root.querySelector('#drill-sheet');
     if(x){
       const parts=[displayStem(x),...(x.options||[]).map((o,i)=>/^\s*[（(]?[A-H][.．、)）]/i.test(o)?o:String.fromCharCode(65+i)+'. '+o)];
@@ -6279,9 +7457,11 @@ function renderUnlock(errMsg) {
 
     await refreshData(false);
     if (state.client === activeClient) startPolling();
+    if (state.client === activeClient) dpStartSession();
   }
 
   async function lockApp() {
+    dpStopSession();
     window.WQNotes?.reset();
     window.WQGrading?.lock?.();
     if(ink)tallyInk(ink,true);curtain?.remove();curtain=null;stopPolling(); clearDrafts(); clearLastExportUrls();
@@ -6305,7 +7485,7 @@ function renderUnlock(errMsg) {
     app.replaceChildren();
     renderQueue=[];
     await idbDel('unlockKey');
-    await Promise.all(['dataCache','study-cache/history','study-cache/guides'].map(idbDel));
+    await Promise.all(['dataCache','study-cache/history','study-cache/guides',DP_LOCAL_CACHE_KEY].map(idbDel));
     closeModal();
     renderUnlock('');
     toast('已锁定题库，收藏和复习进度已保留');
@@ -6353,13 +7533,22 @@ function cacheScope() {
         state.syncError = '';
         if (data.unchanged) {
           window.WQNotes?.synced?.(client);
+          dpOnBankUpdated();
           return;
         }
+        const bankSig = rows => (rows || []).map(x => x && (x.id + ':' + String(x.updated_at || ''))).join('|');
+        const sameBankContent = bankSig(data.solved) === bankSig(state.solved) && bankSig(data.pending) === bankSig(state.pending) && (state.solved.length > 0 || state.pending.length > 0);
         client.revision = data.head;
+        if (sameBankContent) {
+          window.WQNotes?.synced?.(client);
+          dpOnBankUpdated();
+          return;
+        }
         state.pending = data.pending;
         state.solved = data.solved;
         try { window.WQNotes?.onBank?.(client,data); } catch (_) { /* never block bank sync */ }
         changed = true;
+        dpOnBankUpdated();
         const keep = new Set(state.pending.flatMap(p=>p.image_paths || []));
         Object.keys(state.localImgPreview || {}).forEach(path=>{
           if (!keep.has(path)) { URL.revokeObjectURL(state.localImgPreview[path]); delete state.localImgPreview[path]; }
@@ -10667,6 +11856,7 @@ if(state.uploading)return;
       state.pending = uploadedItems.concat(existPending);
       renderApp();
       toast('已收录，解答和复核完成后会自动更新知识点。');
+      dpOnUploaded(uploadedItems);
 
       // 后台静默拉取仓库最新状态，不阻塞首屏显示
       refreshData(true, true);

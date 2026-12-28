@@ -4225,8 +4225,11 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
   }
 
   function wqWrapBareLatexLine(line) {
-    if (line.indexOf('\\') < 0 || !/\\[a-zA-Z]+/.test(line)) return line;
-    const matches = Array.from(line.matchAll(/\\[a-zA-Z]+/g));
+    if (!line) return line;
+    const hasCmd = line.indexOf('\\') >= 0 && /\\[a-zA-Z]+/.test(line);
+    // 快速预筛：既没有 LaTeX 命令，也没有上下标符，直接返回，零开销
+    if (!hasCmd && line.indexOf('^') < 0 && line.indexOf('_') < 0) return line;
+    const matches = hasCmd ? Array.from(line.matchAll(/\\[a-zA-Z]+/g)) : [];
     const n = line.length;
     const spans = [];
     for (let k = 0; k < matches.length; k++) {
@@ -4244,6 +4247,111 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
       const seg = line.slice(l, r);
       if (l < r && /\\[a-zA-Z]+/.test(seg)) spans.push([l, r]);
     }
+
+    // 新增：识别不含反斜杠的裸公式片段（如 2e^{2y}/(1-xe^y)^2、[2e^{2y}-xe^{3y}]/(1-xe^y)^3、d^{2y}/dx^{2}、x_1）
+    const EXTRA_MATH_CHARS = new Set("（）【】×÷±∞≤≥≠≈∈∑∫√∂∇∪∩αβγδεζηθικλμνξπρστυφχψωΑΒΓΔΕΖΗΘΛΞΠΣΦΨΩ°".split(""));
+    function isBareMathCh(ch) {
+      return WQ_MATH_SPAN_CHARS.has(ch) || EXTRA_MATH_CHARS.has(ch);
+    }
+    function normFullWidth(s) {
+      return s.replace(/（/g, '(').replace(/）/g, ')').replace(/【/g, '[').replace(/】/g, ']')
+        .replace(/×/g, '\\times ').replace(/÷/g, '\\div ')
+        .replace(/−/g, '-').replace(/–/g, '-');
+    }
+    function trimBareSeg(rawSeg) {
+      let s = normFullWidth(rawSeg).trim();
+      s = s.replace(/^[(),;:.\s]+/, '');
+      let guard = 0;
+      while (s && guard++ < 8) {
+        const before = s;
+        s = s.replace(/\s+$/, '');
+        // 去掉右侧无匹配左括号的孤立 ) 或 ]，以及句尾标点 , ; . :
+        if (s.endsWith(')') || s.endsWith(']')) {
+          const open = s.endsWith(')') ? '(' : '[';
+          const close = s.slice(-1);
+          let oc = 0, cc = 0;
+          for (let i = 0; i < s.length; i++) { if (s[i] === open) oc++; else if (s[i] === close) cc++; }
+          if (cc > oc) { s = s.slice(0, -1); continue; }
+        }
+        if (/[,;:.]$/.test(s)) { s = s.slice(0, -1); continue; }
+        if (s !== before) continue;
+        break;
+      }
+      // 去掉左端无匹配右括号的孤立右括号或多余开括号仅当紧邻中文已无法判断时保守只去左端右括号
+      while (s.startsWith(')') || s.startsWith(']')) {
+        const open = s[0] === ')' ? '(' : '[';
+        const close = s[0];
+        let oc = 0, cc = 0;
+        for (let i = 0; i < s.length; i++) { if (s[i] === open) oc++; else if (s[i] === close) cc++; }
+        if (cc > oc) s = s.slice(1).replace(/^\s+/, '');
+        else break;
+      }
+      // 去掉左端残留逗号分号冒号
+      s = s.replace(/^[,:;]+/, '');
+      return s;
+    }
+
+    let i = 0;
+    while (i < n) {
+      if (!isBareMathCh(line[i])) { i++; continue; }
+      let j = i;
+      while (j < n && isBareMathCh(line[j])) j++;
+      // [i, j) 是一段连续候选数学字符；检查是否与已有反斜杠 span 重叠，若重叠则跳过内部已覆盖部分
+      let overlapped = false;
+      for (let k = 0; k < spans.length; k++) {
+        if (i < spans[k][1] && j > spans[k][0]) { overlapped = true; break; }
+      }
+      if (!overlapped) {
+        const rawSeg = line.slice(i, j);
+        const seg = trimBareSeg(rawSeg);
+        if (seg) {
+          // 在 rawSeg 中定位 trim 后 seg 的实际位置（用首尾索引精确对齐，避免 normFullWidth 长度变化影响偏移）
+          let sStart = i, sEnd = j;
+          while (sStart < sEnd && line[sStart] === ' ') sStart++;
+          while (sEnd > sStart && (line[sEnd - 1] === ' ' || ',;:'.indexOf(line[sEnd - 1]) >= 0)) sEnd--;
+          // 用规范化后内容二次确认长度一致的切片（若 normFullWidth 改变了长度如 ×->\times 则用重新搜索位置）
+          let piece = line.slice(sStart, sEnd);
+          const check = trimBareSeg(piece);
+          if (!check) { i = j; continue; }
+          // 校验触发条件：
+          const hasCaret = seg.indexOf('^') >= 0 && !/^\[\^[A-Za-z0-9_+-]+\]$/.test(seg) && /\^[A-Za-z0-9{(+\-]/.test(seg);
+          const noSpace = !/\s/.test(seg);
+          const hasUnderscore = seg.indexOf('_') >= 0 && /_[{0-9A-Za-z]/.test(seg);
+          const okCaret = hasCaret && seg.length >= 3;
+          const okUnder = !hasCaret && noSpace && seg.length >= 3 && /_\{?\d|_[A-Za-z](?![A-Za-z])/.test(seg) && !/^\d+_\d+$/.test(seg) && seg[0] !== '_';
+          if (okCaret || okUnder) {
+            // 把 seg 映射回原文在 [sStart, sEnd) 内可包裹的边界：逐边剥离直到 trimBareSeg(line.slice(a,b)) === seg 或长度耗尽
+            let a = sStart, b = sEnd;
+            while (a < b && line[a] === ' ') a++;
+            while (b > a && /[\s,;:]/.test(line[b - 1])) b--;
+            // 对右端不配对的 ）/)/] 及句尾 . 做精确位置收缩
+            for (let t = 0; t < 12 && b > a; t++) {
+              const cur = line.slice(a, b);
+              const normCur = trimBareSeg(cur);
+              if (normCur === seg) break;
+              // 找到第一个不属于 seg 的位置（从右往左收缩或从左往右前进）
+              const normSliceA1 = trimBareSeg(line.slice(a + 1, b));
+              const normSliceB1 = trimBareSeg(line.slice(a, b - 1));
+              if (normSliceB1 === seg) { b = b - 1; break; }
+              if (normSliceA1 === seg) { a = a + 1; continue; }
+              // 若还没匹配上，按尾部或头部差值步进
+              if (normCur.length > seg.length) {
+                if (seg.startsWith(normCur.slice(0, Math.min(seg.length, 2))) && normCur.endsWith(')')) b--;
+                else if (cur[0] === ',' || cur[0] === '(') a++;
+                else b--;
+              } else {
+                break;
+              }
+            }
+            if (b > a) {
+              spans.push([a, b]);
+            }
+          }
+        }
+      }
+      i = j;
+    }
+
     if (!spans.length) return line;
     spans.sort(function (a, b) { return a[0] - b[0]; });
     const merged = [];
@@ -4258,7 +4366,13 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
     let out = '', cur = 0;
     for (let i = 0; i < merged.length; i++) {
       const l = merged[i][0], r = merged[i][1];
-      out += line.slice(cur, l) + '$' + line.slice(l, r) + '$';
+      // 包裹前把片段内部的全角括号/乘除号规范化（不改变非包裹文本）
+      const innerRaw = line.slice(l, r);
+      let innerNorm = innerRaw;
+      if (innerRaw.indexOf('（') >= 0 || innerRaw.indexOf('）') >= 0 || innerRaw.indexOf('×') >= 0 || innerRaw.indexOf('÷') >= 0) {
+        innerNorm = normFullWidth(innerRaw);
+      }
+      out += line.slice(cur, l) + '$' + innerNorm + '$';
       cur = r;
     }
     out += line.slice(cur);
@@ -15600,33 +15714,17 @@ if(state.uploading)return;
   }
 
   function mathifyNotes(s) {
-    var text = String(s || '');
-    if (text.indexOf('$') !== -1) return text;
-    var out = [];
-    // 按中文与中文标点切分，仅把含 ^ 或 _ 的非中文片段转成 $...$ 公式
-    var parts = text.split(/([\u3000-\u303f\u4e00-\u9fff\uff00-\uffef\u201c\u201d\u2018\u2019]+)/);
-    for (var i = 0; i < parts.length; i++) {
-      var seg = parts[i];
-      if (seg && (seg.indexOf('^') !== -1 || seg.indexOf('_') !== -1) && /^[0-9a-zA-Z()+\-*/=.,×÷\s\^_]+$/.test(seg)) {
-        var m = seg.trim();
-        if (m) {
-          m = m.replace(/×/g, '\\times ').replace(/÷/g, '\\div ')
-               .replace(/\^([0-9a-zA-Z+-]+)/g, '^{$1}').replace(/_([0-9a-zA-Z+-]+)/g, '_{$1}');
-          out.push('$' + m + '$');
-          continue;
-        }
-      }
-      out.push(seg);
-    }
-    return out.join('');
+    // 裸公式统一交由 renderRich -> normalizeExamMd -> wqWrapBareLatexLine 处理，避免局部白名单误切漏包
+    return s == null ? "" : String(s);
   }
 
   function fillCommentRich(el, txt) {
     var b = bridge();
+    var rawTxt = txt == null ? "" : String(txt);
     if (b && b.renderRich) {
-      try { b.renderRich(el, mathifyNotes(txt)); return; } catch (e) {}
+      try { b.renderRich(el, rawTxt); return; } catch (e) {}
     }
-    el.textContent = txt;
+    el.textContent = rawTxt;
   }
 
   function fmtTime(iso) {
@@ -17462,7 +17560,7 @@ if(state.uploading)return;
     if (it.legible_note) {
       var leg = document.createElement('div');
       leg.className = 'wqg-legible';
-      leg.textContent = it.legible_note;
+      rich(leg, it.legible_note);
       main.appendChild(leg);
     }
 
@@ -17508,7 +17606,7 @@ if(state.uploading)return;
     if (it.verify_evidence) {
       var ver = document.createElement('div');
       ver.className = 'wqg-verify';
-      ver.textContent = '核验依据：' + it.verify_evidence;
+      rich(ver, '核验依据：' + it.verify_evidence);
       details.appendChild(ver);
     }
     main.appendChild(details);

@@ -5595,7 +5595,7 @@ const missingMedia=s=>/如图|见图|下图|图示|图中|图所示|下表|如�
 /* 同类练习同考点精确配对核心 v2（纯函数、无 DOM 依赖，网页与离线 Node 校验共用） */
 const DP_TARGET_COUNT = 12;
 const DP_TOPIC_NAMES = {"lim_eqiv": "等价无穷小求极限", "lim_tay": "泰勒展开求极限", "lim_root": "根式有理化求极限", "lim_pow": "幂指函数极限计算", "lim_inf": "无穷大比阶与有理分式极限", "lim_side": "左右极限与分段函数极限", "lim_param": "已知极限反求常数", "tay_coeff": "泰勒展开比较系数求常数", "inf_comp": "无穷小阶数高低比较", "inf_param": "无穷小等价/同阶反求参数", "seq_rec": "递推数列极限与单调有界", "seq_sum": "数列和式乘积极限与夹逼", "seq_misc": "具体通项数列极限", "lim_concept": "极限概念与性质辨析", "cont_point": "连续性与间断点判断", "asymp": "曲线渐近线方程与条数", "lop_concept": "洛必达法则适用条件辨析", "hd_calc": "高阶导数值计算", "inv_deriv": "反函数求导", "imp_deriv": "隐函数求导", "par_deriv": "参数方程求导", "comp_deriv": "复合函数求导与微分计算", "der_def": "导数定义与可导性求值", "diff_concept": "微分概念辨析", "tangent": "切线与法线方程", "mon_extr": "单调性与极值最值", "concav_infl": "凹凸性与拐点", "curv": "曲率与曲率圆", "mvt_eq": "微分中值定理等式证明", "ineq_proof": "函数不等式证明", "roots": "方程根与零点个数讨论", "tay_app": "泰勒中值与余项应用", "indef_int": "不定积分计算", "def_int": "定积分计算", "var_int": "变限积分函数求导与极限", "imp_int_calc": "反常积分计算", "imp_int_conv": "反常积分敛散判别", "int_app": "定积分几何应用", "int_phys": "定积分物理应用", "int_proof": "积分等式与不等式证明", "int_concept": "定积分概念性质与大小比较", "m_diff_concept": "多元连续偏导可微概念辨析", "m_partial": "多元复合函数一阶偏导计算", "m_high_partial": "多元高阶偏导数计算", "m_implicit": "多元隐函数偏导计算", "m_extreme": "多元函数无条件极值", "m_cond_ext": "条件极值与闭区域最值", "m_tplane": "曲面切平面与曲线切线", "m_grad": "方向导数与梯度", "m_lim": "二元函数重极限", "dint_calc": "二重积分计算", "dint_swap": "交换积分次序与坐标系转化", "tint": "三重积分计算", "line1": "第一类曲线积分", "line2": "第二类曲线积分与格林公式", "surf1": "第一类曲面积分", "surf2": "第二类曲面积分与高斯公式", "ser_conv": "数项级数敛散性判别", "ser_ps_dom": "幂级数收敛半径与收敛域", "ser_ps_sum": "幂级数与数项级数求和", "ser_expand": "函数展开成幂级数", "ser_fourier": "傅里叶级数", "ode_1st": "一阶微分方程求解", "ode_reduc": "可降阶高阶微分方程", "ode_lin2": "常系数线性微分方程求解", "ode_struct": "线性微分方程解的结构", "ode_app": "微分方程综合应用", "sp_vec": "空间向量运算", "sp_plane": "平面与空间直线方程", "sp_surf": "曲面方程与空间曲线", "la_det_num": "具体行列式计算", "la_det_abs": "抽象行列式求值", "la_mat_op": "矩阵运算与逆矩阵", "la_adj": "伴随矩阵性质与计算", "la_elem": "初等矩阵与初等变换", "la_rank": "矩阵的秩", "la_vec_rel": "线性相关与线性表出", "la_vec_basis": "极大无关组与向量空间", "la_sys": "线性方程组解的结构与求解", "la_eig": "特征值与特征向量", "la_sim": "相似矩阵与相似对角化", "la_sym": "实对称矩阵正交对角化", "la_quad": "二次型化标准形与惯性指数", "la_posdef": "正定二次型与合同判定", "p_event": "事件概率与全概率贝叶斯", "p_classic": "古典几何概型与伯努利试验", "p_indep": "随机事件独立性", "p_dist1": "一维随机变量分布函数与密度", "p_common": "常见一维概率分布", "p_func1": "一维随机变量函数的分布", "p_joint": "二维联合边缘条件分布与独立性", "p_func2": "二维随机变量函数的分布", "p_expvar": "数学期望与方差计算", "p_cov": "协方差相关系数与相关性", "p_lln": "切比雪夫大数定律与中心极限", "p_stat": "统计量数字特征与抽样分布", "p_est": "矩估计与最大似然估计", "p_eval": "估计评选标准与区间估计"};
-const DP_TOPIC_CODES = new Set(["asymp", "comp_deriv", "concav_infl", "cont_point", "curv", "def_int", "der_def", "diff_concept", "dint_calc", "dint_swap", "hd_calc", "imp_deriv", "imp_int_calc", "imp_int_conv", "indef_int", "ineq_proof", "inf_comp", "inf_param", "int_app", "int_concept", "int_phys", "int_proof", "inv_deriv", "la_adj", "la_det_abs", "la_det_num", "la_eig", "la_elem", "la_mat_op", "la_posdef", "la_quad", "la_rank", "la_sim", "la_sym", "la_sys", "la_vec_basis", "la_vec_rel", "lim_concept", "lim_eqiv", "lim_inf", "lim_param", "lim_pow", "lim_root", "lim_side", "lim_tay", "line1", "line2", "lop_concept", "m_cond_ext", "m_diff_concept", "m_extreme", "m_grad", "m_high_partial", "m_implicit", "m_lim", "m_partial", "m_tplane", "mon_extr", "mvt_eq", "ode_1st", "ode_app", "ode_lin2", "ode_reduc", "ode_struct", "p_classic", "p_common", "p_cov", "p_dist1", "p_est", "p_eval", "p_event", "p_expvar", "p_func1", "p_func2", "p_indep", "p_joint", "p_lln", "p_stat", "par_deriv", "roots", "seq_misc", "seq_rec", "seq_sum", "ser_conv", "ser_expand", "ser_fourier", "ser_ps_dom", "ser_ps_sum", "sp_plane", "sp_surf", "sp_vec", "surf1", "surf2", "tangent", "tay_app", "tay_coeff", "tint", "var_int"]);
+const DP_TOPIC_CODES = new Set(Object.keys(DP_TOPIC_NAMES).sort());
 
 function dpIsMathSubject(base) {
   const s = String(base && base.subject || '');
@@ -7297,7 +7297,7 @@ window.WQDrillPrep = {
         page.splice(0,page.length,...lines);changed(w);
       }
   }
-  // Stable question IDs keep handwriting independent of submissions and regenerated practice packs.
+  // Handwriting belongs to the question, never to a submission.
   const ideaPads=new Map();
   const ideaPath=id=>'notes_study/handwritten/'+id+'.json';
   const ideaSlot=id=>'handwritten.v1/'+cacheScope()+'/'+id;
@@ -7333,7 +7333,7 @@ window.WQDrillPrep = {
   function cacheIdea(w){
     if(w.demo||!w.active())return;
     const data={v:1,id:w.id,pages:w.data.pages,rev:w.rev,base:w.base};
-    // Snapshot before yielding, so another stroke can never share a revision.
+    // Snapshot this revision before yielding.
     const record=JSON.parse(JSON.stringify(data));
     const seq=w.seq=(w.seq||0)+1;
     w.saving=true;
@@ -9051,7 +9051,7 @@ function cacheScope() {
     let prev = searchCache.get(it);
     if (!prev || prev.note!==it.note || prev.updated!==it.updated_at) {
       prev={note:it.note,updated:it.updated_at,text:foldSearch([it.question_md,it.answer_md,it.solution_md,
-        it.my_idea,it.my_steps,it.student_work_md,it.topic_summary,...concepts(it).tags,it.note,it.error_reason,it.review_note,it.chapter,it.subject,catSubjectOf(it),...bankGroup(it),it.difficulty,...(it.options||[]),...(it.tags||[])].join(' '))};
+        it.wrong_answer_md,it.my_idea,it.my_steps,it.student_work_md,it.topic_summary,...concepts(it).tags,it.note,it.error_reason,it.review_note,it.chapter,it.subject,catSubjectOf(it),...bankGroup(it),it.difficulty,...(it.options||[]),...(it.tags||[])].join(' '))};
       searchCache.set(it,prev);
     }
     return prev.text;
@@ -9804,14 +9804,54 @@ function reviewHero() {
     return '<button type="button" class="rv-chip" data-act="rv-topic" data-topic="'+escHtml(tag)+'">'+escHtml(tag)+'</button>';
   }
   function reviewFields(it){
-    return JSON.stringify([it.tags||[],it.my_steps||'',it.my_idea||'',it.topic_summary||'']);
+    return JSON.stringify([it.tags||[],it.wrong_answer_md||'',it.topic_summary||'']);
+  }
+  // Never echo raw feedback before reveal.
+  function mistakeHint(it){
+    const e=it.error_reason||'';
+    const rules=[
+      [/展开.*阶|阶.*展开|余项/,'展开阶数与余项是否匹配？'],
+      [/等价.*替换|相消|抵消/,'替换时是否忽略了项间抵消？'],
+      [/定义域|取值范围/,'有没有漏掉取值限制？'],
+      [/负号|正负|符号/,'检查移项和括号前的符号。'],
+      [/端点|边界|分段/,'边界情况是否单独检查？'],
+      [/洛[必比]达/,'使用法则前先核对条件。'],
+      [/链式|复合函数|漏乘/,'检查内层求导有没有遗漏。'],
+      [/单位|进制/,'换算前先统一单位或进制。'],
+      [/矩阵|元素|对角/,'逐项核对矩阵元素。']
+    ];
+    return rules.find(([r])=>r.test(e))?.[1]||window.WQNotes?.hint?.(e)||'检查最先拿不准的一步。';
+  }
+  function bindOriginal(it){
+    const box=document.getElementById('rv-wrong'),c=state.client;
+    if(!box)return;
+    const body=box.querySelector('.rich');
+    const batch=String(it.note||'').match(/^作业批改归档(?:补解)?（批次 ([\w-]+)）/)?.[1];
+    const original=it.wrong_answer_md||it.student_work_md||it.my_steps;
+    box.ontoggle=async()=>{
+      if(!box.open||body.dataset.loaded)return;
+      body.dataset.loaded='1';
+      let md=original;
+      if(!md&&c&&batch){
+        body.textContent='读取原批改记录…';
+        try{
+          const r=await c.getRawText('grading_batches/'+batch+'.json',c.branch);
+          const matches=JSON.parse(r.text)?.items?.filter(x=>x.archived_id===it.id&&['wrong','partial'].includes(x.verdict)&&x.legible!==false&&gradeEligible(x));
+          if(matches?.length===1)md=matches[0].student_work_md;
+        }catch{delete body.dataset.loaded;}
+      }
+      if(!body.isConnected||c!==state.client)return;
+      if(md)renderRich(body,md);
+      else body.textContent='没有可确认的原作答。';
+    };
   }
   function ideaPanel(){
     return '<details class="idea-panel rv-fold no-print"><summary>手写思路<small role="status">自动保存</small></summary><div class="idea-board"></div></details>';
   }
   function reflection(it){
-    return '<div class="rv-note no-print"><details class="rv-meta"><summary>编辑考点与专题总结</summary>'+
+    return '<div class="rv-note no-print"><details class="rv-meta"><summary>编辑考点、错答与总结</summary>'+
       '<label>考点 · 首个用作标题<input name="tags" placeholder="多个考点用逗号分隔" value="'+escHtml((it.tags||[]).join('，'))+'"></label>'+
+      '<label>原先的错误答案<input name="wrong_answer_md" maxlength="1000" placeholder="可选，补记或更正原作答" value="'+escHtml(it.wrong_answer_md)+'"></label>'+
       '<label>专题总结<textarea name="topic_summary" rows="2" maxlength="2000">'+escHtml(it.topic_summary)+'</textarea></label>'+
       '<button class="btn btn-primary btn-sm" data-act="rv-save">保存</button></details></div>';
   }
@@ -9821,7 +9861,7 @@ function reviewHero() {
     const get=name=>root.querySelector('[name="'+name+'"]').value.trim();
     const tags=get('tags')===(it.tags||[]).join('，')?(it.tags||[]):[...new Set(get('tags').split(/[,，、;\n；]/).map(x=>x.trim()).filter(Boolean))];
     if(tags.length>12||tags.some(x=>x.length>40))return toast('最多 12 个考点，每个不超过 40 字',true);
-    const patch={tags,topic_summary:get('topic_summary')};
+    const patch={tags,wrong_answer_md:get('wrong_answer_md'),topic_summary:get('topic_summary')};
     if(Object.values(patch).some(x=>sensitiveQuestion(String(x))||(client?.token&&String(x).includes(client.token))))return toast('请移除 API Key',true);
     const expected=reviewFields(it),id=it.id,mode=state.mode;
     const here=()=>client===state.client&&mode===state.mode;
@@ -9928,34 +9968,13 @@ function reviewHero() {
     return back+'<div class="s-list">'+items.slice(0,study.limit).map(renderOneRowCard).join('')+moreRows(items.length)+'</div>';
   }
 
-  
-  
-
-  
-
-  
-
-  
-
-  
-
-  
-
-  
-
-  
-
-  
-
-  
-
   function detailContentSig(it) {
     if (!it) return 'missing';
     const libsOk = !!(window.marked && window.katex && window.renderMathInElement) ? '1' : '0';
     return JSON.stringify([
       recordFor(it).total,logbook.excluded.includes(it.id),!!study.run, it.id, it.status, it.updated_at || '', it.solved_at || '', state.hideAnswers ? 1 : 0, libsOk,
       it.question_md || '', it.answer_md || '', it.solution_md || '', it.options || [],
-      reviewFields(it), it.student_work_md, it.error_reason || '', it.needs_review ? 1 : 0, it.review_note || '', it.note || '',
+      reviewFields(it), it.my_idea,it.my_steps,it.student_work_md, it.error_reason || '', it.needs_review ? 1 : 0, it.review_note || '', it.note || '',
       it.difficulty || '', it.chapter || '', it.subject || '', it.tags || [], it.image_paths || [], it.work_image_paths || []
     ]);
   }
@@ -10113,14 +10132,6 @@ const studyGlyphs={
     };
     return '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">' + (paths[kind] || paths.spark) + '</svg>';
   }
-
-  
-
-  
-
-  
-
-  
 
 let previewObserver;
   function stopPreviewObserver() {
@@ -11311,7 +11322,7 @@ function excerptForTutor(value,limit){
       part('考试速记',pick(/速记|小结/)||pick(/考点|思路/));
       part('典型例题',[displayStem(it),...(it.options||[]).map((o,j)=>optionLine(o,j))].join('\n\n'),'example');
       part('参考答案',it.answer_md);
-      part('易错辨析',pick(/易错|反例/)||it.error_reason);
+      part('易错辨析',mistakeHint(it));
       part('同类题怎么做',pick(/同类|方法/)||(!pick(/速记|考点|易错/)?it.solution_md:''));
       part('我的思路',it.my_idea,'personal-note');
       part('专题总结',it.topic_summary,'personal-note');
@@ -11335,7 +11346,7 @@ function excerptForTutor(value,limit){
     const pictureButtons=(paths,label)=>paths.map((p,i)=>
       '<button type="button" class="detail-img-btn" data-act="lightbox" data-imgpath="'+escHtml(p)+'" title="点击放大'+label+'"><img data-imgpath="'+escHtml(p)+'" alt="'+label+(i+1)+'"></button>').join('');
     const imgsHtml=pictureButtons(imgs,'原图');
-    const workHtml=work.length?'<details open class="written-work no-print"><summary>我的原步骤'+(work.length>1?' · '+work.length+' 张':'')+'</summary><div class="detail-imgs">'+pictureButtons(work,'手写过程')+'</div></details>':'';
+    const workHtml=work.length?'<div class="detail-imgs">'+pictureButtons(work,'手写过程')+'</div>':'';
 
     let mainHtml = '';
     const optsHtml = (it.options && it.options.length)
@@ -11350,8 +11361,12 @@ function excerptForTutor(value,limit){
       (isPending || state.hideAnswers ? '' : '<button class="btn btn-ghost btn-sm no-print" data-act="toggle-hide-ans">' + (state.hideAnswers ? '查看答案' : '遮住答案') + '</button>') + '</div>' +
       '<div id="' + qid + '" class="rich"></div>' + optsHtml + '</div>';
     if(!isPending && it.error_reason){
-      renderQueue.push({domId:'rich-err',md:it.error_reason});
+      renderQueue.push({domId:'rich-err',md:mistakeHint(it)});
       mainHtml+='<section class="detail-panel err-clean"><div class="sec-title">易错点与错因</div><div id="rich-err" class="rich"></div></section>';
+    }
+    if(!isPending){
+      mainHtml+='<details id="rv-wrong" class="rv-fold"><summary>原先的错误答案</summary><div class="rich"></div>'+
+        (workHtml||(!it.question_md||!imgsHtml?'':'<button class="btn btn-sm btn-ghost" type="button" data-act="lightbox" data-imgpath="'+escHtml(imgs[0])+'">核对原图</button>'))+'</details>';
     }
     if(!isPending && state.mode==='unlocked'){
       mainHtml+='<details class="rv-fold no-print"'+(study.run&&state.hideAnswers?' open':'')+'><summary>动手作答</summary>'+inkLaunch(it)+answerHost+'</details>';
@@ -11372,14 +11387,10 @@ function excerptForTutor(value,limit){
       renderQueue.push({ domId: aid, md: it.answer_md || '' });
 
       mainHtml += '<div class="detail-panel answer-clean"><div class="sec-title"><span>'+(it.needs_review?'参考答案 · 待核对':'正确答案')+' </span></div><div id="' + aid + '" class="rich"></div></div>';
-      if(it.student_work_md){
-        renderQueue.push({domId:'rv-original',md:it.student_work_md});
-        mainHtml+='<section class="detail-panel"><div class="sec-title">我的原步骤 · 批改识别</div><div class="rich" id="rv-original"></div></section>';
-      }
-      mainHtml+=workHtml+ideaPanel();
-      if(it.my_steps||it.my_idea||it.topic_summary){
+      mainHtml+=ideaPanel();
+      if(it.my_idea||it.topic_summary){
         mainHtml+='<details class="rv-fold"><summary>原有笔记与专题总结</summary>'+
-          [it.my_steps,it.my_idea,it.topic_summary].filter(Boolean).map(x=>'<p style="white-space:pre-wrap;overflow-wrap:anywhere">'+escHtml(x)+'</p>').join('')+'</details>';
+          [it.my_idea,it.topic_summary].filter(Boolean).map(x=>'<p style="white-space:pre-wrap;overflow-wrap:anywhere">'+escHtml(x)+'</p>').join('')+'</details>';
       }
       const lesson=lessonHtml(it);
       if(lesson){
@@ -11417,8 +11428,8 @@ function excerptForTutor(value,limit){
         '<button class="btn btn-danger btn-sm mt8" data-act="delete-item" data-id="' + escHtml(it.id) + '">删除这道题</button></div>' : '') +
       '</div>';
     mountStudyAnswer(it);
-    bindLesson(it);bindReflection(it);mountIdea(it);
-    app.querySelectorAll('.rv-fold:not(.idea-panel)').forEach(el=>el.ontoggle=()=>{if(el.open)fitDetailFormulas(el);});
+    bindLesson(it);bindReflection(it);mountIdea(it);bindOriginal(it);
+    app.querySelectorAll('.rv-fold:not(.idea-panel,#rv-wrong)').forEach(el=>el.ontoggle=()=>{if(el.open)fitDetailFormulas(el);});
   }
 
   function openLightbox(imgPath) {
@@ -11571,10 +11582,6 @@ function excerptForTutor(value,limit){
     if (opts.scope === 'current') return shelfLabel()||'当前筛选';
     return '全部错题';
   }
-
-  
-
-  
 
   function safeFileTag(s) {
     return String(s || '').replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 40);
@@ -18095,7 +18102,7 @@ if(state.uploading)return;
         var rec = {
           id: newId,
           status: 'done',
-          student_work_md: it.verdict==='unanswered'||it.legible===false?'':String(it.student_work_md||'').trim(),
+          student_work_md: ['wrong','partial'].includes(it.verdict)&&it.legible!==false?String(it.student_work_md||'').trim():'',
           question_md: String(it.question_md || '').trim().slice(0, 90000),
           answer_md: String(it.answer_md || '').trim().slice(0, 45000),
           solution_md: String(it.solution_md || it.answer_md || '').trim().slice(0, 180000),
@@ -18133,7 +18140,7 @@ if(state.uploading)return;
         }
         var pendRec = {
           id: newId, status: 'pending', created_at: nowIso,
-          student_work_md: it.verdict==='unanswered'||it.legible===false?'':String(it.student_work_md||'').trim(),
+          student_work_md: ['wrong','partial'].includes(it.verdict)&&it.legible!==false?String(it.student_work_md||'').trim():'',
           image_paths: imgPaths,
           note: '作业批改归档补解（批次 ' + state.batchId + '）',
           source: 'iphone-web'
@@ -19196,7 +19203,7 @@ if(state.uploading)return;
       statusLine('');guideFor(c,c.revision);
     }
   }
-  window.WQNotes={__isKnowledgeModule:true,open,close,reset,canReturn,onBank,synced};
+  window.WQNotes={__isKnowledgeModule:true,hint:e=>causes.find(([,re])=>re.test(e))?.[2],open,close,reset,canReturn,onBank,synced};
 })();
 
 

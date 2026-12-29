@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="wq-version" content="v11.16.1-study">
+<meta name="wq-version" content="v11.17.0-study">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f6f8f5">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -2614,16 +2614,13 @@ body.wq-selecting-body #cards-wrap{padding-bottom:calc(140px + env(safe-area-ins
 .learn-link,.learn-tools button,.learn-book{color:#10684f;background:#eaf5ef;border:0;font:inherit;font-size:13px;border-radius:10px;padding:9px 12px;cursor:pointer}
 .learn-book{display:block;margin:8px 0 4px auto;font-weight:600}
 .learn-solution .sec-title,.learn-tools .sec-title{display:flex;justify-content:space-between;align-items:center}
-.learn-part,.learn-tools details,#learn-saved article{border-top:1px solid #e2ebe5;padding:5px 0 9px;overflow-wrap:anywhere}
-.learn-part summary,.learn-tools summary{padding:10px 0;cursor:pointer;color:#174d3d;font-weight:600}
+.learn-part{border-top:1px solid #e2ebe5;padding:5px 0 9px;overflow-wrap:anywhere}
+.learn-part summary{padding:10px 0;cursor:pointer;color:#174d3d;font-weight:600}
 .learn-part .rich{margin-bottom:8px}
 .learn-levels{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}
 .learn-tools button[aria-pressed=true]{background:#10684f;color:white}
-.learn-tools textarea{font:inherit;font-size:16px;display:block;width:100%;padding:10px;border:1px solid #c8d7d0;border-radius:10px}
-.learn-buttons{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .learn-tools small,.learn-hint{color:#587267;font-size:13px;font-weight:400;line-height:1.6}
 .learn-hint{margin:6px 0 12px}
-#learn-saved button{margin:6px 6px 0 0}
 #learnbook{position:fixed;inset:0;background:#edf4f0;overflow:auto;overscroll-behavior:contain;z-index:9900;color:#18382e}
 .book-page{max-width:820px;margin:auto;padding:0 16px 100px;background:white;min-height:100%}
 .book-actions{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:12px 0;background:white;font-size:13px;z-index:2}
@@ -2644,7 +2641,21 @@ body.wq-selecting-body #cards-wrap{padding-bottom:calc(140px + env(safe-area-ins
 .learn-chat .db-text{width:100%;padding:10px;border:1px solid #c7dcd4;background:white;border-radius:12px;margin:12px 0;max-height:32vh;font:inherit;line-height:1.6;resize:vertical}
 .db-images summary{cursor:pointer;padding:12px 0;font-weight:600}
 .learn-chat .tutor-actions{justify-content:space-between}
-</style><style>.learn-chat .tutor-preview{display:block;padding:4px 0;color:#116652;font-size:12px}.learn-chat .tutor-chatgpt{color:#09694e;font-weight:600}.db-status{display:block;line-height:1.6}</style></head>
+</style><style>.learn-chat .tutor-preview{display:block;padding:4px 0;color:#116652;font-size:12px}.learn-chat .tutor-chatgpt{color:#09694e;font-weight:600}.db-status{display:block;line-height:1.6}</style><style>
+.rv-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0 12px}
+.rv-bar details[open],.rv-summaries{width:100%}
+.rv-chip,.rv-bar summary,.rv-note summary,.rv-fold>summary,.rv-meta summary{cursor:pointer;color:#12664f;font-size:14px;font-weight:600;padding:8px 0}
+.rv-chip{border:0;border-radius:10px;background:#edf6f1;padding:7px 10px;margin:3px 5px 3px 0;max-width:100%;overflow-wrap:anywhere}
+.rv-chip[aria-pressed=true]{color:white;background:#12664f}
+.rv-meta summary{font-size:12px;color:#587267}
+.rv-note label,.rv-note p,.rv-summaries button{display:block;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6;margin:6px 0 12px}
+.rv-note input,.rv-note textarea,.rv-summaries button{background:#f6f9f7;color:#193c30;text-align:left;width:100%;padding:10px;border:1px solid #dbe7e0;border-radius:9px;font:inherit;font-size:16px}
+.rv-summaries button{cursor:pointer}
+.rv-fold{background:white;padding:6px 14px;border-radius:12px;margin-bottom:10px}
+.rv-fold[open]>summary{margin-bottom:8px}
+.rv-tags{color:#687e75;font-size:12px;margin-top:6px}
+.rv-tags .rv-chip{font-size:12px}
+</style></head>
 <body>
 <div id="app"></div>
 <input type="file" id="input-camera" accept="image/*" capture="environment" style="display:none">
@@ -3982,7 +3993,7 @@ validateIndex(data) {
     lastSync: null, syncing: false, syncError: '', fastSyncUntil: 0,
     filter: 'all', search: '', filterDifficulty: '', filterPanelOpen: false, selectMode: false, selectedIds: {}, batchDeleting: false, pendingBatchDeleteIds: [],
     module: 'math', subjectFilter: '', chapterFilter: '',
-    hideAnswers: false, detailShowSolution: true,
+    hideAnswers: true, detailShowSolution: true,
     drafts: [], uploadNote: '', uploadMode: 'each', uploading: false, modalOpen: null,
     route: { view: 'list', id: null },
     libsReady: false,
@@ -4531,7 +4542,7 @@ const LATEX_KNOWN_CMDS = ["Longleftrightarrow","Leftrightarrow","Longrightarrow"
       html = html.split(m.key).join(escHtml(m.raw));
     });
     if (window.DOMPurify) {
-      html = window.DOMPurify.sanitize(html, elm.closest('.db-paper,#tutor-card,#drill-sheet,.ansbox-root,.paper-audit,#ink-space,.ink-viewer,.wqn-root,#learnbook,#learn-saved') ? {
+      html = window.DOMPurify.sanitize(html, elm.closest('.db-paper,#tutor-card,#drill-sheet,.ansbox-root,.paper-audit,#ink-space,.ink-viewer,.wqn-root,#learnbook') ? {
         ALLOWED_TAGS: ['p','br','strong','b','em','i','del','pre','code','ul','ol','li','blockquote','h1','h2','h3','h4','h5','h6','hr','table','thead','tbody','tr','td','th','sup','sub'],
         ALLOWED_ATTR: [], ALLOW_DATA_ATTR: false, ALLOW_ARIA_ATTR: false
       } : {
@@ -6964,7 +6975,7 @@ function dpStopSession(){
 
 /* ---------- 调试与验证接口 ---------- */
 window.WQDrillPrep = {
-  version: 'v11.16.1-study',
+  version: 'v11.17.0-study',
   status(){ return { algo: DP_ALGO_VER, queue: dpQueue.length, queuedIds: [...dpQueuedSet], running: dpRunning, cachedPacks: dpPackMem.size, loadedBuckets: dpBucketMeta.size, refIndexed: !!dpRefIndex, watching: dpWatchingIds.size, stagedWrites: dpStageWrites.size }; },
   packItems(id){ const p = dpGetPackRecord(id); return p ? JSON.parse(JSON.stringify(p.items)) : null; },
   packMeta(id){ const p = dpPackMem.get(id); return p ? { sig: p.sig, updated_at: p.updated_at, count: (p.items || []).length } : null; },
@@ -7701,11 +7712,11 @@ window.WQDrillPrep = {
 // Only identifiers, review dates and bookmarks are stored on this device.
   const study = {marks:new Map(),run:null,tab:'',sort:'new',limit:30,returnTo:null,restore:null};
   function resetStudy(){
-    stopStudy();clearPractice();
+    stopStudy();clearPractice();reflectionDrafts.clear();
     Object.assign(study,{shelf:'',marks:new Map(),tab:'',sort:'new',limit:30,returnTo:null,restore:null});
     document.body.classList.remove('wq-selecting-body');
     Object.assign(state,{search:'',subjectFilter:'',sectionFilter:'',qtypeFilter:'',filterDifficulty:'',selectMode:false,
-      selectedIds:Object.create(null),filterPanelOpen:false,lastSync:null,syncError:'',deferredRender:false,hideAnswers:false,fastSyncUntil:0});
+      selectedIds:Object.create(null),filterPanelOpen:false,lastSync:null,syncError:'',deferredRender:false,hideAnswers:true,fastSyncUntil:0});
   }
   function reviewStore(){return 'wq.review.1/'+cacheScope();}
   function loadReview(){
@@ -7781,9 +7792,10 @@ window.WQDrillPrep = {
     if(was.view===state.route.view&&was.id===state.route.id&&document.querySelector('.study-top'))return;
     renderApp();
   }
-  function beginStudy(){
+  function beginStudy(all=false){
     if (state.selectMode) {state.selectMode=false;state.selectedIds={};document.body.classList.remove('wq-selecting-body');}
-    const ids=practiceList(filteredItems()).queue;
+    const pool=practiceList(filteredItems());
+    const ids=all?pool.eligible.map(it=>it.id):pool.queue;
     if(!ids.length)return toast('当前范围还没有可复习的题目');
     study.run={ids,pos:0,before:state.hideAnswers,ok:0,again:0};
     goQuestion(ids[0]);
@@ -7842,6 +7854,24 @@ window.WQDrillPrep = {
         toast(on?'已收藏到本机':'已取消收藏');break;
       }
       case 'review':beginStudy();break;
+      case 'rv-all':beginStudy(true);break;
+      case 'rv-save':saveReflection(t);break;
+      case 'rv-exact':{
+        const s=state.search.trim();
+        state.search=s.startsWith('#')?s.slice(1):'#'+s;
+        study.limit=30;renderApp(true);break;
+      }
+      case 'rv-topic':{
+        const tag=t.dataset.topic;
+        if(!tag)break;
+        stopStudy();resetDirectory();
+        study.shelf=study.tab=state.subjectFilter=state.sectionFilter=state.qtypeFilter=state.chapterFilter=state.filterDifficulty='';
+        study.limit=30;study.returnTo=null;state.search='#'+tag;state.filterPanelOpen=false;
+        history.pushState({wqShelf:''},'','#/');
+        renderApp();
+        document.querySelector('.find-row')?.scrollIntoView({block:'center'});
+        break;
+      }
       case 'step-item':{
         const list=filteredItems(), i=list.findIndex(v=>v.id===state.route.id);
         if(i>=0)goQuestion(list[i+Number(t.dataset.step)]?.id,true);break;
@@ -8817,7 +8847,7 @@ function cacheScope() {
     let prev = searchCache.get(it);
     if (!prev || prev.note!==it.note || prev.updated!==it.updated_at) {
       prev={note:it.note,updated:it.updated_at,text:foldSearch([it.question_md,it.answer_md,it.solution_md,
-        it.note,it.error_reason,it.review_note,it.chapter,it.subject,catSubjectOf(it),...bankGroup(it),it.difficulty,...(it.options||[]),...(it.tags||[])].join(' '))};
+        it.my_idea,it.my_steps,it.student_work_md,it.topic_summary,...concepts(it).tags,it.note,it.error_reason,it.review_note,it.chapter,it.subject,catSubjectOf(it),...bankGroup(it),it.difficulty,...(it.options||[]),...(it.tags||[])].join(' '))};
       searchCache.set(it,prev);
     }
     return prev.text;
@@ -8938,7 +8968,9 @@ function cacheScope() {
 
 
   function filteredItems() {
-    const words=foldSearch(state.search.trim()).split(' ').filter(Boolean);
+    const term=foldSearch(state.search.trim());
+    const exact=term.startsWith('#')?topicAlias(term.slice(1)):'';
+    const words=term.split(' ').filter(Boolean).map(word=>[word,topicAlias(word)]);
     const rows=allCatItems().filter(it=>{
       if(!shelfMatches(it)||!focusMatches(it)||study.tab==='focus'&&!recordFor(it).focus)return false;
       if (study.tab==='star' && !markFor(it.id).star) return false;
@@ -8948,7 +8980,8 @@ function cacheScope() {
       if (state.sectionFilter && (chapParts(it).sec || '未分章节')!==state.sectionFilter) return false;
       if (state.qtypeFilter && chapParts(it).typ!==state.qtypeFilter) return false;
       if (state.filterDifficulty && it.difficulty!==state.filterDifficulty) return false;
-      return !words.length || words.every(word=>searchDoc(it).includes(word));
+      if(exact)return concepts(it).keys.includes(exact);
+      return !words.length || words.every(([word,key])=>searchDoc(it).includes(word)||concepts(it).keys.includes(key));
     });
     const sign=study.sort==='old'? -1:1;
     return rows.sort((a,b)=>sign*String(b.created_at||'').localeCompare(String(a.created_at||'')));
@@ -9069,6 +9102,7 @@ function cacheScope() {
 // Derived from the signed-in learner's own questions. No question text in persistent practice state.
   const topicCache=new WeakMap();
   const topicFamilies=[
+    ['反常积分',/反常积分|广义积分/],['线面积分',/曲线积分|曲面积分|线面积分/],
     ['泰勒展开',/泰勒|麦克劳林|taylor|maclaurin/i],['等价无穷小',/等价无穷小|无穷小等价|无穷小替换/],
     ['洛必达法则',/洛[必比]达|罗[必比]达/],['幂指函数极限',/幂指|指数型极限|幂函数极限|幂型极限/],
     ['待定系数',/待定系数/],['单调有界',/单调有界|单调性与有界性/],['递推数列',/递推数列|递推关系|数列递推/],
@@ -9082,16 +9116,19 @@ function cacheScope() {
     ['定义域',/定义域/],['正负号',/正负号|符号错误|漏.{0,3}负号/],['缺项漏项',/漏项|少展开|遗漏.{0,4}项/]
   ];
   const topicKey=s=>foldSearch(s).replace(/[\s·,，、。:：()（）]/g,'');
+  const aliases=new Map([['泰勒公式','泰勒展开'],['taylor','泰勒展开'],['麦克劳林公式','泰勒展开'],['广义积分','反常积分'],['洛必达','洛必达法则'],['洛比达法则','洛必达法则']]);
+  const topicAlias=s=>aliases.get(foldSearch(s).trim())||foldSearch(s).trim();
   const familyNames=text=>topicFamilies.filter(([,re])=>re.test(text)).map(([label])=>label);
   function concepts(it){
     const prior=topicCache.get(it);
     if(prior && prior.time===it.updated_at)return prior;
     const {sec,typ}=chapParts(it);
     const raw=(Array.isArray(it.tags)?it.tags:[]).filter(t=>typeof t==='string'&&t.trim()).map(t=>t.trim());
-    const named=familyNames([typ,...raw].join(' '));
+    const named=familyNames([sec,typ,...raw,...(!raw.length?[it.question_md]:[])].join(' '));
     const fromError=familyNames(it.error_reason||'');
-    const tags=[...new Set([...raw,...named,...fromError])].filter(v=>v.length>1&&v.length<=48);
-    const c={sec,typ,tags,named,fromError,time:it.updated_at};
+    const tags=[...new Set([...raw,...named,...fromError])].filter(v=>v.length&&v.length<=48);
+    const keys=[sec,typ,...tags,...raw].filter(Boolean).map(topicAlias);
+    const c={sec,typ,tags,named,fromError,keys,time:it.updated_at};
     topicCache.set(it,c);return c;
   }
   function focusMatches(it){
@@ -9495,7 +9532,7 @@ function reviewHero() {
       '<button class="primary" data-act="album">'+glyph('add')+'上传错题</button></div>'+
       '<span class="mobile-count">'+allCatItems().filter(shelfMatches).length+' 道</span></div>'+
       '<div class="find-row"><label class="find-box">'+glyph('search')+
-      '<input type="search" autocomplete="off" aria-label="搜索错题" id="search-input" placeholder="'+(shelfLabel()?'搜索当前分类':'搜索题干、考点、笔记或答案')+'" value="'+search+'">'+
+      '<input type="search" autocomplete="off" aria-label="搜索错题" id="search-input" placeholder="'+(shelfLabel()?'搜索当前分类':'搜题或思路，#精确考点')+'" value="'+search+'">'+
       '<kbd>/</kbd><button type="button" class="tool" aria-label="清空搜索" data-act="clear-search">'+glyph('clear')+'</button></label>'+
       '<button type="button" class="btn btn-sm '+((state.filterPanelOpen||ex)?'btn-soft':'btn-ghost')+'" id="btn-filter-panel" data-act="toggle-filter-panel" aria-expanded="'+!!state.filterPanelOpen+'">'+glyph('filter')+'筛选'+(ex?' · '+ex:'')+'</button>'+
       '<button type="button" class="btn btn-sm '+(state.selectMode?'btn-soft':'btn-ghost')+'" id="btn-select-mode" data-act="toggle-select-mode">'+(state.selectMode?'退出多选':'多选')+'</button></div>'+
@@ -9527,15 +9564,137 @@ function reviewHero() {
     syncFilterSummaryDom();
     if(state.selectMode)syncSelectUi();
   }
+
+  // Keep unfinished edits across answer toggles and background renders until lock.
+  const reflectionDrafts=new Map();
+  function bindReflection(it){
+    const box=document.querySelector('#app .rv-note');
+    if(!box)return;
+    const fields=[...box.querySelectorAll('textarea,input')];
+    const draft=reflectionDrafts.get(it.id);
+    if(draft){
+      for(const x of fields)x.value=draft.values[x.name];
+      box.querySelector('details').open=true;
+      if(draft.base!==reviewFields(it)){
+        box.querySelector('[data-act="rv-save"]').disabled=true;
+        const alert=document.createElement('p');
+        alert.textContent='其他设备已修改，复制草稿后再载入新内容。';
+        const reload=document.createElement('button');
+        reload.className='btn btn-ghost btn-sm';reload.textContent='丢弃草稿并载入';
+        reload.onclick=()=>{
+          reflectionDrafts.delete(it.id);
+          document.getElementById('app').dataset.detailSig='';
+          renderApp(true);
+        };
+        box.append(alert,reload);
+      }
+    }
+    const base=draft?.base||reviewFields(it);
+    box.oninput=()=>{
+      const values=Object.fromEntries(fields.map(x=>[x.name,x.value]));
+      reflectionDrafts.set(it.id,{base,values});
+    };
+  }
+  function topicButton(tag){
+    return '<button type="button" class="rv-chip" data-act="rv-topic" data-topic="'+escHtml(tag)+'">'+escHtml(tag)+'</button>';
+  }
+  function reviewFields(it){
+    return JSON.stringify([it.tags||[],it.my_steps||'',it.my_idea||'',it.topic_summary||'']);
+  }
+  function reflection(it){
+    const field=(name,label,value,tip)=>'<label>'+label+'<textarea name="'+name+'" rows="2" maxlength="2000" placeholder="'+tip+'">'+escHtml(value)+'</textarea></label>';
+    return '<section class="detail-panel rv-note no-print">'+
+      (state.hideAnswers?'':(it.my_steps?'<b>我的原步骤</b><p>'+escHtml(it.my_steps)+'</p>':'')+
+      (it.my_idea?'<b>我的思路</b><p>'+escHtml(it.my_idea)+'</p>':'')+
+      (it.topic_summary?'<b>专题总结</b><p>'+escHtml(it.topic_summary)+'</p>':''))+
+      '<details><summary>'+(it.my_idea||it.my_steps||it.topic_summary?'编辑思路与考点':'＋ 记思路、原步骤或考点')+'</summary>'+
+      '<label>考点 · 首个用作标题<input name="tags" placeholder="多个考点用逗号分隔" value="'+escHtml((it.tags||[]).join('，'))+'"></label>'+
+      field('my_steps','我的原步骤',it.my_steps,'当时写到了哪一步？')+
+      field('my_idea','我的思路',it.my_idea,'看到什么条件，想到什么方法？')+
+      field('topic_summary','专题总结',it.topic_summary,'同类题可以复用的判断或易错点')+
+      '<button class="btn btn-primary btn-sm" data-act="rv-save">'+(state.mode==='demo'?'保存到演示页':'保存到题库')+'</button></details></section>';
+  }
+  async function saveReflection(btn){
+    const it=findItem(state.route.id),root=btn.closest('.rv-note'),client=state.client;
+    if(!it||!root||btn.disabled||it.status!=='done')return;
+    const get=name=>root.querySelector('[name="'+name+'"]').value.trim();
+    const tags=get('tags')===(it.tags||[]).join('，')?(it.tags||[]):[...new Set(get('tags').split(/[,，、;\n；]/).map(x=>x.trim()).filter(Boolean))];
+    if(tags.length>12||tags.some(x=>x.length>40))return toast('最多 12 个考点，每个不超过 40 字',true);
+    const patch={tags,my_steps:get('my_steps'),my_idea:get('my_idea'),topic_summary:get('topic_summary')};
+    if(Object.values(patch).some(x=>sensitiveQuestion(String(x))||(client?.token&&String(x).includes(client.token))))return toast('请移除 API Key',true);
+    const expected=reviewFields(it),id=it.id,mode=state.mode;
+    const here=()=>client===state.client&&mode===state.mode;
+    btn.disabled=true;
+    root.querySelectorAll('input,textarea').forEach(x=>x.readOnly=true);
+    try{
+      let saved={...patch,updated_at:nowISO()};
+      if(mode==='unlocked'){
+        const path='questions/'+id+'.json';
+        const result=await client.commitChanges(async ctx=>{
+          const [q,index]=await Promise.all([ctx.readJsonAtHead(path,null),ctx.readJsonAtHead('data/index.json',null)]);
+          const row=index?.items?.find(x=>x.id===id);
+          if(!here()||![q,row].every(x=>x?.id===id&&x.status==='done'&&reviewFields(x)===expected))throw Error();
+          index.updated_at=nowISO();
+          for(const x of [q,row])Object.assign(x,patch,{updated_at:index.updated_at});
+          return {entries:[{path,content:JSON.stringify(q,null,2)+'\n'},{path:'data/index.json',content:JSON.stringify(index,null,2)+'\n'}],result:row};
+        },'保存个人思路与考点',3);
+        saved=result.result;
+      }
+      if(!here())return;
+      reflectionDrafts.delete(id);
+      const current=findItem(id);
+      if(current){
+        Object.assign(current,saved);
+        topicCache.delete(current);searchCache.delete(current);
+      }
+      if(root.isConnected)renderApp(true);
+      if(mode==='unlocked'){
+        protectedSet('dataCache',{scope:cacheScope(),pending:state.pending,solved:state.solved,savedAt:Date.now()}).catch(()=>{});
+        refreshData(true,true);
+      }
+      toast('已保存');
+    }catch{
+      if(here())toast('未能确认保存，请保留输入并检查同步状态',true);
+    }finally{
+      btn.disabled=false;
+      root.querySelectorAll('input,textarea').forEach(x=>x.readOnly=false);
+    }
+  }
+  function topicBar(items){
+    if(state.selectMode)return '';
+    const narrowed=hasNarrowingFilter()||!!study.shelf;
+    const exact=state.search.trim().startsWith('#');
+    const counts=new Map(),notes=new Map(),wrong=new Map();
+    for(const vote of logbook.votes)if(vote.wrong)wrong.set(vote.id,(wrong.get(vote.id)||0)+1);
+    for(const it of items){
+      if(it.status!=='done')continue;
+      if(narrowed&&it.topic_summary)notes.set(it.topic_summary,it.id);
+      for(const tag of concepts(it).tags){
+        const a=counts.get(tag)||{tag,n:0,weak:0,again:0};
+        a.again+=wrong.get(it.id)||0;
+        a.n++;
+        if(recordFor(it).focus)a.weak++;
+        counts.set(tag,a);
+      }
+    }
+    const ranked=[...counts.values()].sort((a,b)=>b.again-a.again||b.weak-a.weak||b.n-a.n);
+    const n=narrowed?items.filter(it=>it.status==='done'&&(it.question_md||it.image_paths?.length)).length:0;
+    const chips=ranked.slice(0,8).map(a=>'<button class="rv-chip" data-act="rv-topic" data-topic="'+escHtml(a.tag)+'">'+escHtml(a.tag)+' · '+a.n+(a.again?' · 复习再错 '+a.again+' 次':a.weak?' · 重点 '+a.weak+' 题':'')+'</button>').join('');
+    return '<div class="rv-bar">'+
+      (state.search.trim()?'<button class="rv-chip" data-act="rv-exact" aria-pressed="'+exact+'">'+(exact?'仅考点 ×':'精确匹配考点')+'</button>':'')+
+      (narrowed&&n?'<button class="btn btn-primary btn-sm" data-act="rv-all">全部重做 · '+n+' 题</button>':'')+
+      (chips?'<details><summary>高频与薄弱考点</summary>'+chips+'</details>':'')+
+      (narrowed&&notes.size?'<details class="rv-summaries"><summary>专题总结 · '+notes.size+'</summary>'+[...notes].map(([s,id])=>'<button data-act="open-item" data-id="'+escHtml(id)+'">'+escHtml(s)+'</button>').join('')+'</details>':'')+'</div>';
+  }
   function renderOneRowCard(it){
     const id=escHtml(it.id),isPending=it.status!=='done',cat=catSubjectOf(it);
     const chapter=chapParts(it);
     const cover=questionPhotos(it).originals[0];
     const thumb=cover?'<div class="q-thumb-side"><img data-imgpath="'+escHtml(cover)+'" alt="原题照片" decoding="async"></div>':'';
     const sel=!!state.selectedIds[it.id], c=TOP_SUBJECTS.indexOf(cat);
-    const mark=markFor(it.id),rec=recordFor(it);
-    const note=[skillLevels[mark.level]||'',isPending?'待解答':(it.needs_review?'待核对':''),it.difficulty||'',...(it.tags||[]).slice(0,2)].filter(Boolean);
-    const path=[...new Set([bankGroup(it)[1],chapter.sec!==it.subject&&chapter.sec!==cat&&cat!=='数学'?chapter.sec:'',chapter.typ||chapter.sec].filter(v=>v&&v!==cat))].join('  /  ');
+    const rec=recordFor(it),due=markFor(it.id).due;
+    const tags=concepts(it).tags;
+    const path=[...new Set([tags[0],chapter.typ||chapter.sec||bankGroup(it)[1]].filter(Boolean))].join(' · ');
     renderQueue.push({domId:'qp-'+it.id,md:it.question_md||(isPending?'题目已上传，等待云端解答。':'查看原题照片')});
     return '<article class="q-row-card'+(state.selectMode?' is-selecting':'')+(sel&&state.selectMode?' is-selected':'')+'" tabindex="0" data-act="open-item" data-id="'+id+'">'+
       (state.selectMode?'<span class="q-sel-hit" data-act="toggle-select-item" data-id="'+id+'"><input class="q-sel-input" type="checkbox" aria-label="选择题目" '+(sel?'checked':'')+'></span>':'')+
@@ -9543,8 +9702,9 @@ function reviewHero() {
       '<span class="path-detail">'+escHtml(path)+'</span><span class="q-date-wrap"><time>'+escHtml(fmtTime(it.created_at).slice(0,5).replace('-','/'))+'</time>'+
       (!state.selectMode?starBtn(it.id):'')+'</span></div>'+
       '<div class="snippet"><div class="q-preview-box"><div class="rich q-preview" id="qp-'+id+'"></div></div>'+thumb+'</div>'+
-      (note.length||mark.due||rec.focus?'<div class="q-topics">'+(rec.focus?'<span class="focus-tag">'+(rec.byType?'重点题型':'重点题')+' · 重复 '+rec.repeat+' 次</span>':'')+note.map((tag,i)=>'<span'+(!i&&(isPending||it.needs_review)?' class="attention"':'')+'>'+escHtml(tag)+'</span>').join('')+
-      (mark.due?'<span class="revisit">'+(mark.due<=localDay()?'可复习':escHtml(mark.due.slice(5).replace('-','/'))+' 复习')+'</span>':'')+'</div>':'')+
+      '<div class="rv-tags">'+(isPending?'待解答':it.needs_review?'待核对 · ':'')+
+      (rec.focus?'重点 · ':'')+(state.selectMode?'':tags.slice(0,3).map(topicButton).join(''))+
+      (it.my_idea?' 已记思路':'')+(due?' · '+(due<=localDay()?'可复习':escHtml(due.slice(5).replace('-','/'))+' 复习'):'')+'</div>'+
       '</div></article>';
   }
   function moreRows(n){
@@ -9552,8 +9712,9 @@ function reviewHero() {
   }
   function renderCardsHtml(){
     const items=filteredItems();
-    if(items.length&&shelfOverview())return shelfHtml(items);
-    const back=shelfNav(items.length);
+    const bar=topicBar(items);
+    if(items.length&&shelfOverview())return bar+shelfHtml(items);
+    const back=shelfNav(items.length)+bar;
     if(!items.length){
       if(!state.lastSync&&!state.syncError&&state.mode==='unlocked'&&!allCatItems().length)
         return '<div class="initial-loading" role="status">正在同步…</div>';
@@ -9593,7 +9754,7 @@ function reviewHero() {
     return JSON.stringify([
       recordFor(it).total,logbook.excluded.includes(it.id),!!study.run, it.id, it.status, it.updated_at || '', it.solved_at || '', state.hideAnswers ? 1 : 0, libsOk,
       it.question_md || '', it.answer_md || '', it.solution_md || '', it.options || [],
-      it.error_reason || '', it.needs_review ? 1 : 0, it.review_note || '', it.note || '',
+      reviewFields(it), it.student_work_md, it.error_reason || '', it.needs_review ? 1 : 0, it.review_note || '', it.note || '',
       it.difficulty || '', it.chapter || '', it.subject || '', it.tags || [], it.image_paths || [], it.work_image_paths || []
     ]);
   }
@@ -9612,6 +9773,8 @@ function reviewHero() {
     const prevDetailId = (app && app.dataset) ? (app.dataset.detailId || '') : '';
     const sameDetailOnScreen = !!(isDetail && curDetailId && prevDetailId === curDetailId && document.getElementById('rich-q'));
     if (isDetail) {
+      // A reveal belongs only to the current question, including history navigation.
+      if (!sameDetailOnScreen) state.hideAnswers=true;
       const nextSig = detailContentSig(findItem(state.route.id));
       if (sameDetailOnScreen && app.dataset.detailSig === nextSig) {
         // 正在看的这道题内容没有任何变化：不碰 DOM、不碰滚动，只刷新顶部「已同步」文字
@@ -9974,7 +10137,7 @@ let previewObserver;
       if (it.solution_md) rich(paper,it.solution_md);
     }
     const ask = add(paper,'div','db-ask');
-    add(ask,'div','db-kicker','我的疑问');
+    add(ask,'div','db-kicker','提问内容');
     const prompt = add(ask,'div','db-prompt',question || '请解答这道题，讲清关键步骤和易错点，并验算结论。');
     window.renderMathInElement(prompt,{delimiters:[
       {left:'$$',right:'$$',display:true},{left:'\\[',right:'\\]',display:true},
@@ -10412,11 +10575,6 @@ function excerptForTutor(value,limit){
     btn.textContent = '存入本题笔记';
     btn.onclick = () => saveTutorNote(s, question, answer);
     box.appendChild(btn);
-    if(document.getElementById('learn-tools')){
-      const keep=btn.cloneNode(false);keep.textContent='存入我的疑问';
-      keep.onclick=async()=>{if(await changeDoubt(it,rows=>[...rows.filter(x=>x.q!==question),{q:question,a:answer}]))toast('问答已保存到本机');};
-      box.appendChild(keep);
-    }
   }
 
   function drawTutorMessages(root, s) {
@@ -10849,8 +11007,6 @@ function excerptForTutor(value,limit){
   },true);
   const skillLevels=['完全不会','看懂了','能独立做','变式也会'];
   const skillTips=['先弄懂第一步为什么这样做','遮住答案，试着自己写完','换个条件再验证一次','能独立完成同类变式'];
-  const variantModes=['基础变式','易错变式','综合变式'];
-  const demoDoubts=new Map();
   function lessonSections(value){
     const rows=[],md=String(value||'').trim();
     let fenced=false,display=false;
@@ -10882,52 +11038,7 @@ function excerptForTutor(value,limit){
     const level=markFor(it.id).level;
     return '<section class="detail-panel learn-tools no-print" id="learn-tools"><div class="sec-title">掌握程度<small>本机记录</small></div><div class="learn-levels">'+
       skillLevels.map((s,i)=>'<button data-level="'+i+'" aria-pressed="'+(i===level)+'">'+s+'</button>').join('')+'</div>'+
-      '<p class="learn-hint" role="status">'+(skillTips[level]||'按独立完成的程度自评')+'</p>'+
-      '<details id="learn-doubts"><summary>我的疑问 <span></span></summary><div id="learn-saved"></div>'+
-      '<textarea id="learn-question" maxlength="1400" rows="2" placeholder="哪一步没想明白？" aria-label="记录本题疑问"></textarea>'+
-      '<div class="learn-buttons"><button data-learn="remember" disabled>保存到本机</button><button data-learn="ask">向助教提问</button></div></details>'+
-      '<details><summary>我的解法能用吗？</summary><textarea id="learn-work" rows="3" maxlength="2600" placeholder="写下你的步骤，或带入上方的文字作答" aria-label="我的解法"></textarea>'+
-      '<div class="learn-buttons"><button data-learn="copy">带入文字作答</button><button data-learn="check">请助教检查</button></div></details>'+
-      '<details><summary>AI 变式训练</summary><p class="learn-hint">选一种练习，先独立做，答完再请助教批改。</p><div class="learn-buttons">'+
-      variantModes.map((label,i)=>'<button data-learn="variant" data-kind="'+i+'">'+label+'</button>').join('')+'</div></details>'+
-      '<small>提问、检查和变式会先填入助教输入框，点击发送才调用模型。</small></section>';
-  }
-  async function readDoubts(id){
-    if(state.mode==='demo')return demoDoubts.get(id)||[];
-    const list=await readTutorValue('learn-doubts-'+id);
-    return Array.isArray(list)?list.filter(x=>typeof x?.q==='string'&&typeof x?.a==='string'):[];
-  }
-  async function changeDoubt(it,change){
-    const root=document.getElementById('learn-tools');
-    if(!root||state.route.id!==it.id||root.dataset.busy)return false;
-    root.dataset.busy='1';
-    try{
-      const rows=await readDoubts(it.id);
-      if(!root.isConnected)return false;
-      const next=change(rows);
-      if(!next)return false;
-      if(state.mode==='demo')demoDoubts.set(it.id,next);
-      else if(!await storeTutor('learn-doubts-'+it.id,next))throw Error();
-      if(root.isConnected)paintDoubts(it,root,next);
-      return true;
-    }catch(_){toast('未能保存疑问，请检查浏览器存储空间',true);return false;}
-    finally{delete root.dataset.busy;}
-  }
-  function paintDoubts(it,root,rows){
-    root.querySelector('#learn-doubts summary span').textContent=rows.length?' · '+rows.length:'';
-    const box=root.querySelector('#learn-saved');
-    box.replaceChildren();
-    rows.forEach(({q,a})=>{
-      const node=document.createElement('article');
-      node.innerHTML='<b></b><div class="rich"></div><button class="learn-link">追问</button><button class="learn-link">删除</button>';
-      node.querySelector('b').textContent=q;
-      box.append(node);
-      if(a)renderRich(node.querySelector('.rich'),a);
-      node.querySelector('button').onclick=()=>composeLesson(q);
-      node.querySelector('button:last-child').onclick=()=>{
-        if(confirm('删除这条本机疑问和对应解答？'))changeDoubt(it,list=>list.filter(r=>r.q!==q));
-      };
-    });
+      '<p class="learn-hint" role="status">'+(skillTips[level]||'按独立完成的程度自评')+'</p></section>';
   }
   async function composeLesson(prompt){
     if(speechJob)return toast('请先结束听写');
@@ -10961,46 +11072,19 @@ function excerptForTutor(value,limit){
       root.querySelectorAll('[data-level]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.level===level)));
       root.querySelector('.learn-hint').textContent=skillTips[level]||'按独立完成的程度自评';
     });
-    const question=root.querySelector('#learn-question'),work=root.querySelector('#learn-work');
-    readDoubts(it.id).then(rows=>{
-      if(!root.isConnected)return;
-      paintDoubts(it,root,rows);root.querySelector('[data-learn="remember"]').disabled=false;
-    }).catch(()=>toast('未能读取本机疑问',true));
-    root.querySelectorAll('[data-learn]').forEach(btn=>btn.onclick=async()=>{
-      const act=btn.dataset.learn,q=question.value.trim();
-      if(act==='remember'||act==='ask'){
-        if(!q)return question.focus();
-        if(sensitiveQuestion(q))return toast('请移除密钥后再继续',true);
-        if(act==='ask')return composeLesson(q);
-        if(await changeDoubt(it,rows=>rows.some(x=>x.q===q)?rows:[...rows,{q,a:''}]))question.value='';
-      }
-      if(act==='copy'){
-        const text=document.querySelector('#app .ansbox-root')?.answer?.data?.text;
-        if(!text)return toast('未找到文字作答。手写或图片请用作答区批改。');
-        if(!work.value||confirm('替换当前解法？'))work.value=text.slice(0,2600);
-      }
-      if(act==='check'){
-        if(!work.value.trim())return work.focus();
-        composeLesson('我的解法能用吗？沿着我的思路检查每一步，指出首个不成立的地方和理由、最小改法、考试能否得分及规范写法。没有评分细则时不要虚构分数。我的步骤：\n'+work.value);
-      }
-      if(act==='variant'){
-        const i=Number(btn.dataset.kind);
-        composeLesson('【'+variantModes[i]+'】围绕本题出一道新题。'+['保留核心方法，换数据或情境。','改变一个容易忽略的适用条件，检验能否辨别。','在原考点上结合一个相关知识点。'][i]+'先自行验算，首轮只给完整题干和必要选项，不透露解法或答案。我提交作答后请批改，指出首错和改法，再给标准答案。');
-      }
-    });
   }
   async function openBook(){
     const items=filteredItems().filter(it=>it.status==='done');
     if(!items.length)return toast('当前范围还没有已解答的题目');
     const root=document.getElementById('modal-root');
     state.modalOpen='learnbook';
-    root.innerHTML='<div id="learnbook" role="dialog" aria-label="考前速记"><div class="book-page"><div class="book-actions no-print"><button class="btn btn-ghost btn-sm">返回</button><label><input type="checkbox" checked> 例题</label><label><input type="checkbox"> 我的疑问</label><button class="btn btn-primary btn-sm" disabled>存为 PDF</button></div><h2>考前速记</h2><p class="no-print">当前范围共 '+items.length+' 题。点击存为 PDF 后在系统打印页保存或分享。</p><main></main></div></div>';
+    root.innerHTML='<div id="learnbook" role="dialog" aria-label="考前速记"><div class="book-page"><div class="book-actions no-print"><button class="btn btn-ghost btn-sm">返回</button><label><input type="checkbox" checked> 例题</label><label><input type="checkbox"> 我的思路</label><button class="btn btn-primary btn-sm" disabled>存为 PDF</button></div><h2>考前速记</h2><p class="no-print">当前范围共 '+items.length+' 题。点击存为 PDF 后在系统打印页保存或分享。</p><main></main></div></div>';
     const page=root.querySelector('.book-page'),list=page.querySelector('main');
-    const [back,print]=page.querySelectorAll('button'),[examples,doubts]=page.querySelectorAll('input');
+    const [back,print]=page.querySelectorAll('button'),[examples,ideas]=page.querySelectorAll('input');
     back.onclick=closeModal;
     print.onclick=()=>window.print();
     examples.onchange=()=>page.classList.toggle('brief',!examples.checked);
-    doubts.onchange=()=>page.classList.toggle('personal',doubts.checked);
+    ideas.onchange=()=>page.classList.toggle('personal',ideas.checked);
     const rank=it=>markFor(it.id).level??1.5;
     items.sort((a,b)=>bankGroup(a).join('/').localeCompare(bankGroup(b).join('/'),'zh')||rank(a)-rank(b));
     let group='';
@@ -11028,11 +11112,8 @@ function excerptForTutor(value,limit){
       part('参考答案',it.answer_md);
       part('易错辨析',pick(/易错|反例/)||it.error_reason);
       part('同类题怎么做',pick(/同类|方法/)||(!pick(/速记|考点|易错/)?it.solution_md:''));
-      try{
-        const rows=await readDoubts(it.id);
-        if(!page.isConnected)return;
-        for(const {q,a} of rows)part('我的疑问 · '+q,a||'待解答','personal-note');
-      }catch(_){part('我的疑问','本机记录读取失败','personal-note');}
+      part('我的思路',it.my_idea,'personal-note');
+      part('专题总结',it.topic_summary,'personal-note');
     }
     print.disabled=false;
   }
@@ -11053,7 +11134,7 @@ function excerptForTutor(value,limit){
     const pictureButtons=(paths,label)=>paths.map((p,i)=>
       '<button type="button" class="detail-img-btn" data-act="lightbox" data-imgpath="'+escHtml(p)+'" title="点击放大'+label+'"><img data-imgpath="'+escHtml(p)+'" alt="'+label+(i+1)+'"></button>').join('');
     const imgsHtml=pictureButtons(imgs,'原图');
-    const workHtml=work.length?'<details class="written-work no-print"><summary>手写过程'+(work.length>1?' · '+work.length+' 张':'')+'</summary><div class="detail-imgs">'+pictureButtons(work,'手写过程')+'</div></details>':'';
+    const workHtml=work.length?'<details open class="written-work no-print"><summary>我的原步骤'+(work.length>1?' · '+work.length+' 张':'')+'</summary><div class="detail-imgs">'+pictureButtons(work,'手写过程')+'</div></details>':'';
 
     let mainHtml = '';
     const optsHtml = (it.options && it.options.length)
@@ -11067,8 +11148,13 @@ function excerptForTutor(value,limit){
     mainHtml += '<div class="detail-panel"><div class="sec-title"><span>题目</span>' +
       (isPending || state.hideAnswers ? '' : '<button class="btn btn-ghost btn-sm no-print" data-act="toggle-hide-ans">' + (state.hideAnswers ? '查看答案' : '遮住答案') + '</button>') + '</div>' +
       '<div id="' + qid + '" class="rich"></div>' + optsHtml + '</div>';
-    mainHtml+=inkLaunch(it);
-    if (!isPending && state.mode==='unlocked') mainHtml+=answerHost;
+    if(!isPending && it.error_reason){
+      renderQueue.push({domId:'rich-err',md:it.error_reason});
+      mainHtml+='<section class="detail-panel err-clean"><div class="sec-title">易错点与错因</div><div id="rich-err" class="rich"></div></section>';
+    }
+    if(!isPending && state.mode==='unlocked'){
+      mainHtml+='<details class="rv-fold no-print"'+(study.run&&state.hideAnswers?' open':'')+'><summary>动手作答</summary>'+inkLaunch(it)+answerHost+'</details>';
+    }
 
     if (it.needs_review && !state.hideAnswers) {
       mainHtml += '<div class="notice notice-amber no-print" style="border-radius:12px"><strong>建议核对原图：</strong>' + escHtml(it.review_note || '部分字符或条件可能不够清晰，请对照原图确认。') + '</div>';
@@ -11079,20 +11165,24 @@ function excerptForTutor(value,limit){
         '<p class="rich">题目已入库。解答完成后，本页会自动显示答案和解析。</p>' +
         '</div>';
     } else if (state.hideAnswers) {
-      mainHtml += '<div class="detail-panel veil no-print"><span>先独立做一遍，再核对思路。</span><button class="btn btn-primary" data-act="toggle-hide-ans">'+glyph('eye')+' 查看答案与解析</button></div>';
+      if(!study.run)mainHtml+=reflection(it);
+      mainHtml+='<div class="detail-panel veil no-print"><button class="btn btn-primary" data-act="toggle-hide-ans">'+glyph('eye')+' 查看答案</button></div>';
     } else {
       renderQueue.push({ domId: aid, md: it.answer_md || '' });
 
-      mainHtml += '<div class="detail-panel answer-clean"><div class="sec-title"><span>最终答案</span></div><div id="' + aid + '" class="rich"></div></div>';
-      mainHtml+=lessonHtml(it)+workHtml+learningTools(it);
-      if (it.error_reason) {
-        renderQueue.push({ domId: 'rich-err', md: it.error_reason });
-        mainHtml += '<div class="detail-panel err-clean"><div class="sec-title"><span>易错点与错因</span></div><div id="rich-err" class="rich"></div></div>';
+      mainHtml += '<div class="detail-panel answer-clean"><div class="sec-title"><span>'+(it.needs_review?'参考答案 · 待核对':'正确答案')+' </span></div><div id="' + aid + '" class="rich"></div></div>';
+      if(it.student_work_md){
+        renderQueue.push({domId:'rv-original',md:it.student_work_md});
+        mainHtml+='<section class="detail-panel"><div class="sec-title">我的原步骤 · 批改识别</div><div class="rich" id="rv-original"></div></section>';
       }
-      mainHtml += detailPractice(it);
+      mainHtml+=workHtml+reflection(it);
+      const lesson=lessonHtml(it);
+      if(lesson){
+        mainHtml+='<details class="rv-fold"><summary>查看详细解析</summary>'+lesson+'</details>';
+      }
+      mainHtml+='<details class="rv-fold no-print"><summary>同类练习与自评</summary>'+detailPractice(it)+learningTools(it)+'</details>';
     }
-
-    const tagsLine = (it.tags && it.tags.length) ? '<div class="meta-tags-line">考点：' + escHtml(it.tags.join(' · ')) + '</div>' : '';
+    const tagsLine=isPending||state.hideAnswers?'':'<div class="rv-tags">'+concepts(it).tags.map(topicButton).join('')+'</div>';
     const imgSection = imgs.length
       ? '<div class="detail-imgs-wrap"><div class="detail-imgs-lbl">原题照片 · 点击放大</div><div class="detail-imgs">' + imgsHtml + '</div></div>'
       : '';
@@ -11109,12 +11199,12 @@ function excerptForTutor(value,limit){
       '<div class="detail-cat-line">' +
       '<span class="subj-pill">' + escHtml(catSubjectOf(it) || it.subject || '') + '</span>' +
       (it.subject && catSubjectOf(it) !== it.subject ? '<span class="badge b-blue">' + escHtml(it.subject) + '</span>' : '') +
-      (it.chapter ? '<span class="detail-chap-txt">' + escHtml(String(it.chapter).replace(/·/g, ' › ')) + '</span>' : '') +
+      (!state.hideAnswers && it.chapter ? '<span class="detail-chap-txt">' + escHtml(String(it.chapter).replace(/·/g, ' › ')) + '</span>' : '') +
       '</div>' +
       '' +
       '</div>' +
-      '<div class="detail-meta-line tutor-meta-note">' + escHtml(detailMetaText(state.hideAnswers ? {...it,note:""} : it)) + '</div>' +
-      (state.hideAnswers ? "" : tagsLine) + imgSection +
+      (state.hideAnswers?'':'<details class="rv-meta"><summary>来源与备注</summary><div class="detail-meta-line tutor-meta-note">'+escHtml(detailMetaText(it))+'</div></details>') +
+      (state.hideAnswers ? '' : tagsLine) + (imgSection && !isPending && it.question_md ? '<details class="rv-meta"><summary>查看原图</summary>'+imgSection+'</details>' : imgSection) +
       '</div>' +
       mainHtml + studyDock(it) +
       (state.mode !== 'demo' && !study.run ? '<div class="detail-panel danger-zone no-print"><div class="sec-title"><span>移除题目</span></div>' +
@@ -11122,7 +11212,8 @@ function excerptForTutor(value,limit){
         '<button class="btn btn-danger btn-sm mt8" data-act="delete-item" data-id="' + escHtml(it.id) + '">删除这道题</button></div>' : '') +
       '</div>';
     mountStudyAnswer(it);
-    bindLesson(it);
+    bindLesson(it);bindReflection(it);
+    app.querySelectorAll('.rv-fold').forEach(el=>el.ontoggle=()=>{if(el.open)fitDetailFormulas(el);});
   }
 
   function openLightbox(imgPath) {
@@ -11165,7 +11256,7 @@ function excerptForTutor(value,limit){
         if(current)Object.assign(current,saved.result);
         if(img.isConnected)closeModal();
         renderApp(true);refreshData(true,true);
-        toast(isWork?'已移回原题照片':'已折叠到详细解析下方');
+        toast(isWork?'已移回原题照片':'已移到我的原步骤');
       }catch{
         if(img.isConnected)closeModal();
         if(c===state.client)toast('照片归类未确认，请同步后检查。',true);
@@ -12965,7 +13056,7 @@ if(state.uploading)return;
       '<label><input type="radio" name="up-mode" value="group" ' + (state.uploadMode === 'group' ? 'checked' : '') + ' ' + (state.uploading ? 'disabled' : '') + '>合为一道题</label>' +
       '</div>' +
       '<label class="field">备注（可选）</label>' +
-      '<input type="text" id="upload-note" maxlength="200" value="' + escHtml(state.uploadNote) + '" placeholder="写点来源或章节方便以后查找" ' + (state.uploading ? 'disabled' : '') + '>' +
+      '<input type="text" id="upload-note" maxlength="200" value="' + escHtml(state.uploadNote) + '" placeholder="可留空，解答后自动归类" ' + (state.uploading ? 'disabled' : '') + '>' +
       '<div id="up-progress-wrap" class="' + (state.uploading ? '' : 'hidden') + '">' +
       '<div class="progress-track"><div class="progress-fill" id="up-progress-fill"></div></div>' +
       '<p class="small muted mt8" id="up-status-text">准备上传…</p></div>' +
@@ -17798,6 +17889,7 @@ if(state.uploading)return;
         var rec = {
           id: newId,
           status: 'done',
+          student_work_md: it.verdict==='unanswered'||it.legible===false?'':String(it.student_work_md||'').trim(),
           question_md: String(it.question_md || '').trim().slice(0, 90000),
           answer_md: String(it.answer_md || '').trim().slice(0, 45000),
           solution_md: String(it.solution_md || it.answer_md || '').trim().slice(0, 180000),
@@ -17835,6 +17927,7 @@ if(state.uploading)return;
         }
         var pendRec = {
           id: newId, status: 'pending', created_at: nowIso,
+          student_work_md: it.verdict==='unanswered'||it.legible===false?'':String(it.student_work_md||'').trim(),
           image_paths: imgPaths,
           note: '作业批改归档补解（批次 ' + state.batchId + '）',
           source: 'iphone-web'
